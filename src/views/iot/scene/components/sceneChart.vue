@@ -48,6 +48,7 @@
 </template>
 
 <script>
+import { isDarkTheme } from "@/utils/builtinThemes";
 import { queryObject } from "@/api/iot/table";
 import echarts from "echarts";
 import _ from 'lodash';
@@ -132,7 +133,7 @@ export default {
             return this.chartTheme === 'dark' ? 'white' : 'black';
         },
         chartTheme () {
-            return /theme-dark-.+/.test(this.$store.state.settings.sideTheme) ? 'dark' : 'light';
+            return isDarkTheme(this.$store.state.settings.sideTheme) ? 'dark' : 'light';
         }
     },
     created () {

@@ -4,6 +4,7 @@
 </template>
 
 <script>
+import { isDarkTheme } from "@/utils/builtinThemes";
 import echarts from "echarts";
 require('echarts/theme/macarons'); // echarts theme
 import resize from '../../history/components/mixins/resize'
@@ -52,7 +53,7 @@ export default {
             return this.chartTheme === 'dark' ? 'white' : 'black'
         },
         chartTheme () {
-            return /theme-dark-.+/.test(this.$store.state.settings.sideTheme) ? 'dark' : 'light'
+            return isDarkTheme(this.$store.state.settings.sideTheme) ? 'dark' : 'light'
         }
     },
     beforeDestroy () {

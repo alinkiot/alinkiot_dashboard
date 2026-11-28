@@ -10,6 +10,13 @@ export const appleThemePresets = {
   'theme-green': { headerBgColor: '#1a2a1e', bodyBgColor: '#121e15', rightToolbarColor: '#dceadc', theme: '#34c759' }
 }
 
+// 内容区为深色背景的主题：图表文字、地图样式需要切到暗色
+export const DARK_THEMES = ['theme-dark', 'theme-dark-blue', 'theme-green']
+
+export function isDarkTheme(sideTheme) {
+  return DARK_THEMES.indexOf(sideTheme) > -1
+}
+
 // 内置主题的元信息（id/显示名/sideTheme/缩略图展示色 swatch）
 export const BUILTIN_THEME_META = [
   { id: 'builtin-theme-light', name: '明亮白', sideTheme: 'theme-light', swatch: '#f5f5f7' },
