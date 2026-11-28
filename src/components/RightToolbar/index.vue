@@ -4,9 +4,6 @@
       <el-tooltip class="item" effect="dark" :content="showType === 'table' ? '表格展示' : '卡片展示'" placement="top" v-if="showType !==''">
         <el-button size="mini" circle icon="el-icon-postcard" @click="changeShowMode()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top" v-if="search">
-        <el-button size="mini" circle icon="el-icon-search" @click="toggleSearch()" />
-      </el-tooltip>
       <el-tooltip class="item" effect="dark" content="导出文件" placement="top" v-if="showDownload">
         <el-button size="mini" circle icon="el-icon-download" @click="downloadFile()" />
       </el-tooltip>
@@ -19,7 +16,7 @@
       <el-tooltip class="item" effect="dark" content="自动刷新" placement="top">
         <el-dropdown placement="bottom">
           <span class="el-dropdown-link">
-            <el-button slot="reference" size="mini" circle :icon="icon" style="margin-left: 8px;"/>
+            <el-button slot="reference" size="mini" circle :icon="icon" />
           </span>
           <el-dropdown-menu slot="dropdown">
               <el-dropdown-item v-for="item in seconds" :key="item.label"
@@ -43,8 +40,11 @@
               </el-checkbox>
             </el-checkbox-group>
           </div>
-          <el-button slot="reference" size="mini" circle icon="el-icon-menu" style="margin-left: 8px;"/>
+          <el-button slot="reference" size="mini" circle icon="el-icon-menu" />
         </el-popover>
+      </el-tooltip>
+      <el-tooltip class="item" effect="dark" :content="showSearch ? '隐藏搜索' : '显示搜索'" placement="top" v-if="search">
+        <el-button size="mini" circle :icon="showSearch ? 'el-icon-arrow-up' : 'el-icon-arrow-down'" @click="toggleSearch()" />
       </el-tooltip>
     </el-row>
     <el-dialog :title="upload.title" :visible.sync="upload.open" width="400px" append-to-body>
@@ -292,6 +292,16 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+// 工具按钮间距统一由 flex gap 控制，覆盖全局的 .el-button + .el-button / .el-dropdown margin
+.top-right-btn ::v-deep .el-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  > * {
+    margin-left: 0 !important;
+  }
+}
 ::v-deep .el-transfer__button {
   border-radius: 50%;
   padding: 12px;

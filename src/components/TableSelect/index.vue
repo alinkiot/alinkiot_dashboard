@@ -15,7 +15,6 @@
         :row-key="getRowKeys"
         stripe
         size="small"
-        max-height="360"
         @selection-change="handleSelectionChange"
     >
       <el-table-column v-if="multiple" type="selection" :reserve-selection="true" width="48" align="center" />

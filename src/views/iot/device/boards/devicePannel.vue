@@ -19,6 +19,15 @@
       v-else-if="!loading"
       description="当前产品面板未定义，请将产品面板切换为通用面板（default），或在产品面板字典（iot_product_mgr）中上传并选择对应的 HTML 面板。"
     />
+    <!-- 特产品面板下载按钮 -->
+    <el-button
+      v-if="showDownloadBtn"
+      type="primary"
+      size="mini"
+      icon="el-icon-download"
+      class="panel-download-btn"
+      @click="handleDownloadPanel"
+    >下载</el-button>
   </div>
 </template>
 <script>
@@ -79,6 +88,17 @@ export default {
         console.error("产品面板字典格式无效", error);
         return "";
       }
+    },
+    // 是否显示下载按钮：特产品面板（有文件）时显示
+    showDownloadBtn() {
+      if (!this.product || !this.product.category || this.product.category === 'default') {
+        return false;
+      }
+      const panels = this.dict.type.iot_product_mgr.filter(item =>
+        item.raw && item.raw.listClass === "file"
+      );
+      const panel = panels.find(item => item.value === this.product.category);
+      return !!panel && !!this.htmlPanel;
     }
   },
   created() {
@@ -106,6 +126,26 @@ export default {
       } catch (e) {
         return false;
       }
+    },
+    // 下载特产品面板文件
+    handleDownloadPanel() {
+      if (!this.htmlPanel) return;
+      // 构建完整下载地址
+      let baseUrl = process.env.VUE_APP_BASE_API;
+      if (document.location.protocol === "https:") {
+        baseUrl = baseUrl.replace("http:", "https:");
+      }
+      const fileUrl = baseUrl + this.htmlPanel;
+      // 从路径提取文件名
+      const fileName = this.htmlPanel.split('/').pop() || 'panel.html';
+      // 创建隐藏的 a 标签触发下载
+      const link = document.createElement('a');
+      link.href = fileUrl;
+      link.download = fileName;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     },
     queryDevice() {
       this.loading = true;
@@ -164,6 +204,7 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
-
-
+.panel-download-btn {
+  margin-top: 12px;
+}
 </style>

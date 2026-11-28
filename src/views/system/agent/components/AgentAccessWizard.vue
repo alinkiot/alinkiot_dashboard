@@ -165,14 +165,30 @@ export default {
 .agent-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 284px;
+  grid-template-rows: minmax(0, 1fr);
   gap: 20px;
-  align-items: start;
+  // 左右两栏等高：以较高的一栏为准拉伸另一栏
+  align-items: stretch;
+  // 内容过高时限制整块高度，让步骤区与右侧栏内部滚动，底部操作按钮不会被挤出视口
+  max-height: calc(100vh - 210px);
+  min-height: 420px;
 }
 .agent-main {
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+// 主卡片内容撑满高度，步骤区可伸缩，底栏始终贴在卡片底部
+.agent-main ::v-deep  .el-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 .agent-steps {
   display: flex;
+  flex: none;
   list-style: none;
   margin: 0;
   padding: 18px 20px;
@@ -228,10 +244,14 @@ export default {
   color: #248a3d;
 }
 .agent-step-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 22px 20px;
 }
 .agent-foot {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -248,11 +268,30 @@ export default {
   gap: 8px;
 }
 .agent-aside {
+  // 重置全局 aside 元素的灰底、内边距与下外边距，否则右侧栏会短一截
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  border-radius: 0;
   position: sticky;
   top: 76px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-height: 0;
+}
+// 右侧两张卡片随主卡片高度一起伸展，保持左右分块下沿齐平
+.agent-aside > .aside-card {
+  display: flex;
+  flex-direction: column;
+  // 按内容比例分配高度，再一起填满右栏，避免内容多的卡片被压出滚动条
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.agent-aside > .aside-card ::v-deep  .el-card__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .aside-card ::v-deep  .el-card__header {
   padding: 12px 16px;
@@ -289,13 +328,19 @@ export default {
 @media (max-width: 1100px) {
   .agent-workbench {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    max-height: none;
+  }
+  .agent-step-body,
+  .agent-aside > .aside-card ::v-deep  .el-card__body {
+    overflow-y: visible;
   }
   .agent-aside {
     position: static;
     flex-direction: row;
   }
-  .aside-card {
-    flex: 1;
+  .agent-aside > .aside-card {
+    flex: 1 1 0;
   }
 }
 @media (max-width: 760px) {
