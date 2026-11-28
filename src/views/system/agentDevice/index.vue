@@ -145,8 +145,6 @@ import AgentCredential from '../agent/components/AgentCredential.vue'
 
 // SKILL 包是 public 下的静态文件，由 build/skill-zip.sh 生成
 const SKILL_NAME = 'alinkiot-vdevice'
-// 设备面板由 industrial-screen 技能生成，run 时由虚拟设备的本地监控服务提供
-const PANEL_SKILL_REPO = 'https://github.com/alinkiot/skill-industrial-screen.git'
 
 // 与 SKILL 的 references/protocols/README.md 一致：接入方式、上报方式、是否内置 driver
 const PROTOCOLS = {
@@ -165,11 +163,6 @@ const PROTOCOLS = {
   'ezviz': { unsupported: '由萤石云回调平台推送' },
   'JIANYUWENSHIDU': { unsupported: '平台代码中没有该协议的处理模块' },
   'dji4': { unsupported: '平台代码中没有该协议的处理模块' }
-}
-
-// 协议标识 → driver 模块名，与 SKILL 的 drivers.module_name 一致
-function moduleName(protocol) {
-  return protocol.toLowerCase().replace(/[^0-9a-z]+/g, '_').replace(/^_+|_+$/g, '')
 }
 
 function parseJson(value, fallback) {
@@ -263,7 +256,6 @@ export default {
       const tcpPort = conf.port || 6500
       const options = [
         { value: 'mqtt', label: 'MQTT', desc: '端口 1883', port: 1883, kind: 'mqtt' },
-        { value: 'mqtts', label: 'MQTT over TLS', desc: '端口 8883，加密传输', port: 8883, kind: 'mqtt' },
         { value: 'tcp', label: 'TCP', desc: '端口 ' + tcpPort + (conf.noReg ? '，不需要 reg 登录' : '，透传，先发 reg 登录'), port: tcpPort, kind: 'tcp' }
       ]
       return options.map(item => Object.assign(item, {
@@ -276,7 +268,7 @@ export default {
       const product = this.currentProduct || {}
       return [
         {
-          value: 1, label: '一机一证', desc: '用设备自己的 dk / ds',
+          value: 1, label: '一机一密', desc: '用设备自己的 dk / ds',
           disabled: !(device.dk && device.ds), reason: '该设备没有设置 dk / ds'
         },
         {
@@ -296,21 +288,16 @@ export default {
       return ''
     },
     isMqtt() {
-      return this.transport === 'mqtt' || this.transport === 'mqtts'
+      return this.transport === 'mqtt'
     },
     addr() {
       return this.currentDevice ? this.currentDevice.addr : ''
     },
+    // 只写登录方式和凭证；clientId、reg 报文等由 SKILL 的 references/login.md 说明
     loginText() {
-      const name = this.authMode === 1 ? '一机一证' : '一型一密'
-      if (this.isMqtt) {
-        return name + '，clientId uzy_' + this.authMode + '_' + this.addr + '，用户名 ' + this.loginUser + '，密码 ' + this.loginPass
-      }
-      if (this.protocolConf && this.protocolConf.noReg) {
-        return name + '，该协议不需要 reg 登录，连接后直接发送数据'
-      }
-      return name + '，登录报文 reg,' + this.authMode + ',' + this.addr + ',' + this.loginUser + ',' + this.loginPass +
-        '\\r\\n（结尾是 4 个字符的 \\r\\n，不是回车换行）'
+      if (this.authMode === 1) return '一机一密，dk=' + this.loginUser + '，ds=' + this.loginPass
+      if (this.authMode === 2) return '一型一密，pk=' + this.loginUser + '，ps=' + this.loginPass
+      return ''
     },
     // 页面上遮蔽密码，复制的提示词里是完整值
     maskedLoginText() {
@@ -320,13 +307,14 @@ export default {
       return this.loginText.split(pass).join(masked)
     },
     connectText() {
-      const label = { mqtt: 'MQTT', mqtts: 'MQTT over TLS', tcp: 'TCP' }[this.transport] || ''
+      const label = { mqtt: 'MQTT', tcp: 'TCP' }[this.transport] || ''
       let text = label + '，' + this.host + ':' + this.port
       if (this.isMqtt) {
         text += '，上报 topic ' + ((this.protocolConf && this.protocolConf.topic) || 'd/out/' + this.addr)
       }
       return text
     },
+    // 设备描述只放设备和产品（物模型、协议转换配置）；连接方式、登录方式写在提示词正文，SKILL 换成 init 参数
     description() {
       const device = this.currentDevice || {}
       const product = this.currentProduct || {}
@@ -339,30 +327,19 @@ export default {
           nodeType: product.nodeType || product.node_type,
           thing: parseJson(product.thing, []),
           config: parseJson(product.config, [])
-        },
-        connect: { transport: this.isMqtt ? 'mqtt' : 'tcp', host: this.host, port: Number(this.port), tls: this.transport === 'mqtts' },
-        auth: { mode: this.authMode, user: this.loginUser, pass: this.loginPass }
+        }
       }
     },
+    // 只写这台设备的信息；保存描述、init、生成面板、run 等步骤由 SKILL 的工作流程规定
     prompt() {
       if (!this.currentDevice || !this.currentProduct) return ''
-      const protocol = this.protocolId
-      const conf = this.protocolConf || {}
-      const doc = 'references/protocols/' + protocol + '.md'
-      const driver = 'scripts/drivers/' + moduleName(protocol) + '.py'
-      const file = 'devices/' + this.addr + '.desc.json'
       return [
-        '请使用 ' + SKILL_NAME + ' skill 创建虚拟设备，模拟 ALinkIOT 设备接入平台并上报数据。',
+        '请使用 ' + SKILL_NAME + ' skill 为下面这台 ALinkIOT 设备创建虚拟设备，按 skill 的工作流程完成，并把监控页地址告诉我。',
         '如果还没有 ' + SKILL_NAME + ' skill，先从 ' + this.zipUrl(SKILL_NAME) + ' 下载，解压后把 ' + SKILL_NAME + ' 目录放入 skills 目录。',
-        '设备：「' + this.currentDevice.name + '」，地址 ' + this.addr + '；产品：「' + this.currentProduct.name + '」',
+        '设备：「' + this.currentDevice.name + '」，地址「' + this.addr + '」；产品：「' + this.currentProduct.name + '」',
         '连接方式：' + this.connectText,
         '登录方式：' + this.loginText,
-        '协议：' + protocol + '，协议文档 ' + doc + '；' +
-          (conf.builtin ? '已内置 driver ' + driver + '。' : '没有内置 driver，先按文档的「写 driver 要点」实现 ' + driver + '，接口见 scripts/drivers/__init__.py。'),
-        '把下面的设备描述原样保存为 skill 目录下的 ' + file + '，执行 python3 scripts/vdevice.py init --from-json ' + file +
-          '，核对输出的协议和连接方式，向我列出数据点；按我的要求用 set 调整取值。',
-        '然后按 references/panel.md，用 industrial-screen skill（没有时从 ' + PANEL_SKILL_REPO + ' 获取）为这台设备生成实时面板，' +
-          '再执行 run 开始模拟：run 会在本机打开监控页实时显示设备数据，把监控页地址告诉我。',
+        '协议：' + this.protocolId,
         '设备描述：',
         JSON.stringify(this.description)
       ].join('\n')
