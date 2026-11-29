@@ -5,7 +5,7 @@
     </el-input>
     <div v-else>
       <div style="width: 300px;margin-bottom: 10px;">
-        <el-input v-model="name" clearable placeholder="请输入权限名称" @clear="filterPerms" @input.native="filterPerms"/>
+        <el-input v-model="name" clearable placeholder="请输入权限名称" @clear="filterPerms" @input="filterPerms"/>
       </div>
       <el-table v-loading="loading" :data="dataList.slice((pageNum - 1) * pageSize, pageNum * pageSize)" stripe>
         <el-table-column label="权限名称">
@@ -35,7 +35,7 @@
     </div>
     <el-dialog title="选择权限" :visible.sync="selPerm" width="60%" append-to-body>
       <div style="width: 300px;margin-bottom: 10px;">
-        <el-input v-model="name" clearable placeholder="模糊搜索" @clear="filterPerms" @input.native="filterPerms"/>
+        <el-input v-model="name" clearable placeholder="模糊搜索" @clear="filterPerms" @input="filterPerms"/>
       </div>
       <el-row v-if="myMultiple" :gutter="10" class="mb8">
         <el-col :span="1.5">
@@ -159,16 +159,18 @@ export default {
   methods: {
     filterPerms() {
       if (this.name) {
+        const keyword = this.name.trim().toLowerCase();
         this.dataList = this.allPerms.filter(item => {
-          console.log(item);
-          return item.name.includes(this.name) ||
-            item.desc.includes(this.name) ||
-            item.summary.includes(this.name) ||
-            item.path.includes(this.name);
+          // desc/summary/path 由字典匹配后赋值，可能为空；统一转字符串再匹配，
+          // 避免 undefined.includes 抛异常导致整个搜索中断
+          return [item.name, item.desc, item.summary, item.path]
+            .some(field => String(field || '').toLowerCase().includes(keyword));
         })
       }else{
         this.dataList = this.allPerms;
       }
+      // 过滤后数据变少，回到第一页，避免停留在超出范围的页码显示空白
+      this.pageNum = 1;
       this.total = this.dataList.length;
     },
     getList() {
