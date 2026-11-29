@@ -3,23 +3,12 @@
     <el-row :gutter="20">
       <!--部门数据-->
       <el-col :span="4" :xs="24">
-        <div class="head-container">
-          <div class="dept-title">部门</div>
-          <el-input
-            v-model="deptName"
-            placeholder="请输入部门名称"
-            clearable
-            size="small"
-            prefix-icon="el-icon-search"
-            style="margin-bottom: 20px"
-          />
-        </div>
-        <div class="head-container">
+        <div class="dept-tree-panel">
           <el-tree
             :data="deptOptions"
             :props="defaultProps"
+            node-key="id"
             :expand-on-click-node="false"
-            :filter-node-method="filterNode"
             ref="tree"
             default-expand-all
             highlight-current
@@ -30,6 +19,17 @@
       <!--用户数据-->
       <el-col :span="20" :xs="24">
         <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
+          <el-form-item label="部门" prop="deptId">
+            <treeselect
+              v-model="queryParams.deptId"
+              :options="deptOptions"
+              :show-count="true"
+              :clearable="true"
+              placeholder="请选择部门"
+              class="dept-search-select"
+              @input="handleDeptChange"
+            />
+          </el-form-item>
           <el-form-item label="用户名称" prop="userName">
             <el-input
               v-model="queryParams.userName"
@@ -60,16 +60,6 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="创建时间">
-            <el-date-picker
-              v-model="dateRange"
-              value-format="yyyy-MM-dd"
-              type="daterange"
-              range-separator="-"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-            ></el-date-picker>
-          </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
             <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -85,16 +75,6 @@
               @click="handleAdd"
               v-hasPermi="['system:user:add']"
             >新增</el-button>
-          </el-col>
-          <el-col :span="1.5">
-            <el-button
-              type="default"
-              icon="el-icon-edit"
-              size="mini"
-              :disabled="single"
-              @click="handleUpdate"
-              v-hasPermi="['system:user:edit']"
-            >修改</el-button>
           </el-col>
           <el-col :span="1.5">
             <el-button
@@ -365,8 +345,6 @@ export default {
       loading: true,
       // 选中数组
       ids: [],
-      // 非单个禁用
-      single: true,
       // 非多个禁用
       multiple: true,
       // 显示搜索条件
@@ -381,12 +359,8 @@ export default {
       deptOptions: undefined,
       // 是否显示弹出层
       open: false,
-      // 部门名称
-      deptName: undefined,
       // 默认密码
       initPassword: "123456",
-      // 日期范围
-      dateRange: [],
       // 岗位选项
       postOptions: [],
       // 角色选项
@@ -467,12 +441,6 @@ export default {
       }
     };
   },
-  watch: {
-    // 根据名称筛选部门树
-    deptName(val) {
-      this.$refs.tree.filter(val);
-    }
-  },
   created() {
     this.getList();
     this.getTreeselect();
@@ -484,7 +452,7 @@ export default {
     /** 查询用户列表 */
     getList() {
       this.loading = true;
-      listUser(this.addDateRange(this.queryParams, this.dateRange)).then(response => {
+      listUser(this.queryParams).then(response => {
           this.userList = response.rows;
           this.total = response.total;
           this.loading = false;
@@ -495,17 +463,27 @@ export default {
     getTreeselect() {
       treeselect().then(response => {
         this.deptOptions = response.data;
+        // 树数据渲染后再设置高亮，否则 setCurrentKey 找不到节点
+        this.$nextTick(() => this.syncTreeHighlight());
       });
     },
-    // 筛选节点
-    filterNode(value, data) {
-      if (!value) return true;
-      return data.label.indexOf(value) !== -1;
-    },
-    // 节点单击事件
+    // 节点单击事件（与右侧部门下拉共用 queryParams.deptId，天然同步）
     handleNodeClick(data) {
       this.queryParams.deptId = data.id;
       this.handleQuery();
+    },
+    // 右侧部门下拉选中/清空：同步左侧树高亮并查询用户
+    handleDeptChange() {
+      this.syncTreeHighlight();
+      this.handleQuery();
+    },
+    // 同步左侧树高亮到当前选中的部门
+    syncTreeHighlight() {
+      this.$nextTick(() => {
+        if (this.$refs.tree) {
+          this.$refs.tree.setCurrentKey(this.queryParams.deptId || undefined);
+        }
+      });
     },
     // 用户状态修改
     handleStatusChange(row) {
@@ -551,14 +529,13 @@ export default {
     },
     /** 重置按钮操作 */
     resetQuery() {
-      this.dateRange = [];
       this.resetForm("queryForm");
+      this.syncTreeHighlight();
       this.handleQuery();
     },
     // 多选框选中数据
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.userId);
-      this.single = selection.length != 1;
       this.multiple = !selection.length;
     },
     // 更多操作触发
@@ -730,10 +707,23 @@ export default {
 </script>
 
 <style scoped>
-.dept-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-  margin-bottom: 12px;
+/* 左侧部门树面板：用边框围成卡片，与右侧内容区呼应 */
+.dept-tree-panel {
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  padding: 10px 8px;
+  min-height: 480px;
+  max-height: calc(100vh - 190px);
+  overflow-y: auto;
+}
+
+/* 右栏被左侧部门树挤窄，压缩搜索字段宽度，让条件与按钮排布紧凑 */
+.search-form ::v-deep .el-input,
+.search-form ::v-deep .el-select {
+  width: 175px;
+}
+.search-form ::v-deep .vue-treeselect {
+  width: 175px;
 }
 </style>

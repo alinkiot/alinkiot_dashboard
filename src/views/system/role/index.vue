@@ -1,21 +1,13 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
-      <el-form-item label="角色名称" prop="roleName">
-        <el-input
-          v-model="queryParams.roleName"
-          placeholder="请输入角色名称"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="权限字符" prop="roleKey">
-        <el-input
-          v-model="queryParams.roleKey"
-          placeholder="请输入权限字符"
-          clearable
-          @keyup.enter.native="handleQuery"
-        />
+      <el-form-item>
+        <el-input placeholder="请输入" v-model="queryParams.roleKeyword" clearable class="keyword-search-input" @keyup.enter.native="handleQuery">
+          <el-select v-model="roleSearchField" slot="prepend" class="role-search-prepend">
+            <el-option label="角色名称" value="roleName"></el-option>
+            <el-option label="权限字符" value="roleKey"></el-option>
+          </el-select>
+        </el-input>
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-select
@@ -30,16 +22,6 @@
             :value="dict.value"
           />
         </el-select>
-      </el-form-item>
-      <el-form-item label="创建时间">
-        <el-date-picker
-          v-model="dateRange"
-          value-format="yyyy-MM-dd"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-        ></el-date-picker>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
@@ -57,17 +39,6 @@
           @click="handleAdd"
           v-hasPermi="['system:role:add']"
         >新增</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="default"
-
-          icon="el-icon-edit"
-          size="mini"
-          :disabled="single"
-          @click="handleUpdate"
-          v-hasPermi="['system:role:edit']"
-        >修改</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -260,8 +231,6 @@ export default {
       loading: true,
       // 选中数组
       ids: [],
-      // 非单个禁用
-      single: true,
       // 非多个禁用
       multiple: true,
       // 显示搜索条件
@@ -280,8 +249,6 @@ export default {
       menuNodeAll: false,
       deptExpand: true,
       deptNodeAll: false,
-      // 日期范围
-      dateRange: [],
       // 数据范围选项
       dataScopeOptions: [
         {
@@ -309,12 +276,13 @@ export default {
       menuOptions: [],
       // 部门列表
       deptOptions: [],
+      // 合并搜索：前置下拉选字段（角色名称/权限字符）
+      roleSearchField: 'roleName',
       // 查询参数
       queryParams: {
         pageNum: 1,
         pageSize: 10,
-        roleName: undefined,
-        roleKey: undefined,
+        roleKeyword: undefined,
         status: undefined
       },
       // 表单参数
@@ -344,7 +312,13 @@ export default {
     /** 查询角色列表 */
     getList() {
       this.loading = true;
-      listRole(this.addDateRange(this.queryParams, this.dateRange)).then(response => {
+      // 合并搜索：把输入值映射到选中的字段（角色名称/权限字符）
+      const query = Object.assign({}, this.queryParams);
+      delete query.roleKeyword;
+      if (this.queryParams.roleKeyword) {
+        query[this.roleSearchField] = this.queryParams.roleKeyword;
+      }
+      listRole(query).then(response => {
           this.roleList = response.rows;
           this.total = response.total;
           this.loading = false;
@@ -446,14 +420,13 @@ export default {
     },
     /** 重置按钮操作 */
     resetQuery() {
-      this.dateRange = [];
+      this.roleSearchField = 'roleName';
       this.resetForm("queryForm");
       this.handleQuery();
     },
     // 多选框选中数据
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.roleId)
-      this.single = selection.length!=1
       this.multiple = !selection.length
     },
     // 更多操作触发
