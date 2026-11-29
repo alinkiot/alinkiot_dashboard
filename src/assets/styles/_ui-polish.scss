@@ -106,9 +106,8 @@ body.theme-green {
 
 // ------------------------------------------------------------------
 // 2. 搜索区
-//    现状：条件项固定 200px 从左往右排，动作按钮紧跟最后一个条件，
-//    第二行常常只剩“搜索/重置”贴在最左边，右侧空出 700px，视觉重心左倾。
-//    做法：把最后一组动作推到行尾，形成“条件左、动作右”的稳定结构。
+//    条件项从左往右排，动作按钮紧跟最后一组条件。表单换行时，按钮仍与
+//    最后一行条件相邻，避免出现“条件在左、按钮被推到最右”的中部断层。
 // ------------------------------------------------------------------
 .search-form {
   align-items: flex-end;
@@ -118,15 +117,80 @@ body.theme-green {
   }
 
   // 动作组：通常是最后一个 form-item（含“搜索/重置”）
+  // 紧跟最后一组条件，避免换行后按钮被推到行尾、中间空出一大片断层
   > .el-form-item:last-child {
-    margin-left: auto;
-    padding-left: 8px;
+    margin-left: 8px;
+    padding-left: 0;
   }
 
   .el-form-item__label {
     font-size: 13px;
     color: #6e6e73;
     font-weight: 400;
+  }
+}
+
+// 「前置下拉 + 输入框」合并搜索框（如 角色名称/权限字符、设备地址/设备名称）。
+// 下拉箭头留在左侧下拉框内，聚焦时整个组合框一起高亮，中间分隔线保持默认色。
+.keyword-search-input {
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease;
+
+  .el-input__inner,
+  .el-input__inner:focus,
+  .el-select .el-input.is-focus .el-input__inner {
+    box-shadow: none !important;
+  }
+
+  .el-input-group__prepend .el-select .el-input__inner {
+    border-color: transparent !important;
+  }
+
+  &:hover {
+    .el-input-group__prepend,
+    .el-input__inner {
+      border-color: #c0c4cc !important;
+    }
+  }
+
+  &:focus-within {
+    border-color: var(--current-color-focus, var(--current-color, #0071e3)) !important;
+    box-shadow: 0 0 0 3px var(--current-color-ring, rgba(0, 113, 227, 0.16));
+    .el-input-group__prepend,
+    .el-input__inner {
+      border-color: var(--current-color-focus, var(--current-color, #0071e3)) !important;
+    }
+  }
+
+  &,
+  &:hover,
+  &:focus-within {
+    > .el-input__inner {
+      border-left-color: rgba(0, 0, 0, 0.1) !important;
+    }
+  }
+
+  .el-input-group__prepend .el-select {
+    width: 100px;
+    // 全局 .search-form .el-input { width: 200px } 也会作用到下拉框内部的
+    // .el-input，使它比 100px 的下拉框还宽，箭头溢出到右侧输入框
+    .el-input {
+      position: relative;
+      width: 100%;
+    }
+    .el-input__inner {
+      padding-left: 10px;
+      padding-right: 24px;
+    }
+    .el-input__suffix {
+      position: absolute;
+      top: 0;
+      right: 4px;
+      left: auto;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
   }
 }
 
@@ -164,11 +228,19 @@ body.theme-green {
   th.el-table__cell:first-child .cell,
   td.el-table__cell:first-child .cell { padding-left: 16px; }
   th.el-table__cell:last-child .cell,
-  td.el-table__cell:last-child .cell { padding-right: 16px; }
+  td.el-table__cell:last-child .cell { padding-right: 12px; }
 
-  // 行内操作按钮之间留出呼吸，避免“编辑删除更多”挤成一串
+  // 行内操作按钮之间留出呼吸，避免“编辑删除更多”挤成一串；
+  // 8px 同时保证窄操作列（约 117px）里两个文字按钮不换行
   .el-button--text + .el-button--text {
-    margin-left: 12px;
+    margin-left: 8px;
+  }
+
+  // fixed-width 列给按钮写死了 60px 宽，文字按钮（修改/删除）被撑开后
+  // 两三个就换行。文字按钮没有固定宽度的必要，恢复成按文字自然排布，
+  // 实心按钮仍沿用原有 60px 规则。
+  .fixed-width .el-button--text {
+    width: auto;
   }
 }
 
@@ -455,6 +527,40 @@ body.theme-green {
 
   &.el-input-group--append > .el-input__inner {
     border-right-color: rgba(0, 0, 0, 0.1);
+  }
+}
+
+// ------------------------------------------------------------------
+// 11.6 只读状态徽标
+//    用户中心里可编辑的状态用 el-switch（绿色=正常），只读的状态若沿用
+//    dict-tag 的 primary 标签，在暗色主题下是白底蓝字，非常刺眼且与开关
+//    的绿色语义不一致。这里给只读状态一套「圆点 + 文字」徽标：绿点=正常、
+//    灰点=停用，与开关的绿色语义呼应，明/暗主题都协调。
+// ------------------------------------------------------------------
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ui-text-secondary);
+  white-space: nowrap;
+
+  .status-badge__dot {
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ui-text-tertiary);
+  }
+
+  &.is-on {
+    color: var(--ui-text-primary);
+
+    .status-badge__dot {
+      background: #34c759;
+      box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.14);
+    }
   }
 }
 
