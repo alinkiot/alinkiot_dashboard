@@ -42,7 +42,7 @@
         <div class="info-row">
           <div class="info-item" v-for="field in nodeFields" :key="field.key">
             <span class="info-label">{{ field.label }}</span>
-            <span class="info-value" :class="{ highlight: field.key === 'node' }">{{ broker[field.key] || '-' }}</span>
+            <span class="info-value" :class="{ highlight: field.key === 'node' }" :title="fieldValue(field.key)">{{ fieldValue(field.key) }}</span>
           </div>
         </div>
       </div>
@@ -297,6 +297,24 @@ export default {
     }
   },
   methods: {
+    // 节点信息展示值。otp_release 来自后端写入的 BUILT_ON，新版后端为 "24.3.4.17 (ERTS 12.3.2.17)"；
+    // 旧版后端写的是两行 "OTP Version: <ERTS 版本>\nOS Type: ..."，只能按 ERTS 主版本换算出 OTP 主版本
+    fieldValue(key) {
+      const value = this.broker[key]
+      if (value === undefined || value === null || value === '') return '-'
+      if (key === 'otp_release') {
+        const text = String(value)
+        const legacy = text.match(/OTP Version:\s*(\d+)([^\s]*)/)
+        if (legacy) {
+          // ERTS 10 → OTP 22，11 → 23，12 → 24，13 → 25，14 → 26，15 → 27
+          const erts = legacy[1] + legacy[2]
+          const major = Number(legacy[1]) >= 10 ? Number(legacy[1]) + 12 : ''
+          return major ? major + ' (ERTS ' + erts + ')' : 'ERTS ' + erts
+        }
+        return text.replace(/\s+/g, ' ').trim()
+      }
+      return value
+    },
     loadAll() {
       this.loading = true
       return Promise.all([this.getNodeList(), this.getBrokers(), this.getStats()]).finally(() => {
@@ -765,6 +783,12 @@ export default {
 .info-label { font-size: 12px; color: var(--nd-text-sub); }
 
 .info-value {
+  min-width: 0;
+  margin-left: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
   font-size: 12px;
   color: var(--nd-text-soft);
   &.highlight {
