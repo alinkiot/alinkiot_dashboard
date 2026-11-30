@@ -56,7 +56,7 @@
           <dict-tag :options="dict.type.iot_rule_type" :value="scope.row.type"/>
         </template>
       </el-table-column>
-      <el-table-column label="等级" align="center" prop="level" width="90">
+      <el-table-column label="等级" align="center" prop="level" width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_level" :value="scope.row.level"/>
         </template>
