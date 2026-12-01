@@ -84,7 +84,7 @@ export default {
     width: 16.66%;
     box-sizing: border-box;
     height: 108px;
-    padding: 15px 6px 6px 6px;
+    padding: 16px 6px 6px 6px;
     cursor: pointer;
     overflow: hidden;
     &:hover {

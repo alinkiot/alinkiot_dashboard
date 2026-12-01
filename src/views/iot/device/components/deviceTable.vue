@@ -409,11 +409,11 @@ export default {
   width: 100%;
 
   &.status-online {
-    background: linear-gradient(90deg, #67c23a, #85ce61);
+    background: #34c759;
   }
 
   &.status-offline {
-    background: linear-gradient(90deg, #c0c4cc, #dcdfe6);
+    background: #c7c7cc;
   }
 }
 
@@ -436,7 +436,7 @@ export default {
   flex: 1;
   min-width: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   color: #303133;
   white-space: nowrap;
   overflow: hidden;
@@ -471,8 +471,8 @@ export default {
   border-radius: 50%;
 
   &.dot-online {
-    background: #67c23a;
-    box-shadow: 0 0 4px rgba(103, 194, 58, 0.5);
+    background: #34c759;
+    box-shadow: none;
   }
 
   &.dot-offline {
@@ -485,11 +485,11 @@ export default {
   font-weight: 500;
 
   &.text-online {
-    color: #67c23a;
+    color: #34c759;
   }
 
   &.text-offline {
-    color: #909399;
+    color: #86868b;
   }
 }
 
@@ -551,7 +551,7 @@ export default {
   ::v-deep .dict-tag-icon-label {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
   }
 
   ::v-deep .dict-tag-label {
@@ -625,11 +625,11 @@ export default {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #606266;
+  color: #6e6e73;
   line-height: 1.6;
 
   i {
-    color: #909399;
+    color: #86868b;
     font-size: 13px;
     width: 14px;
     text-align: center;

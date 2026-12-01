@@ -9,7 +9,7 @@ const { sidebarWidth, titleSize, theme, headerBgColor, rightToolbarColor, bodyBg
 
 // Known old (non-Apple) color values that should be migrated
 const oldColors = new Set([
-  '#409EFF', '#1890FF', '#11A983', '#1B2965', '#063F30', '#AF52DE',
+  '#0071e3', '#1890FF', '#11A983', '#1B2965', '#063F30', '#AF52DE',
   '#EBEBEB', '#FFFFFF', '#000000',
   '#1e2233', '#141825', '#252a3d', '#e8eaf4', '#2997ff',
   '#3a5ba0', '#1e3468', '#1e3a5f'
@@ -29,7 +29,7 @@ function applyAppleMigration(themeObj) {
     themeObj.rightToolbarColor = preset.rightToolbarColor
   }
   // Migrate old primary accent colors to theme-appropriate Apple accent
-  if (['#409EFF', '#1890FF'].includes(themeObj.theme)) {
+  if (['#0071e3', '#1890FF'].includes(themeObj.theme)) {
     themeObj.theme = preset.theme
   }
   // Ensure fixedHeader is true for frosted glass effect

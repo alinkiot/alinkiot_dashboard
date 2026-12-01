@@ -6,10 +6,10 @@
     <el-row>
       <el-col :span="12">
         <h1 class="text-jumbo text-ginormous">
-          401错误!
+          401 错误
         </h1>
-        <h2>您没有访问权限！</h2>
-        <h6>对不起，您没有访问权限，请不要进行非法操作！您可以返回主页面</h6>
+        <h2>没有访问权限</h2>
+        <h6>当前账号没有访问该页面的权限，可以返回主页面</h6>
         <ul class="list-unstyled">
           <li class="link-type">
             <router-link to="/">
@@ -60,7 +60,7 @@ export default {
       padding: 8px 24px;
       height: auto;
       font-weight: 400;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
     }
     .pan-gif {
       margin: 0 auto;
@@ -73,16 +73,16 @@ export default {
     }
     .text-jumbo {
       font-size: 96px;
-      font-weight: 700;
+      font-weight: 500;
       color: #1d1d1f;
       letter-spacing: -0.04em;
       line-height: 1;
     }
     h2 {
       font-size: 21px;
-      font-weight: 600;
+      font-weight: 500;
       color: #1d1d1f;
-      letter-spacing: -0.015em;
+      letter-spacing: 0;
       margin-top: 12px;
     }
     h6 {
@@ -94,7 +94,7 @@ export default {
     .list-unstyled {
       font-size: 14px;
       li {
-        padding-bottom: 5px;
+        padding-bottom: 4px;
       }
       a {
         color: #0066cc;

@@ -113,7 +113,7 @@ export default {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  padding: 0 0 15px 0;
+  padding: 0 0 16px 0;
 
   .chat-content-welcome {
     width: 100%;

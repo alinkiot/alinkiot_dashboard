@@ -19,7 +19,7 @@ body {
     'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     Arial, sans-serif;
   color: #1d1d1f;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   background-color: #f5f5f7;
 }
 
@@ -76,11 +76,11 @@ div:focus {
 }
 
 .pr-5 {
-  padding-right: 5px;
+  padding-right: 4px;
 }
 
 .pl-5 {
-  padding-left: 5px;
+  padding-left: 4px;
 }
 
 .block {
@@ -116,7 +116,7 @@ aside {
   font-size: 14px;
   font-family: inherit;
   color: #1d1d1f;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   border: none;
 
   a {
@@ -164,8 +164,8 @@ aside {
   .subtitle {
     font-size: 17px;
     color: #f5f5f7;
-    font-weight: 600;
-    letter-spacing: -0.022em;
+    font-weight: 500;
+    letter-spacing: 0;
   }
 
   &.draft {

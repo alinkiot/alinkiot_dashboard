@@ -415,7 +415,7 @@ export default {
     doSync(){
       syncApp(this.app.id, this.syncEvent).then(res =>{
         this.getList();
-        this.$modal.msgSuccess("操作成功!");
+        this.$modal.msgSuccess("操作成功");
       })
     },
     /** 删除按钮操作 */
@@ -468,7 +468,7 @@ export default {
         color: #f5d08a !important;
       }
       .el-alert__icon {
-        color: #e6a23c !important;
+        color: #ff9f0a !important;
       }
     }
   }

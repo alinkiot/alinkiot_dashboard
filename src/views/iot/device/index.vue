@@ -161,6 +161,8 @@ export default {
     };
   },
   async created() {
+    // 记下本实例对应的路由路径，见 watch 中 $route.query.product 的说明
+    this.ownPath = this.$route.path;
     const projectId = this.$route.query.project;
     const productId = this.$route.query.product;
     const status = this.$route.query.status;
@@ -194,9 +196,13 @@ export default {
     this.getList();
   },
   watch: {
-    // 设备列表标签页被缓存复用，从产品详情带不同产品跳转过来时需重新过滤
+    // 设备列表标签页被缓存复用，从产品详情带不同产品跳转过来时需重新过滤。
+    // 只处理指向本实例自己路由的跳转：快捷菜单（如 /p-xxx/device/xxx?product=85）
+    // 也渲染这个组件、meta.component 相同，但它是另一个缓存实例。
+    // 如果只比 meta.component，缓存里的设备列表会被快捷菜单的 product 参数改掉，
+    // 回到设备列表时就变成已选了那个产品。
     '$route.query.product'(id) {
-      if (!id || !this.$route.meta || this.$route.meta.component !== 'iot/device/index') return;
+      if (!id || this.$route.path !== this.ownPath) return;
       this.product = { id };
       this.fixParams = this.fixParams.filter(i => i.key !== 'product');
       this.fixParams.push({ key: 'product', value: id });

@@ -131,7 +131,7 @@ export default {
       float: left;
       margin: 14px 0 0 14px;
       padding: 16px;
-      transition: all 0.38s ease-out;
+      transition: color 0.38s ease-out, background-color 0.38s ease-out, border-color 0.38s ease-out, opacity 0.38s ease-out, transform 0.38s ease-out, box-shadow 0.38s ease-out;
       border-radius: 6px;
     }
 
@@ -142,7 +142,7 @@ export default {
 
     .card-panel-description {
       float: right;
-      font-weight: bold;
+      font-weight: 500;
       margin: 26px;
       margin-left: 0px;
 

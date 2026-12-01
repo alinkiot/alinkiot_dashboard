@@ -159,7 +159,7 @@ export default {
   height: 50px !important;
   line-height: 50px !important;
   color: #999093 !important;
-  padding: 0 5px !important;
+  padding: 0 4px !important;
   margin: 0 10px !important;
 }
 
@@ -174,7 +174,7 @@ export default {
   height: 50px !important;
   line-height: 50px !important;
   color: #999093 !important;
-  padding: 0 5px !important;
+  padding: 0 4px !important;
   margin: 0 10px !important;
 }
 </style>

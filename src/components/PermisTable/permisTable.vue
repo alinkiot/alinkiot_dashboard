@@ -231,7 +231,7 @@ export default {
             this.permission.dict.remark = this.permission.desc;
             updateData(this.permission.dict).then(response => {
               this.updatePerm = false;
-              this.$modal.msgSuccess("更新成功！");
+              this.$modal.msgSuccess("更新成功");
             })
           }else{
             const dict = {
@@ -245,7 +245,7 @@ export default {
             };
             addData(dict).then(response => {
               this.updatePerm = false;
-              this.$modal.msgSuccess("创建成功！");
+              this.$modal.msgSuccess("创建成功");
             })
           }
         }
@@ -257,7 +257,7 @@ export default {
 
 <style lang="scss" scoped>
 .name {
-  font-weight: bold;
+  font-weight: 500;
 }
 
 </style>

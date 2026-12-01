@@ -269,16 +269,16 @@ export default {
       font-size: 12px;
       margin-left: 2px;
       text-align: center;
-      margin-top: 5px;
+      margin-top: 4px;
       border: none;
       font-weight: 400;
-      letter-spacing: -0.01em;
-      transition: all 0.2s ease;
+      letter-spacing: 0;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
       &:first-of-type {
-        margin-left: 15px;
+        margin-left: 16px;
       }
       &:last-of-type {
-        margin-right: 15px;
+        margin-right: 16px;
       }
       &:hover:not(.active) {
         background: rgba(0, 0, 0, 0.06);
@@ -369,7 +369,7 @@ export default {
       vertical-align: 2px;
       border-radius: 50%;
       text-align: center;
-      transition: all .3s cubic-bezier(.645, .045, .355, 1);
+      transition: color .3s cubic-bezier(.645, .045, .355, 1), background-color .3s cubic-bezier(.645, .045, .355, 1), border-color .3s cubic-bezier(.645, .045, .355, 1), opacity .3s cubic-bezier(.645, .045, .355, 1), transform .3s cubic-bezier(.645, .045, .355, 1), box-shadow .3s cubic-bezier(.645, .045, .355, 1);
       transform-origin: 100% 50%;
       &:before {
         transform: scale(.6);

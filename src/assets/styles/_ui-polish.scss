@@ -15,6 +15,13 @@
   --ui-surface: #ffffff;
   --ui-surface-2: #f5f5f7;
   --ui-border: rgba(0, 0, 0, 0.08);
+  --ui-surface-raised: #ffffff; // 浮在地图、图片上的不透明表面
+  --ui-warning-text: #a65d00;
+  --ui-danger-text: #c02d26;
+  --ui-success-text: #248a3d;
+  --ui-warning-bg: rgba(255, 159, 10, 0.14);
+  --ui-danger-bg: rgba(255, 59, 48, 0.1);
+  --ui-success-bg: rgba(52, 199, 89, 0.14);
 }
 
 body.theme-dark,
@@ -26,7 +33,16 @@ body.theme-green {
   --ui-surface: rgba(255, 255, 255, 0.04);
   --ui-surface-2: rgba(255, 255, 255, 0.06);
   --ui-border: rgba(255, 255, 255, 0.1);
+  --ui-warning-text: #ffb340;
+  --ui-danger-text: #ff6961;
+  --ui-success-text: #5fe07e;
+  --ui-warning-bg: rgba(255, 159, 10, 0.18);
+  --ui-danger-bg: rgba(255, 59, 48, 0.18);
+  --ui-success-bg: rgba(52, 199, 89, 0.18);
 }
+body.theme-dark { --ui-surface-raised: #2a2a2d; }
+body.theme-dark-blue { --ui-surface-raised: #1e2d68; }
+body.theme-green { --ui-surface-raised: #223026; }
 
 // ------------------------------------------------------------------
 // 1. 控件尺寸梯度
@@ -518,7 +534,7 @@ body.theme-green {
 .el-form-item.is-error .el-input-group {
   > .el-input-group__prepend,
   > .el-input-group__append {
-    border-color: #f56c6c;
+    border-color: #ff3b30;
   }
 
   &.el-input-group--prepend > .el-input__inner {
@@ -576,4 +592,13 @@ body.theme-green {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+// ------------------------------------------------------------------
+// 只读下拉框不显示输入光标
+//    非 filterable 的 el-select 内部是 readonly 的 input，Chrome 聚焦后仍会画出闪烁的光标，
+//    看起来像文字旁边多了一道竖线。filterable 下拉展开时 readonly 会被去掉，光标照常显示。
+// ------------------------------------------------------------------
+.el-select .el-input__inner[readonly] {
+  caret-color: transparent;
 }

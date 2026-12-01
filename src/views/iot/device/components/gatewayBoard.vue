@@ -88,7 +88,7 @@ export default {
 }
 
 .gateway-card__title {
-  font-weight: bold;
+  font-weight: 500;
   font-size: 15px;
   display: flex;
   align-items: center;
@@ -96,7 +96,7 @@ export default {
 
 .gateway-card__icon {
   margin-right: 6px;
-  color: #409EFF;
+  color: #0071e3;
   font-size: 17px;
 }
 

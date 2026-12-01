@@ -195,7 +195,7 @@ export default {
         })
         this.rulesChange(this.rulesData)
       } else {
-        this.$message.warning("请先获取条件数据！")
+        this.$message.warning("请先获取条件数据")
       }
     },
     addChild() {
@@ -215,7 +215,7 @@ export default {
         })
         this.changeObserver()//监测组件是否改变的方法,组件改变不等于条件改变的ruleChange方法
       } else {
-        this.$message.warning("请先获取条件数据！")
+        this.$message.warning("请先获取条件数据")
       }
     },
     deleteChild(index) {
@@ -250,7 +250,7 @@ export default {
           value = /^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(item.value) ? parseFloat(item.value) : undefined;
         }
         if(!value){
-          this.$message.warning("数据格式不正确！");
+          this.$message.warning("数据格式不正确");
         }else{
           this.rulesChange();
         }
@@ -332,7 +332,7 @@ export default {
       padding: 0.28em;
       margin-right: 0.5em;
       i {
-        color: #f56c6c;
+        color: #ff3b30;
       }
     }
     .delete-condition {
@@ -340,7 +340,7 @@ export default {
       padding: 0.28em;
       margin: 0 0 0 0.5em;
       i {
-        color:#f56c6c;
+        color:#ff3b30;
       }
     }
     .add-child {

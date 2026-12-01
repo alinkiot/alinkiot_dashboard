@@ -285,7 +285,7 @@ export default {
 }
 
 .thing-label {
-  font-weight: bold;
+  font-weight: 500;
   margin: 10px;
 }
 ::v-deep {

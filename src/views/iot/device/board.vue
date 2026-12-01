@@ -87,12 +87,12 @@ export default {
 }
 
 .title, .value {
-  padding-bottom: 3px;
-  color: #606266;
+  padding-bottom: 4px;
+  color: #6e6e73;
 }
 
 .title {
-  font-weight: bolder;
+  font-weight: 500;
 }
 
 .value {
@@ -104,7 +104,7 @@ export default {
 }
 
 .location:hover {
-  color: #606266;
+  color: #6e6e73;
 }
 
 </style>

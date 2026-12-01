@@ -46,7 +46,7 @@ export default {
     border-radius: 12px;
     padding: 8px 12px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 24px;
     overflow: hidden;
   }

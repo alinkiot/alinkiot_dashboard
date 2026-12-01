@@ -274,7 +274,7 @@ export default {
 
   &__value {
     font-size: 28px;
-    font-weight: 600;
+    font-weight: 500;
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
     letter-spacing: -0.02em;
     line-height: 1.2;

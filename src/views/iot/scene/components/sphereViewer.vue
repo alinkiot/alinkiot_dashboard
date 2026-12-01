@@ -270,7 +270,7 @@ export default {
       updateObject('scene_view', params).then(() => {
         this.action = 'start';
         this.openAddPosition = false;
-        this.$modal.msgSuccess("保存成功!");
+        this.$modal.msgSuccess("保存成功");
         this.sceneChange();
       }).catch(() => {
         this.$modal.msgError("标记保存失败");
@@ -500,7 +500,7 @@ export default {
     deleteScene() {
       delObject('scene_view', this.scene_data.id).then(response => {
         this.openPicSelector = false;
-        this.$modal.msgSuccess("删除成功!");
+        this.$modal.msgSuccess("删除成功");
         this.sceneChange();
       })
     },
@@ -569,7 +569,7 @@ export default {
 }
 ::v-deep .el-image{
   width: 15px;
-  margin-right: 5px;
+  margin-right: 4px;
 }
 ::v-deep .el-image__inner {
   vertical-align: middle;

@@ -65,7 +65,7 @@
               v-if="loading"
               circle
               class="stop-btn"
-              style="background: #f56c6c; color: #fff"
+              style="background: #ff3b30; color: #fff"
               size="medium"
               @click="$emit('stop')"
             >
@@ -272,8 +272,8 @@ export default {
     background-color: #dbeafe;
     color: #4d6bfe;
     border-color: #007aff26;
-    padding: 3px 12px;
-    font-weight: 700;
+    padding: 4px 12px;
+    font-weight: 500;
 
     // 激活时的hover效果
     &:hover {
@@ -285,7 +285,7 @@ export default {
 // 录音按钮样式
 .record-btn {
   position: relative;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
 
   &:hover {
     transform: scale(1.05);

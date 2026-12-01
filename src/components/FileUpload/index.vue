@@ -19,8 +19,8 @@
       <!-- 上传提示 -->
       <div class="el-upload__tip" slot="tip" v-if="showTip">
         请上传
-        <template v-if="fileSize"> 大小不超过 <b style="color: #f56c6c">{{ fileSize }}MB</b> </template>
-        <template v-if="fileType"> 格式为 <b style="color: #f56c6c">{{ fileType.join("/") }}</b> </template>
+        <template v-if="fileSize"> 大小不超过 <b style="color: #ff3b30">{{ fileSize }}MB</b> </template>
+        <template v-if="fileType"> 格式为 <b style="color: #ff3b30">{{ fileType.join("/") }}</b> </template>
         的文件
       </div>
     </el-upload>
@@ -144,7 +144,7 @@ export default {
       if (this.fileSize) {
         const isLt = file.size / 1024 / 1024 < this.fileSize;
         if (!isLt) {
-          this.$modal.msgError(`上传文件大小不能超过 ${this.fileSize} MB!`);
+          this.$modal.msgError(`上传文件大小不能超过 ${this.fileSize} MB`);
           return false;
         }
       }
@@ -154,7 +154,7 @@ export default {
     },
     // 文件个数超出
     handleExceed() {
-      this.$modal.msgError(`上传文件数量不能超过 ${this.limit} 个!`);
+      this.$modal.msgError(`上传文件数量不能超过 ${this.limit} 个`);
     },
     // 上传失败
     handleUploadError(err) {
@@ -206,7 +206,7 @@ export default {
 
 <style scoped lang="scss">
 .upload-file-uploader {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 .upload-file-list .el-upload-list__item {
   border: 1px solid rgba(0, 0, 0, 0.08);

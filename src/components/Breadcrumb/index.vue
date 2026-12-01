@@ -65,7 +65,7 @@ export default {
   font-size: 13px;
   line-height: 52px;
   margin-left: 8px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 
   .redirect {
     color: #86868b;

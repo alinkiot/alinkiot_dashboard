@@ -257,7 +257,7 @@ export default {
         get_phoneCode(this.loginPhoneForm.phone).then(res => {
           this.$notify({
             title: '成功',
-            message: '验证码已经发送到您手机，请查收！',
+            message: '验证码已经发送到您手机，请查收',
             type: 'success'
           })
           let seconds = res.data.expire ? res.data.expire : 1 * 60;
@@ -302,12 +302,12 @@ export default {
             const query = this.$route.query;
             if(query.wechatSession){
               wxBind(query.wechatSession).then(res => {
-                this.$modal.msgSuccess("微信绑定成功！");
+                this.$modal.msgSuccess("微信绑定成功");
                 this.goNext();
               });
             }else if (query.phone){
               updateUserProfile({phonenumber : query.phone}).then(res => {
-                this.$modal.msgSuccess(query.phone +" 绑定成功！");
+                this.$modal.msgSuccess(query.phone +" 绑定成功");
                 this.goNext();
               });
             } else{
@@ -330,7 +330,7 @@ export default {
             if(response.exists){
               this.goNext();
             }else{
-              this.$modal.msgWarning("没有绑定的用户，正在前往注册页面！");
+              this.$modal.msgWarning("没有绑定的用户，正在前往注册页面");
               const that = this;
               setTimeout(function(){
                 that.openRegister({phone: that.loginPhoneForm.phone});
@@ -363,7 +363,7 @@ export default {
         if(response.exists){
           this.goNext();
         }else{
-          this.$modal.msgWarning("没有绑定的用户，请先注册！");
+          this.$modal.msgWarning("没有绑定的用户，请先注册");
           this.openRegister({ wechatSession : data.wechatSession });
         }
       }).catch(() => {
@@ -402,7 +402,7 @@ export default {
 
 .title {
   font-size: 26px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: inherit;
@@ -473,10 +473,9 @@ export default {
     // 静止态用纯色 + 顶部微高光：原来的横向渐变在静止时就露出一道浅色光带，
     // 看起来像渲染错误的按钮
     background-color: var(--login-accent, #0071e3);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0));
     border-color: var(--login-accent, #0071e3);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.18);
-    transition: filter .18s ease, box-shadow .18s ease, transform .12s ease;
+    box-shadow: none;
+    transition: filter .18s ease, transform .12s ease;
 
     &:hover, &:focus {
       background-color: var(--login-accent, #0071e3);
@@ -508,7 +507,7 @@ export default {
 
     &.is-active {
       color: var(--login-text, #f5f5f7);
-      font-weight: 600;
+      font-weight: 500;
     }
     &:hover {
       color: rgba(255, 255, 255, 0.78);
@@ -553,7 +552,7 @@ export default {
   border-radius: 8px;
 }
 .link-type{
-  margin-left: 5px;
+  margin-left: 4px;
   font-size: 14px;
 }
 

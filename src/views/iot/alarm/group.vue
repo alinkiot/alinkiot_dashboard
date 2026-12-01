@@ -314,7 +314,7 @@ export default {
 }
 .member-avatar {
   font-size: 16px;
-  color: #909399;
+  color: #86868b;
   margin-right: 8px;
 }
 .member-name {
@@ -322,7 +322,7 @@ export default {
   font-size: 13px;
 }
 .member-remove {
-  color: #f56c6c !important;
+  color: #ff3b30 !important;
   padding: 0 !important;
 }
 </style>

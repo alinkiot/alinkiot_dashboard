@@ -194,15 +194,15 @@ export default {
     },
     getStyle(value) {
       if(value === 'danger'){
-        return 'color:#f56c6c;'
+        return 'color:#ff3b30;'
       } else if(value === 'primary'){
-        return 'color:#409eff;'
+        return 'color:#0071e3;'
       } else if(value === 'success'){
-        return 'color:#67c23a;'
+        return 'color:#34c759;'
       } else if(value === 'info'){
         return 'color:#9da0a6;'
       } else if(value === 'warning'){
-        return 'color:#e6a23c;'
+        return 'color:#ff9f0a;'
       } else if(value === 'default'){
         return 'color:#6a6a6a;'
       }

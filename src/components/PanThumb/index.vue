@@ -59,7 +59,7 @@ export default {
   overflow: hidden;
   position: absolute;
   transform-origin: 95% 40%;
-  transition: all 0.3s ease-in-out;
+  transition: color 0.3s ease-in-out, background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, opacity 0.3s ease-in-out, transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
 }
 
 /* .pan-thumb:after {
@@ -99,7 +99,7 @@ export default {
 
 .pan-info p {
   color: #fff;
-  padding: 10px 5px;
+  padding: 10px 4px;
   font-style: italic;
   margin: 0 30px;
   font-size: 12px;
@@ -115,7 +115,7 @@ export default {
   border-radius: 50%;
   color: #fff;
   font-style: normal;
-  font-weight: 700;
+  font-weight: 500;
   text-transform: uppercase;
   font-size: 9px;
   letter-spacing: 1px;

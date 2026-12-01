@@ -15,6 +15,15 @@ export default {
     cachedViews() {
       return this.$store.state.tagsView.cachedViews
     }
+  },
+  mounted() {
+    // 记录浏览器滚动条宽度，供弹窗打开时给固定顶栏补偿用
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll'
+    document.body.appendChild(probe)
+    const width = probe.offsetWidth - probe.clientWidth
+    document.body.removeChild(probe)
+    document.documentElement.style.setProperty('--scrollbar-width', width + 'px')
   }
 }
 </script>
@@ -64,16 +73,19 @@ export default {
 }
 
 ::v-deep .el-drawer__header {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 </style>
 
 <style lang="scss">
-// fix css style bug in open el-dialog
-.el-popup-parent--hidden {
+// 弹窗打开时 Element 会隐藏 body 滚动条，并只在页面原本有滚动条时给 body 加 padding-right。
+// 固定顶栏按视口宽度计算，滚动条消失会让它变宽、内容右移，所以同样只在
+// body 带 padding-right 时补偿，且补偿量等于真实的滚动条宽度。
+// 页面本来没有滚动条（如仪表盘）时不补偿，顶栏不会跳动。
+.el-popup-parent--hidden[style*="padding-right"] {
   .fixed-header {
-    padding-right: 17px;
+    padding-right: var(--scrollbar-width, 15px);
   }
 }
 </style>

@@ -6,7 +6,7 @@
 .el-button {
   border-radius: 8px;
   font-weight: 400;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   transition: background-color .18s ease, border-color .18s ease,
               color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
@@ -164,10 +164,10 @@
   padding: 24px 24px 12px;
 }
 .el-dialog__title {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 17px;
   color: #1d1d1f;
-  letter-spacing: -0.022em;
+  letter-spacing: 0;
 }
 .el-dialog__body {
   padding: 12px 24px 24px;
@@ -209,9 +209,9 @@
 }
 .el-tabs__item {
   font-weight: 400;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   &.is-active {
-    font-weight: 600;
+    font-weight: 500;
     color: #1d1d1f;
   }
 }

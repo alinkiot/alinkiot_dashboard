@@ -158,7 +158,7 @@ export default {
   max-width: 100%;
   height: 100%;
   min-height: 360px;
-  padding: 5px;
+  padding: 4px;
   box-sizing: border-box;
   overflow: hidden;
 

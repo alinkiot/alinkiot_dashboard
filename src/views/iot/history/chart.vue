@@ -117,11 +117,11 @@ export default {
 .col-title {
   color:#4460b5;
   background-color: #f0f2f5;
-  padding: 5px;
-  font-weight: bold;
+  padding: 4px;
+  font-weight: 500;
 }
 .el-divider--horizontal{
-  margin: 0 0 5px 0;
+  margin: 0 0 4px 0;
 }
 
 .chart-box {

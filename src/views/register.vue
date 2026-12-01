@@ -177,7 +177,7 @@ export default {
           register(this.registerForm).then(res => {
             const query = this.$route.query;
             const username = this.registerForm.username;
-            this.$alert("<font color='red'>恭喜你，您的账号 " + username + " 注册成功！</font>", '系统提示', {
+            this.$alert("您的账号 " + username + " 已注册成功", '系统提示', {
               dangerouslyUseHTMLString: true,
               type: 'success'
             }).then(() => {
@@ -213,7 +213,7 @@ export default {
 .title {
   display: inline-block;
   font-size: 32px;
-  font-weight: 600;
+  font-weight: 500;
   vertical-align: middle;
   letter-spacing: -0.025em;
   color: inherit;
@@ -236,10 +236,10 @@ export default {
       border-color: rgba(255, 255, 255, 0.1);
       color: #f5f5f7;
       border-radius: 10px;
-      transition: border-color 0.3s, box-shadow 0.3s;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
       &:focus {
         border-color: #2997ff;
-        animation: glowPulse 2s ease-in-out infinite;
+        box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.24);
       }
       &::placeholder {
         color: rgba(255, 255, 255, 0.35);
@@ -257,21 +257,19 @@ export default {
     border-radius: 10px;
     font-size: 16px;
     font-weight: 500;
-    letter-spacing: -0.01em;
-    background: linear-gradient(90deg, #0071e3 0%, #0071e3 40%, #38a3ff 50%, #0071e3 60%, #0071e3 100%);
-    background-size: 200% 100%;
+    letter-spacing: 0;
+    background: #0071e3;
     border-color: #0071e3;
-    transition: background-position 0.3s;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
     &:hover {
-      animation: shimmer 2s linear infinite;
       background-color: #0077ed;
+      border-color: #0077ed;
     }
   }
   .reg-title {
     color: #2997ff;
     font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.022em;
+    font-weight: 500;
   }
 }
 
@@ -284,7 +282,7 @@ export default {
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -292,23 +290,7 @@ export default {
   }
 }
 
-@keyframes glowPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(41, 151, 255, 0.25), 0 0 20px rgba(41, 151, 255, 0.1);
-  }
-}
 
-@keyframes shimmer {
-  0% {
-    background-position: -200% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
-}
 
 .register-tip {
   font-size: 13px;

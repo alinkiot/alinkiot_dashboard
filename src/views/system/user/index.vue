@@ -1,8 +1,8 @@
 <template>
   <div class="app-container">
-    <el-row :gutter="20">
+    <el-row :gutter="20" type="flex" class="user-layout">
       <!--部门数据-->
-      <el-col :span="4" :xs="24">
+      <el-col :span="4" :xs="24" class="dept-col">
         <div class="dept-tree-panel">
           <el-tree
             :data="deptOptions"
@@ -708,13 +708,20 @@ export default {
 
 <style scoped>
 /* 左侧部门树面板：用边框围成卡片，与右侧内容区呼应 */
+.user-layout {
+  flex-wrap: wrap;
+}
+/* 左列与右列等高：列本身拉伸，树面板撑满整列 */
+.dept-col {
+  display: flex;
+}
 .dept-tree-panel {
+  flex: 1;
+  min-width: 0;
   border: 1px solid var(--ui-border);
   border-radius: 8px;
   background: var(--ui-surface);
-  padding: 10px 8px;
-  min-height: 480px;
-  max-height: calc(100vh - 190px);
+  padding: 8px;
   overflow-y: auto;
 }
 

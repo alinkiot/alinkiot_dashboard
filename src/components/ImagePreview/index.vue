@@ -98,7 +98,7 @@ export default {
   }
   background-color: #ebeef5;
   ::v-deep .el-image__inner {
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s, transform 0.3s, box-shadow 0.3s;
     cursor: pointer;
     &:hover {
       transform: scale(1.2);
@@ -110,7 +110,7 @@ export default {
     align-items: center;
     width: 100%;
     height: 100%;
-    color: #909399;
+    color: #86868b;
     font-size: 30px;
   }
 }
@@ -125,7 +125,7 @@ export default {
   border: 1px dashed #c0c4cc;
   border-radius: 5px;
   background-color: #f5f7fa;
-  color: #909399;
+  color: #86868b;
   font-size: 13px;
   cursor: pointer;
   transition: color 0.2s ease, border-color 0.2s ease;

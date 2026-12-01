@@ -648,7 +648,7 @@ export default {
 
 .sdk-help {
   margin-top: 6px;
-  color: #909399;
+  color: #86868b;
   font-size: 12px;
   line-height: 1.8;
 

@@ -40,7 +40,7 @@
                   <span class="card-row-header">{{item.label}}: </span>{{ getValue(agent, item) }}
                 </div>
                 <div class="card-row">
-                  <span style="font-weight: bolder;">介绍: </span>{{ agent.remark }}
+                  <span style="font-weight: 500;">介绍: </span>{{ agent.remark }}
                 </div>
                 <div class="card-row" style="color:#838383;">
                   <span>创建时间: </span>{{ parseTime(agent.createTime) }}
@@ -343,12 +343,12 @@ export default {
 ::v-deep .el-card__header{
   padding: 4px;
   .clearfix {
-    padding: 5px;
+    padding: 4px;
   }
 }
 
 ::v-deep .el-card__body{
-  padding: 15px;
+  padding: 16px;
 }
 
 .el-row {
@@ -361,23 +361,23 @@ export default {
   min-width: 100%;
   height: 100%;
   margin-right: 20px;
-  transition: all .5s;
+  transition: color .5s, background-color .5s, border-color .5s, opacity .5s, transform .5s, box-shadow .5s;
 }
 
 .card-row {
   font-size: 14px;
-  margin: 5px 0;
+  margin: 4px 0;
   font-weight: 400;
 }
 
 .card-title{
-  font-weight: bolder;
+  font-weight: 500;
   font-size: 17px;
 }
 
 .card-row-header{
-  font-weight: bolder;
-  margin-right: 5px;
+  font-weight: 500;
+  margin-right: 4px;
 }
 
 .status-label{

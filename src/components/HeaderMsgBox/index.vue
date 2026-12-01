@@ -78,7 +78,7 @@ export default {
       listNotice(query).then(response => {
         const total = response.total;
         if(total > 0){
-          const msg = '您有' + total + '条公告还未处理！';
+          const msg = '您有' + total + '条公告还未处理';
           this.addMsg('info', '告警', msg, '/system/notice');
         }
       })
@@ -89,7 +89,7 @@ export default {
       queryObject('alarm', query).then(response => {
         const total = response.total;
         if(total > 0){
-          const msg = '您有' + total + '条告警还未处理！';
+          const msg = '您有' + total + '条告警还未处理';
           this.addMsg('warning', '告警', msg, '/alarm/alarmHistory');
         }
       });
@@ -146,17 +146,17 @@ export default {
     cursor: pointer;
     font-size: 23px;
     vertical-align: top;
-    font-weight: bold;
+    font-weight: 500;
   }
   .badge-item {
-    margin-top: 13px;
+    margin-top: 12px;
   }
 }
 ::v-deep .el-table th{
   padding: 0px;
 }
 ::v-deep .el-dialog__body{
-  padding: 0px 15px 15px 15px;
+  padding: 0px 16px 16px 16px;
 }
 
 </style>

@@ -256,7 +256,7 @@ export default {
 
   .section-title {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .auth-group {

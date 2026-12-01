@@ -13,24 +13,24 @@ export function formatError(res, msg) {
         return formatError(msg.message);
     } else if (msg.match(/Duplicate entry '(.+)' for key '(.+)'/)) {
         const fields = msg.match(/Duplicate entry '(.+)' for key '(.+)'/);
-        return '数据库已经存在 ' + fields[1] + '！';
+        return '数据库已经存在 ' + fields[1] + '';
     } else if (msg.match(/Unknown column '(.+)'/)) {
       const fields = msg.match(/Unknown column '(.+)'/);
       return '未知字段 ' + fields[1] + '!';
     } else if (msg.match(/access_token not found/g)) {
-        return '微信接口禁止访问！';
+        return '微信接口禁止访问';
     } else if (msg.match(/function_clause/g)) {
-        return '服务器内部错误！';
+        return '服务器内部错误';
     } else if(msg.match(/disconnect/g)) {
-        return '数据库未连接！';
+        return '数据库未连接';
     } else if(msg.match(/You have an error in your SQL/g)){
-        return 'SQL语法错误！';
+        return 'SQL语法错误';
     } else if(msg.match(/Table does not exist/g)){
         return '数据表不存在';
     } else if(msg.match(/Server Internal Error/g)){
-      return '服务器内部错误！';
+      return '服务器内部错误';
     } else if(msg.match(/Importing data offline is not supported by this device/g)){
-      return '该设备不支持离线数据导入！';
+      return '该设备不支持离线数据导入';
     } else if(msg.match(/Field '(.+)' doesn't have a default value/)){
       const fields = msg.match(/Field '(.+)' doesn't have a default value/);
       return '字段 (' + fields[1] + ') 缺少默认值';
@@ -45,7 +45,7 @@ export function formatError(res, msg) {
     } else if(/.+siteInfo\?project=.+/.test(url)){
       // const arr = url.match(/.+siteInfo\?project=(.+)/);
       // Notification.error({
-      //   title: '站点（' + arr[1] + '）不存在！'
+      //   title: '站点（' + arr[1] + '）不存在'
       // })
       window.location.replace("/404")
       return false;

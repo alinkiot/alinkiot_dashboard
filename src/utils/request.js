@@ -178,7 +178,7 @@ export function download(url, params, filename) {
     downloadLoadingInstance.close();
   }).catch((r) => {
     console.error(r)
-    Message.error('下载文件出现错误，请联系管理员！')
+    Message.error('下载文件出现错误，请联系管理员')
     downloadLoadingInstance.close();
   })
 }

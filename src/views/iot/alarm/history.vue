@@ -308,20 +308,20 @@ export default {
 .alarm-box {
   margin-bottom: 12px;
   border-bottom: 1px solid silver;
-  padding-bottom: 5px;
+  padding-bottom: 4px;
 
   span {
-    font-weight: bolder;
+    font-weight: 500;
     font-size: 17px;
   }
 }
 
 .alarm-remark {
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
   p {
     margin: 0px;
-    padding: 3px;
+    padding: 4px;
   }
 }
 

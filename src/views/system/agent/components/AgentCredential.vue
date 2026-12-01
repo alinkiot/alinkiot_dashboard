@@ -34,14 +34,14 @@
 
     <div class="cred-actions">
       <el-button
-        size="small"
+        size="mini"
         type="primary"
         icon="el-icon-document-copy"
         @click="copyPrompt"
       >复制完整提示词</el-button>
       <el-button
         v-if="skillName"
-        size="small"
+        size="mini"
         icon="el-icon-download"
         @click="$emit('download-skill')"
       >下载 SKILL</el-button>
@@ -141,7 +141,7 @@ export default {
 <style lang="scss" scoped>
 .agent-credential {
   border: 1px solid var(--ui-border);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
 }
 .cred-hd {
@@ -150,22 +150,22 @@ export default {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 9px 14px;
+  padding: 8px 16px;
   background: var(--ui-surface-2);
   border-bottom: 1px solid var(--ui-border);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .cred-flag {
   font-size: 11px;
   font-weight: 400;
-  color: #a65d00;
+  color: var(--ui-warning-text);
 }
 .cred-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 14px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--ui-border);
 }
 .cred-k {
@@ -185,7 +185,7 @@ export default {
   border: 1px solid #2c2c2e;
   border-radius: 8px;
   overflow: hidden;
-  margin: 14px;
+  margin: 16px;
 }
 .prompt-hd {
   display: flex;
@@ -204,24 +204,24 @@ export default {
 .prompt-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .prompt-chip {
-  padding: 1px 5px;
+  padding: 0 4px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.09);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 .prompt-code {
   margin: 0;
-  padding: 14px;
+  padding: 16px;
   max-height: 260px;
   overflow: auto;
   background: #1d1d1f;
   color: #e8e8ed;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
-  line-height: 1.7;
+  font-size: 12px;
+  line-height: 20px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -229,6 +229,6 @@ export default {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 14px 14px;
+  padding: 0 16px 16px;
 }
 </style>

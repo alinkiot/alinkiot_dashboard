@@ -289,7 +289,7 @@ export default {
 <style lang="scss" scoped>
 .form-tip {
   font-size: 12px;
-  color: #909399;
+  color: #86868b;
   line-height: 1.5;
   margin-top: 4px;
 }
@@ -309,7 +309,7 @@ export default {
   }
 
   &__del {
-    color: #f56c6c;
+    color: #ff3b30;
     padding: 0;
     font-size: 18px;
   }

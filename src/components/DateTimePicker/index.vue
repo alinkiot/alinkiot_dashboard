@@ -194,15 +194,15 @@ export default {
 .el-form-item.is-error .time-range-group ::v-deep {
   .select-type .el-input__inner,
   .select-type .el-input.is-focus .el-input__inner {
-    border-top-color: #f56c6c !important;
-    border-bottom-color: #f56c6c !important;
-    border-left-color: #f56c6c !important;
+    border-top-color: #ff3b30 !important;
+    border-bottom-color: #ff3b30 !important;
+    border-left-color: #ff3b30 !important;
   }
 
   .input-right-sel .el-input__inner,
   .input-right-sel .el-input.is-focus .el-input__inner,
   .el-range-editor.el-input__inner {
-    border-color: #f56c6c !important;
+    border-color: #ff3b30 !important;
   }
 
   // 全局深色主题的错误态会把所有边框标红，这里把分隔线压回默认颜色

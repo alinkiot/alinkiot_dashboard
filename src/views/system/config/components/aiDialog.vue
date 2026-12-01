@@ -131,13 +131,13 @@ export default {
 </script>
 <style lang="scss" scoped>
 .tip-collapse {
-  margin-top: 5px;
+  margin-top: 4px;
   border: none;
   ::v-deep .el-collapse-item__header {
     height: 28px;
     line-height: 28px;
     font-size: 12px;
-    color: #909399;
+    color: #86868b;
     border: none;
     background: transparent;
   }
@@ -155,7 +155,7 @@ export default {
   padding: 8px 12px;
   font-size: 12px;
   line-height: 1.5;
-  color: #606266;
+  color: #6e6e73;
   margin: 0;
   overflow-x: auto;
   white-space: pre-wrap;

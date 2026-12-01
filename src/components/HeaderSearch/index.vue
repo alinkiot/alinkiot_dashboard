@@ -342,7 +342,7 @@ export default {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
     background: rgba(0, 0, 0, 0.06);
@@ -381,7 +381,7 @@ export default {
     border: 1px solid rgba(0, 0, 0, 0.05);
     cursor: pointer;
     padding: 6px 4px;
-    transition: all 0.15s ease;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
       background: rgba(0, 0, 0, 0.05);
@@ -409,7 +409,7 @@ export default {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
-      margin-top: 7px;
+      margin-top: 8px;
       font-size: 11px;
       line-height: 1.3;
       color: #1d1d1f;
@@ -538,10 +538,10 @@ export default {
 
 /* 面板弹出 */
 .spotlight-pop-enter-active {
-  transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: color 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .spotlight-pop-leave-active {
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 .spotlight-pop-enter,
 .spotlight-pop-leave-to {

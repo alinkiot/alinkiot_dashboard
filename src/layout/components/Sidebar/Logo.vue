@@ -112,13 +112,13 @@ export default {
       display: inline-block;
       margin: 0;
       color: #1d1d1f;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 52px;
       font-size: 17px;
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
         'Helvetica Neue', 'PingFang SC', sans-serif;
       vertical-align: middle;
-      letter-spacing: -0.022em;
+      letter-spacing: 0;
     }
   }
 

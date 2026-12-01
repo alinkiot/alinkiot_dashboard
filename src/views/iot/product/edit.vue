@@ -1,9 +1,9 @@
 <template>
   <div class="app-container">
     <div class="product-title">{{product.name}}</div>
-    <el-tabs v-model="activeName" @tab-click="handleTabClick">
+    <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
-        <BaseInfo :id="productId" @onload="onload"></BaseInfo>
+        <BaseInfo ref="baseInfo" :id="productId" @onload="onload"></BaseInfo>
         <ExtendEditor table="product" :id="productId" />
       </el-tab-pane>
       <el-tab-pane label="功能定义" name="thingTab">
@@ -14,6 +14,10 @@
       </el-tab-pane>
       <el-tab-pane label="Topic 列表" name="topicTab">
         <TopicEditor table="product" :id="productId" />
+      </el-tab-pane>
+      <!-- 不是真正的标签页：点击后跳到设备列表，并按当前产品过滤 -->
+      <el-tab-pane name="deviceList">
+        <span slot="label" class="tab-link">设备列表<i class="el-icon-top-right" /></span>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -68,10 +72,10 @@ export default {
           {required: true, message: "协议标识不能为空", trigger: "blur"}
         ],
         category: [
-          {required: true, message: "品类不能为空", trigger: "blur"}
+          {required: true, message: "产品面板不能为空", trigger: "blur"}
         ],
         nodeType: [
-          {required: true, message: "节点类型不能为空", trigger: "blur"}
+          {required: true, message: "设备类型不能为空", trigger: "blur"}
         ]
       }
     };
@@ -97,6 +101,14 @@ export default {
     },
     handleTabClick(tab, event) {
     },
+    // 「设备列表」只做跳转：拦下标签切换，留在原标签上，直接打开设备列表
+    beforeTabLeave(name) {
+      if (name !== 'deviceList') return true;
+      if (this.$refs.baseInfo && this.$refs.baseInfo.goDeviceList && this.product && this.product.id) {
+        this.$refs.baseInfo.goDeviceList();
+      }
+      return false;
+    },
     updateThing: function(tabThing){
       if(this.product.id){
         const thing = JSON.stringify(tabThing);
@@ -107,7 +119,7 @@ export default {
           this.$modal.msgSuccess("物模型保存成功");
         })
       }else{
-        this.$modal.msgError("请先保存产品！");
+        this.$modal.msgError("请先保存产品");
       }
     }
   }
@@ -121,9 +133,14 @@ export default {
   }
 }
 
+.tab-link i {
+  margin-left: 2px;
+  font-size: 12px;
+}
+
 .product-title {
-  font-weight: bolder;
+  font-weight: 500;
   font-size: 21px;
-  padding: 5px 0px 5px 0px;
+  padding: 4px 0px 4px 0px;
 }
 </style>

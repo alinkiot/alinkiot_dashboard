@@ -101,7 +101,7 @@
             name="dislike"
             :color="
               item.feedback != null && item.feedback.rating === 'dislike'
-                ? '#f56c6c'
+                ? '#ff3b30'
                 : 'rgb(139 139 139)'
             "
             @click.native="handleDislikeMessage(item)"
@@ -376,7 +376,7 @@
     .action-btn {
       cursor: pointer;
       border-radius: 4px;
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
       flex-shrink: 0;
 
       &:hover {

@@ -391,7 +391,7 @@ export default {
   box-sizing: border-box;
   line-height: 24px;
   margin: 25px auto;
-  padding: 15px 10px 10px;
+  padding: 16px 10px 10px;
   border: 1px solid #ccc;
   position: relative;
 }

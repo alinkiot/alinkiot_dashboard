@@ -20,7 +20,7 @@ export default {
           icon: 'el-icon-delete',
           command: 'delete',
           menuItemHoverStyle: {
-            color: '#F56C6C',
+            color: '#ff3b30',
             backgroundColor: 'rgba(245, 108, 108, 0.1)',
           },
         },

@@ -43,10 +43,10 @@
   .el-form-item.is-error {
     .el-input__inner,
     .el-textarea__inner {
-      border-color: #f56c6c !important;
+      border-color: #ff3b30 !important;
     }
     .el-input-group {
-      border-color: #f56c6c !important;
+      border-color: #ff3b30 !important;
     }
   }
 
@@ -175,17 +175,16 @@
   // --- Device Card (shared dark base) ---
   .device-card__status-bar {
     &.status-online {
-      background: linear-gradient(90deg, #4cd964, #67c23a) !important;
+      background: #34c759 !important;
     }
     &.status-offline {
-      background: linear-gradient(90deg, rgba(255,255,255,0.15), rgba(255,255,255,0.08)) !important;
+      background: rgba(255,255,255,0.12) !important;
     }
   }
 
   .device-card__online-dot {
     &.dot-online {
       background: #4cd964 !important;
-      box-shadow: 0 0 6px rgba(76, 217, 100, 0.6) !important;
     }
     &.dot-offline {
       background: rgba(255, 255, 255, 0.3) !important;
@@ -564,7 +563,7 @@
     }
 
     .card-header-logo--placeholder {
-      background: linear-gradient(135deg, rgba(0, 113, 227, 0.15) 0%, rgba(0, 113, 227, 0.08) 100%) !important;
+      background: rgba(0, 113, 227, 0.14) !important;
       color: $accent !important;
     }
 
@@ -749,7 +748,7 @@
     }
 
     .card-header-logo--placeholder {
-      background: linear-gradient(135deg, rgba(91, 138, 245, 0.2) 0%, rgba(91, 138, 245, 0.1) 100%) !important;
+      background: rgba(91, 138, 245, 0.16) !important;
       color: $accent !important;
     }
 
@@ -977,7 +976,7 @@
     }
 
     .card-header-logo--placeholder {
-      background: linear-gradient(135deg, rgba(52, 199, 89, 0.2) 0%, rgba(52, 199, 89, 0.08) 100%) !important;
+      background: rgba(52, 199, 89, 0.16) !important;
       color: $accent !important;
     }
 

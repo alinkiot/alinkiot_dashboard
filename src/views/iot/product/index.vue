@@ -76,7 +76,12 @@
       </el-table-column>
       <el-table-column label="通讯方式" align="center" prop="netType" width="150">
         <template slot-scope="scope">
-          <dict-tag :options="dict.type.iot_net_type" :value="scope.row.netType"/>
+          <dict-tag
+            :options="dict.type.iot_net_type"
+            :value="scope.row.netType"
+            show-label
+            :show-tooltip="false"
+          />
         </template>
       </el-table-column>
       <el-table-column label="设备类型" align="center" prop="nodeType" width="120">

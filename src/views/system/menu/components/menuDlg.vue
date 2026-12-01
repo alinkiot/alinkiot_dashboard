@@ -114,7 +114,7 @@ export default {
             this.$modal.msgSuccess("新增成功");
           });
         }else{
-          this.$modal.msgError("选择项目！");
+          this.$modal.msgError("选择项目");
         }
       }else{
         const query = menu.query;
@@ -123,7 +123,7 @@ export default {
         }
         addMenu(menu).then(response => {
           this.open = false;
-          this.$modal.msgSuccess("新增成功！");
+          this.$modal.msgSuccess("新增成功");
         });
       }
     },

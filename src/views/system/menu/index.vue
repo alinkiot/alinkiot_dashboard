@@ -150,13 +150,13 @@ export default {
       if (this.menu) {
         updateMenu(form).then(response => {
           this.open = false;
-          this.$modal.msgSuccess("修改成功！");
+          this.$modal.msgSuccess("修改成功");
           this.getList();
         });
       } else {
         addMenu(form).then(response => {
           this.open = false;
-          this.$modal.msgSuccess("新增成功！");
+          this.$modal.msgSuccess("新增成功");
           this.getList();
         });
       }

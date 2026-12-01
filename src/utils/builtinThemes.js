@@ -13,6 +13,20 @@ export const appleThemePresets = {
 // 内容区为深色背景的主题：图表文字、地图样式需要切到暗色
 export const DARK_THEMES = ['theme-dark', 'theme-dark-blue', 'theme-green']
 
+// 高德地图样式：与仪表盘保持同一套映射。
+// 科技蓝在大屏里是深色底，但在普通页面里内容区是浅色，所以普通页面用 normal。
+const AMAP_STYLES = {
+  'theme-light': 'amap://styles/normal',
+  'theme-blue': 'amap://styles/blue',
+  'theme-dark-blue': 'amap://styles/blue',
+  'theme-dark': 'amap://styles/dark',
+  'theme-green': 'amap://styles/fresh'
+}
+export function amapStyle(sideTheme, { screen = false } = {}) {
+  if (!screen && sideTheme === 'theme-blue') return 'amap://styles/normal'
+  return AMAP_STYLES[sideTheme] || (screen ? 'amap://styles/blue' : 'amap://styles/normal')
+}
+
 export function isDarkTheme(sideTheme) {
   return DARK_THEMES.indexOf(sideTheme) > -1
 }

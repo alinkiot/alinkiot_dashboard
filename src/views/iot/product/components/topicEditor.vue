@@ -237,7 +237,7 @@ export default {
   color: var(--ui-text-primary);
   margin-bottom: 12px;
   padding-left: 8px;
-  border-left: 3px solid #409EFF;
+  border-left: 3px solid #0071e3;
 }
 .custom-title {
   margin-top: 24px;
@@ -267,7 +267,7 @@ export default {
   line-height: 1.6;
   code {
     font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
-    color: #409EFF;
+    color: #0071e3;
   }
 }
 </style>

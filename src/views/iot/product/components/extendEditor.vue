@@ -452,11 +452,11 @@ export default {
 .form-tip {
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: #86868b;
 }
 
 .form-readonly {
-  color: #606266;
+  color: #6e6e73;
   font-size: 14px;
 }
 
@@ -475,7 +475,7 @@ export default {
   }
 
   &__del {
-    color: #f56c6c;
+    color: #ff3b30;
     padding: 0;
     font-size: 18px;
   }

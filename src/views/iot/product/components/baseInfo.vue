@@ -83,8 +83,8 @@ export default {
       tipDialogOpen: false,
       tipContent: '',
       buttons: [
-        {icon: 'el-icon-edit-outline', key: 'editProduct', title:'编辑' },
-        {icon: 'el-icon-s-platform', key: 'goDevices', title:'查看设备' }
+        {icon: 'el-icon-edit-outline', key: 'editProduct', title:'编辑' }
+        // 「查看设备」已移到产品详情页的「设备列表」标签，goDeviceList 仍由它调用
       ],
       keyFormRule:{
         key: [
@@ -99,14 +99,14 @@ export default {
   created() {
       this.product_columns = [
         {key: 'name', title: '产品名称', type: 'text'},
-        {key: 'autoRegister', title: '自动注册', type: 'dict', options: this.dict.type.iot_auto_register},
-        {key: 'nodeType', title: '节点类型', type: 'dict', options: this.dict.type.iot_node_type},
-        {key: 'netType', title: '网络类型', type: 'dict', options: this.dict.type.iot_net_type},
+        {key: 'autoRegister', title: '注册类型', type: 'dict', options: this.dict.type.iot_auto_register},
+        {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
+        {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
         {key: 'pk', title: '产品Key', type: 'text', click: { icon:'el-icon-refresh' }},
         {key: 'ps', title: '产品密钥', type: 'secret', click: { icon:'el-icon-refresh' }},
-        {key: 'category', title: '产品分类', type: 'dict', options: this.dict.type.iot_product_mgr},
+        {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
         {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, tip: 'protocol'},
-        {key: 'status', title: '是否停用', type: 'dict', options: this.dict.type.sys_normal_disable},
+        {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
         {key: 'doc', title: '帮助文档', type: 'href'}
       ];
     this.load();
@@ -180,10 +180,10 @@ export default {
             if(response.code === 200){
               this.product.pk = this.secret.key;
               this.product.ps = this.secret.value;
-              this.$modal.msgSuccess('保存成功！');
+              this.$modal.msgSuccess('保存成功');
               this.openSecretSelector =  false;
             }else{
-              this.$modal.msgError("保存失败！");
+              this.$modal.msgError("保存失败");
             }
           });
         }

@@ -362,11 +362,11 @@ export default {
 
     updateAlarmChart(detail) {
       const levelNameMap = { '1': '紧急', '2': '警告', '3': '提示' }
-      const levelColorMap = { '1': '#f56c6c', '2': '#e6a23c', '3': '#409eff' }
+      const levelColorMap = { '1': '#ff3b30', '2': '#ff9f0a', '3': '#0071e3' }
       const chartData = detail.map((item) => ({
         value: item.count,
         name: levelNameMap[item.level] || item.level,
-        itemStyle: { color: levelColorMap[item.level] || '#409eff' }
+        itemStyle: { color: levelColorMap[item.level] || '#0071e3' }
       }))
       if (this.chartInstances[1]) {
         this.chartInstances[1].setOption({
@@ -484,9 +484,9 @@ export default {
             center: ['50%', '45%'],
             label: { show: false },
             data: [
-              { value: 12, name: '紧急', itemStyle: { color: '#f56c6c' }},
-              { value: 28, name: '警告', itemStyle: { color: '#e6a23c' }},
-              { value: 45, name: '提示', itemStyle: { color: '#409eff' }}
+              { value: 12, name: '紧急', itemStyle: { color: '#ff3b30' }},
+              { value: 28, name: '警告', itemStyle: { color: '#ff9f0a' }},
+              { value: 45, name: '提示', itemStyle: { color: '#0071e3' }}
             ]
           }
         ]
@@ -554,7 +554,7 @@ export default {
             barWidth: '50%',
             itemStyle: {
               color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: '#67c23a' },
+                { offset: 0, color: '#34c759' },
                 { offset: 1, color: '#1d6b2a' }
               ])
             },
@@ -604,21 +604,21 @@ export default {
             name: '紧急',
             type: 'bar',
             stack: 'alarm',
-            itemStyle: { color: '#f56c6c' },
+            itemStyle: { color: '#ff3b30' },
             data: days.map(() => Math.floor(Math.random() * 5))
           },
           {
             name: '警告',
             type: 'bar',
             stack: 'alarm',
-            itemStyle: { color: '#e6a23c' },
+            itemStyle: { color: '#ff9f0a' },
             data: days.map(() => Math.floor(3 + Math.random() * 8))
           },
           {
             name: '提示',
             type: 'bar',
             stack: 'alarm',
-            itemStyle: { color: '#409eff' },
+            itemStyle: { color: '#0071e3' },
             data: days.map(() => Math.floor(5 + Math.random() * 15))
           }
         ]
@@ -647,7 +647,7 @@ export default {
   display: flex;
   flex-direction: column;
   padding: 8px;
-  background: linear-gradient(180deg, #0a1a2e 0%, #0d2847 100%);
+  background: #0b2038;
 }
 
 .screen-header {
@@ -677,7 +677,6 @@ export default {
       margin: 0;
       cursor: pointer;
       letter-spacing: 4px;
-      text-shadow: 0 0 10px rgba(0, 246, 255, 0.5);
     }
   }
 
@@ -765,7 +764,7 @@ export default {
   flex-shrink: 0;
 
   .alarm-badge {
-    background: #f56c6c;
+    background: #ff3b30;
     color: #fff;
     font-size: 11px;
     padding: 1px 6px;
@@ -794,12 +793,12 @@ export default {
   .stat-value {
     font-size: 28px;
     font-family: "electronicFont";
-    font-weight: bold;
+    font-weight: 500;
 
-    &.online { color: #67c23a; }
+    &.online { color: #34c759; }
     &.total { color: #00d4ff; }
-    &.offline { color: #909399; }
-    &.product { color: #e6a23c; }
+    &.offline { color: #86868b; }
+    &.product { color: #ff9f0a; }
   }
 
   .stat-label {
@@ -875,19 +874,19 @@ export default {
 
   &.alarm-level-high .alarm-level-tag {
     background: rgba(245, 108, 108, 0.2);
-    color: #f56c6c;
+    color: #ff3b30;
     border: 1px solid rgba(245, 108, 108, 0.4);
   }
 
   &.alarm-level-medium .alarm-level-tag {
     background: rgba(230, 162, 60, 0.2);
-    color: #e6a23c;
+    color: #ff9f0a;
     border: 1px solid rgba(230, 162, 60, 0.4);
   }
 
   &.alarm-level-low .alarm-level-tag {
     background: rgba(64, 158, 255, 0.2);
-    color: #409eff;
+    color: #0071e3;
     border: 1px solid rgba(64, 158, 255, 0.4);
   }
 

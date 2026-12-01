@@ -325,7 +325,7 @@ export default {
             }
             this.$emit('submit', data);
           }catch{
-            this.$modal.msgError("查询参数不是 JSON 类型！");
+            this.$modal.msgError("查询参数不是 JSON 类型");
           }
         }
       });

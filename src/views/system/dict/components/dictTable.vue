@@ -240,7 +240,7 @@ export default {
 .dict-label-cell {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-weight: 500;
 }
 
@@ -257,7 +257,7 @@ export default {
 }
 
 .dict-secondary {
-  color: #909399;
+  color: #86868b;
   font-size: 12px;
 }
 
@@ -287,7 +287,7 @@ export default {
 
 .dict-file-link {
   max-width: 100%;
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: 12px;
 
   ::v-deep .el-link--inner {
@@ -312,11 +312,11 @@ export default {
   overflow: hidden;
   overflow-wrap: anywhere;
   font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: #909399;
+  color: #86868b;
 }
 
 .dict-error, .dict-remove {
-  color: #f56c6c;
+  color: #ff3b30;
 }
 
 .dict-data-table {

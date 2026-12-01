@@ -35,7 +35,12 @@
             />
           </template>
           <template v-else-if="column.type === 'dict'">
-            <dict-tag :options="column.options" :value="getValue(column)"/>
+            <dict-tag
+              :options="column.options"
+              :value="getValue(column)"
+              :show-label="!!column.showLabel"
+              :show-tooltip="!column.showLabel"
+            />
             <el-button
               v-if="column.tip === 'protocol'"
               type="text"
@@ -282,7 +287,7 @@ export default {
 
   &__title {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   &__actions {
@@ -297,11 +302,11 @@ export default {
   }
 
   &__btn--danger {
-    color: #909399;
+    color: #86868b;
 
     &:hover,
     &:focus {
-      color: #f56c6c;
+      color: #ff3b30;
     }
   }
 
@@ -349,7 +354,7 @@ export default {
   &__tip-btn {
     padding: 0;
     font-size: 14px;
-    color: #909399;
+    color: #86868b;
   }
 }
 </style>
@@ -380,7 +385,7 @@ export default {
     margin-top: 10px;
     padding-top: 8px;
     border-top: 1px dashed #dcdfe6;
-    p { color: #67c23a; font-weight: 600; }
+    p { color: #34c759; font-weight: 500; }
     pre { background: #f0f9eb; color: #529b2e; }
   }
 }

@@ -449,7 +449,7 @@ export default {
 .section-title {
   margin: 0 0 4px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-primary);
 }
 .section-desc {
@@ -458,9 +458,9 @@ export default {
   color: var(--ui-text-secondary);
 }
 .sub-title {
-  margin: 18px 0 10px;
+  margin: 20px 0 12px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-secondary);
 }
 .sub-title:first-of-type {
@@ -472,17 +472,17 @@ export default {
   gap: 16px;
 }
 .conn-grid {
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 .field label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-secondary);
 }
 .option-sub {
@@ -495,16 +495,16 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
-  padding: 2px 6px;
+  margin-left: 8px;
+  padding: 2px 8px;
   border-radius: 5px;
-  background: rgba(255, 159, 10, 0.12);
-  color: #a65d00;
+  background: var(--ui-warning-bg);
+  color: var(--ui-warning-text);
   font-size: 11px;
 }
 .empty-note {
-  margin-top: 7px;
-  padding: 8px 10px;
+  margin-top: 8px;
+  padding: 8px 12px;
   border: 1px dashed var(--ui-border);
   border-radius: 6px;
   background: var(--ui-surface-2);
@@ -516,8 +516,8 @@ export default {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
-  padding: 12px 14px;
+  margin-top: 16px;
+  padding: 12px 16px;
   border-radius: 8px;
   background: var(--ui-surface-2);
   font-size: 12px;
@@ -528,8 +528,8 @@ export default {
   color: var(--ui-text-tertiary);
 }
 .device-info {
-  margin-top: 18px;
-  padding: 12px 14px;
+  margin-top: 20px;
+  padding: 12px 16px;
   border-radius: 8px;
   background: var(--ui-surface-2);
   font-size: 12px;
@@ -553,35 +553,35 @@ export default {
   font-size: 11px;
 }
 .support.ok {
-  color: #248a3d;
+  color: var(--ui-success-text);
 }
 .support.warn {
-  color: #a65d00;
+  color: var(--ui-warning-text);
 }
 .support.bad {
-  color: #c02d26;
+  color: var(--ui-danger-text);
 }
 .radio-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 .radio-card {
   flex: 1;
   min-width: 160px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   cursor: pointer;
   transition: border-color 0.15s;
 }
 .radio-card:hover {
-  border-color: #0071e3;
+  border-color: var(--current-color, #0071e3);
 }
 .radio-card.selected {
-  border-color: #0071e3;
+  border-color: var(--current-color, #0071e3);
   background: rgba(0, 113, 227, 0.08);
-  box-shadow: inset 0 0 0 1px #0071e3;
+  box-shadow: inset 0 0 0 1px var(--current-color, #0071e3);
 }
 .radio-card.disabled {
   cursor: not-allowed;
@@ -600,7 +600,7 @@ export default {
   color: var(--ui-text-secondary);
 }
 .agent-tip {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 12px;
   line-height: 1.7;
   color: var(--ui-text-secondary);

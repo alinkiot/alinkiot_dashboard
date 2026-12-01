@@ -253,7 +253,7 @@ export default {
       //color: rgba(0, 0, 0, .85);
       font-size: 14px;
       line-height: 22px;
-      font-weight: bold;
+      font-weight: 500;
     }
 
     .setting-drawer-block-checbox {
@@ -285,7 +285,7 @@ export default {
           padding-top: 22px;
           padding-left: 24px;
           color: #0071e3;
-          font-weight: 700;
+          font-weight: 500;
           font-size: 15px;
         }
       }

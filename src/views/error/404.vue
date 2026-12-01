@@ -31,7 +31,7 @@ export default {
   name: 'Page404',
   computed: {
     message() {
-      return '找不到网页！'
+      return '找不到网页'
     }
   }
 }
@@ -60,7 +60,7 @@ export default {
     overflow: hidden;
     &__oops {
       font-size: 96px;
-      font-weight: 700;
+      font-weight: 500;
       line-height: 1;
       color: #1d1d1f;
       letter-spacing: -0.04em;
@@ -74,8 +74,8 @@ export default {
       font-size: 21px;
       line-height: 1.19;
       color: #1d1d1f;
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-weight: 500;
+      letter-spacing: 0;
       opacity: 0;
       margin-bottom: 12px;
       animation-name: slideUp;
@@ -108,7 +108,7 @@ export default {
       opacity: 0;
       font-size: 14px;
       font-weight: 400;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
       cursor: pointer;
       padding: 0 24px;
       animation-name: slideUp;

@@ -101,7 +101,7 @@ export default {
   border-bottom: 1px solid rgba(128, 128, 128, 0.2);
 
   &__name {
-    font-weight: 600;
+    font-weight: 500;
     font-size: 16px;
   }
 

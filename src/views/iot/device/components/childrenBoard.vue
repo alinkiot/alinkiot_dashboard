@@ -229,7 +229,7 @@ export default {
           queryObject('sub_device', query).then(response => {
             const count = response.data.length;
             if(count > 0){
-              this.$modal.msgWarning("从站地址已经存在！");
+              this.$modal.msgWarning("从站地址已经存在");
             }else{
               createObject('sub_device', this.subDevice).then(response => {
                 this.openSubSelector = false;

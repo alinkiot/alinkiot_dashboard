@@ -127,13 +127,13 @@ export default {
 <style lang="scss" scoped>
 .pull-right {
   color: var(--ui-text-primary, #1d1d1f);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .bind-card {
   width: 100%;
   max-width: 400px;
-  font-weight: bolder;
+  font-weight: 500;
   //background-color: #44d7b6;
   //color: white;
 }

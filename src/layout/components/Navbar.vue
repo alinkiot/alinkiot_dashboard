@@ -204,12 +204,12 @@ export default {
   }
 }
 
-// 科技蓝顶栏渐变背景
+// 科技蓝顶栏纯色背景
 .theme-blue {
   .navbar {
-    background: linear-gradient(90deg, #0a2a5e 0%, #124a8f 50%, #0a2a5e 100%);
-    border-bottom: 1px solid rgba(64, 158, 255, 0.25);
-    box-shadow: 0 2px 12px rgba(10, 42, 94, 0.4);
+    background: #0a2a5e;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: none;
 
     // 汉堡菜单图标
     .hamburger-container {

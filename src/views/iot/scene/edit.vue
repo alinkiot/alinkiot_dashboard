@@ -424,7 +424,7 @@ export default {
 }
 
 .title-dev {
-  font-weight: bolder;
+  font-weight: 500;
   font-size: large;
 }
 
@@ -434,7 +434,7 @@ export default {
 <style lang="scss">
 .el-dialog.status-dialog {
   .el-dialog__header {
-    padding: 15px 20px 10px !important;
+    padding: 16px 20px 10px !important;
   }
   .el-dialog__body {
     padding: 0px 20px 20px !important;

@@ -81,7 +81,7 @@ export default {
         qos: 0,
         payload: JSON.stringify(msg)
       }
-      this.$modal.msgSuccess("发送成功!");
+      this.$modal.msgSuccess("发送成功");
     },
     onLoad(device) {
      console.log('this.device',device)

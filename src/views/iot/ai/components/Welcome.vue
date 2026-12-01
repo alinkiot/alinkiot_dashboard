@@ -36,7 +36,7 @@
         default: () => {
           return {
             title: 'AlinkIOT AI 助手',
-            description: '我是您的智能助手，请告诉我您需要什么帮助！',
+            description: '我是您的智能助手，请告诉我您需要什么帮助',
             suggestedQuestions:[]
           };
         },
@@ -52,7 +52,7 @@
         promptStyles: {
           item: {
             flex: 'none',
-            backgroundImage: 'linear-gradient(137deg, #f0f7ff 0%, #edf1ff 100%)',
+            backgroundColor: '#f5f5f7',
             border: '0',
             width: 'calc(50% - 6px)',
           },

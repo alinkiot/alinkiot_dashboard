@@ -18,7 +18,7 @@
           <TopicBoard :device="device" :product="product"/>
         </el-tab-pane>
         <el-tab-pane label="设备地图" name="mapTab" v-if="device">
-          <MapBoard ref="mapBoard" :device="device"/>
+          <MapBoard ref="mapBoard" :device="device" :product="product"/>
         </el-tab-pane>
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
           <DeviceBoard :devId="deviceId" :showImport="true"/>
@@ -85,11 +85,11 @@ export default {
       this.product = info.product;
     },
     handleTabClick(tab) {
-      // 切到地图 tab 时让地图按当前可视区重新计算高度
+      // 切到地图 tab 时：地图在隐藏时初始化，需要重算高度、尺寸并重新定位到设备
       if (tab && tab.name === 'mapTab') {
         this.$nextTick(() => {
-          if (this.$refs.mapBoard && this.$refs.mapBoard.resizeMap) {
-            this.$refs.mapBoard.resizeMap();
+          if (this.$refs.mapBoard && this.$refs.mapBoard.onShow) {
+            this.$refs.mapBoard.onShow();
           }
         });
       }
@@ -100,9 +100,9 @@ export default {
 <style lang="scss" scoped>
 
 .title-dev {
-  font-weight: bolder;
+  font-weight: 500;
   font-size: 21px;
-  padding: 5px 0px 5px 0px;
+  padding: 4px 0px 4px 0px;
   cursor:default;
 }
 

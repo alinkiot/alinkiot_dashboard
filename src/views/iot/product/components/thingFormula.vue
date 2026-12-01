@@ -91,7 +91,7 @@ export default {
 
 <style lang="scss" scoped>
 .thing-label {
-  font-weight: bold;
+  font-weight: 500;
   margin: 10px;
 }
 </style>

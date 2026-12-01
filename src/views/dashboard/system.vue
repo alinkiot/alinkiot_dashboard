@@ -21,9 +21,6 @@
 
     <div class="stats-row">
       <div class="stat-card" v-for="item in statCards" :key="item.key">
-        <div class="stat-icon">
-          <i :class="item.icon"></i>
-        </div>
         <div class="stat-info">
           <span class="stat-label">{{ item.label }}</span>
           <span class="stat-value">{{ item.value }}</span>
@@ -262,12 +259,12 @@ export default {
       const onlineCount = this.nodes.filter(n => n.node_status === 'Running').length
 
       return [
-        { key: 'nodes', label: '节点', value: this.nodes.length, icon: 'el-icon-s-grid', gradient: 'linear-gradient(135deg, #4facfe, #00f2fe)' },
-        { key: 'online', label: '在线', value: onlineCount + '/' + this.nodes.length, icon: 'el-icon-circle-check', gradient: 'linear-gradient(135deg, #2af598, #009efd)' },
-        { key: 'connections', label: '连接', value: this.formatNum(totalConn), icon: 'el-icon-connection', gradient: 'linear-gradient(135deg, #3b82f6, #22d3ee)' },
-        { key: 'topics', label: '主题', value: this.formatNum(totalTopics), icon: 'el-icon-chat-line-square', gradient: 'linear-gradient(135deg, #0ea5e9, #6ee7f9)' },
-        { key: 'sessions', label: '会话', value: this.formatNum(totalSessions), icon: 'el-icon-user', gradient: 'linear-gradient(135deg, #4facfe, #00f2fe)' },
-        { key: 'subscriptions', label: '订阅', value: this.formatNum(totalSubs), icon: 'el-icon-notebook-2', gradient: 'linear-gradient(135deg, #5b8def, #00d4ff)' }
+        { key: 'nodes', label: '节点', value: this.nodes.length },
+        { key: 'online', label: '在线', value: onlineCount + '/' + this.nodes.length },
+        { key: 'connections', label: '连接', value: this.formatNum(totalConn) },
+        { key: 'topics', label: '主题', value: this.formatNum(totalTopics) },
+        { key: 'sessions', label: '会话', value: this.formatNum(totalSessions) },
+        { key: 'subscriptions', label: '订阅', value: this.formatNum(totalSubs) }
       ]
     }
   },
@@ -384,9 +381,9 @@ export default {
       return Math.round((row.memory_used / row.memory_total) * 100)
     },
     getProgressColor(p) {
-      if (p > 80) return '#f56c6c'
-      if (p > 60) return '#e6a23c'
-      return '#67c23a'
+      if (p > 80) return '#ff3b30'
+      if (p > 60) return '#ff9f0a'
+      return '#34c759'
     },
     formatMemory(bytes) {
       if (!bytes) return '0'
@@ -463,14 +460,12 @@ export default {
           symbol: 'none',
           lineStyle: {
             width: 2.5,
-            shadowColor: theme.isDark ? c : 'transparent',
-            shadowBlur: theme.isDark ? 10 : 0
           },
           itemStyle: { color: c },
           areaStyle: {
             opacity: 1,
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: this.colorAlpha(c, theme.isDark ? 0.35 : 0.22) },
+              { offset: 0, color: this.colorAlpha(c, theme.isDark ? 0.2 : 0.12) },
               { offset: 1, color: this.colorAlpha(c, 0) }
             ])
           },
@@ -491,7 +486,7 @@ export default {
           borderWidth: 1,
           padding: [8, 12],
           textStyle: { color: theme.tooltipText, fontSize: 12 },
-          extraCssText: 'backdrop-filter: blur(6px); border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);'
+          extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);'
         },
         legend: { show: true, bottom: 0, textStyle: { fontSize: 11, color: legendColor }, itemWidth: 12, itemHeight: 8 },
         grid: { top: 12, right: 16, bottom: 50, left: 40 },
@@ -508,12 +503,11 @@ export default {
       const cs = el ? getComputedStyle(el) : null
       const accent = (cs && cs.getPropertyValue('--nd-accent').trim()) || '#0071e3'
       const accentRgb = (cs && cs.getPropertyValue('--nd-accent-rgb').trim()) || '0, 113, 227'
-      const glow = parseFloat((cs && cs.getPropertyValue('--nd-glow-strength')) || '0')
-      const isDark = glow >= 0.5
+      const isDark = /theme-(dark|dark-blue|green)/.test(document.body.className + ' ' + document.documentElement.className)
       // 以强调色为首，补几个和谐节点色
       const series = isDark
-        ? [accent, '#2af598', '#6ee7f9', '#f6c453', '#ff8fab', '#a78bfa']
-        : [accent, '#34c759', '#13bfd6', '#e6a23c', '#f56c6c', '#8e7bef']
+        ? [accent, '#5fd68a', '#6fc3df', '#e0b655', '#e58aa0', '#a69be0']
+        : [accent, '#34c759', '#2fa8c4', '#d99a2b', '#e5655f', '#8478d6']
       return {
         isDark,
         series,
@@ -555,50 +549,26 @@ export default {
    仅覆盖这组变量即可，结构样式全部引用 var()。
    ============================================================ */
 .node-dashboard {
-  /* ---- 默认（浅色：明亮白 / 科技蓝）变量 ---- */
+  /* ---- 默认（浅色）变量；深色主题只覆盖这组变量 ---- */
   --nd-accent: #0071e3;            // 强调色
-  --nd-accent-2: #46a0ff;          // 强调色2（渐变用）
   --nd-accent-rgb: 0, 113, 227;    // 强调色 rgb（做半透明）
-  --nd-bg: radial-gradient(1200px 600px at 15% -10%, rgba(0, 113, 227, 0.06), transparent 60%),
-           linear-gradient(160deg, #f7f9fc 0%, #eef2f7 100%);
-  --nd-grid: rgba(0, 113, 227, 0.05);
-  --nd-glass: rgba(255, 255, 255, 0.72);
-  --nd-glass-border: rgba(0, 0, 0, 0.07);
-  --nd-glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
-  --nd-glass-shadow-hover: 0 12px 28px rgba(0, 113, 227, 0.14);
-  --nd-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --nd-bg: #f5f5f7;
+  --nd-surface: #ffffff;
+  --nd-surface-border: rgba(0, 0, 0, 0.08);
   --nd-text: #1d1d1f;              // 主文字
-  --nd-text-sub: rgba(29, 29, 31, 0.55);  // 次文字
-  --nd-text-soft: rgba(29, 29, 31, 0.85);
+  --nd-text-sub: rgba(29, 29, 31, 0.56);  // 次文字
+  --nd-text-soft: rgba(29, 29, 31, 0.84);
   --nd-row-soft: rgba(0, 0, 0, 0.03);      // 信息项底
-  --nd-hover: rgba(0, 113, 227, 0.08);     // hover 高亮
-  --nd-th-bg: rgba(0, 113, 227, 0.06);     // 表头底
+  --nd-hover: rgba(0, 0, 0, 0.04);         // hover 高亮
+  --nd-th-bg: rgba(0, 0, 0, 0.03);         // 表头底
   --nd-border-soft: rgba(0, 0, 0, 0.08);
-  --nd-glow-strength: 0;           // 发光强度(浅色关掉, 深色开)
   --nd-success: #34c759;
-  --nd-danger: #f56c6c;
+  --nd-danger: #ff3b30;
 
-  position: relative;
-  padding: 20px;
+  padding: 24px;
   min-height: 100%;
   color: var(--nd-text);
   background: var(--nd-bg);
-
-  // 氛围网格层
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(var(--nd-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--nd-grid) 1px, transparent 1px);
-    background-size: 36px 36px;
-    mask-image: radial-gradient(ellipse at 50% 40%, #000 55%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 55%, transparent 100%);
-  }
-
-  > * { position: relative; z-index: 1; }
 }
 
 /* ---------- 顶部栏 ---------- */
@@ -606,128 +576,62 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
-.header-left { display: flex; align-items: baseline; gap: 14px; }
+.header-left { display: flex; align-items: baseline; gap: 12px; }
 
 .page-title {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 2px;
+  font-size: 20px;
+  font-weight: 500;
   color: var(--nd-text);
-  text-shadow: 0 0 calc(18px * var(--nd-glow-strength)) rgba(var(--nd-accent-rgb), 0.5);
 }
 
-.update-time { font-size: 12px; color: var(--nd-text-sub); letter-spacing: 0.5px; }
+.update-time { font-size: 12px; color: var(--nd-text-sub); font-variant-numeric: tabular-nums; }
 
 .header-right { display: flex; align-items: center; gap: 10px; }
 
-/* ---------- 统计卡片（玻璃拟态） ---------- */
+/* ---------- 统计卡片 ---------- */
 .stats-row {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .stat-card {
-  position: relative;
-  overflow: hidden;
-  padding: 16px 18px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  border-radius: 14px;
-  background: var(--nd-glass);
-  border: 1px solid var(--nd-glass-border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--nd-inset-hi), var(--nd-glass-shadow);
-  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 10%;
-    right: 10%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--nd-accent-2), transparent);
-    opacity: 0.6;
-  }
-
-  &:hover {
-    transform: translateY(-4px);
-    border-color: rgba(var(--nd-accent-rgb), 0.4);
-    box-shadow: var(--nd-inset-hi), var(--nd-glass-shadow-hover);
-    .stat-icon { transform: scale(1.08); }
-  }
-}
-
-.stat-icon {
-  position: relative;
-  width: 44px;
-  height: 44px;
+  padding: 16px 20px;
   border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: linear-gradient(135deg, var(--nd-accent-2), var(--nd-accent));
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
-  transition: transform 0.28s ease;
-  i { font-size: 20px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25)); }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: -5px;
-    border-radius: 14px;
-    background: inherit;
-    filter: blur(14px);
-    opacity: calc(0.25 + 0.3 * var(--nd-glow-strength));
-    z-index: -1;
-  }
+  background: var(--nd-surface);
+  border: 1px solid var(--nd-surface-border);
 }
 
 .stat-info { display: flex; flex-direction: column; gap: 4px; }
-.stat-label { font-size: 12px; color: var(--nd-text-sub); letter-spacing: 1px; }
+.stat-label { font-size: 12px; color: var(--nd-text-sub); }
 
 .stat-value {
   font-size: 24px;
-  font-weight: 800;
-  line-height: 1.05;
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--nd-text);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 calc(14px * var(--nd-glow-strength)) rgba(var(--nd-accent-rgb), 0.55);
 }
 
 /* ---------- 栅格 / 面板 ---------- */
 .grid-row {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: 16px;
+  margin-bottom: 16px;
   &.two-col { grid-template-columns: 360px 1fr; }
 }
 
 .panel {
-  position: relative;
-  padding: 18px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  background: var(--nd-glass);
-  border: 1px solid var(--nd-glass-border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: var(--nd-inset-hi), var(--nd-glass-shadow);
-  transition: border-color 0.28s ease, box-shadow 0.28s ease;
-
-  &:hover {
-    border-color: rgba(var(--nd-accent-rgb), 0.3);
-    box-shadow: var(--nd-inset-hi), var(--nd-glass-shadow-hover);
-  }
+  padding: 20px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--nd-surface);
+  border: 1px solid var(--nd-surface-border);
 }
 
 .panel-header {
@@ -740,44 +644,27 @@ export default {
 }
 
 .panel-title {
-  position: relative;
-  padding-left: 13px;
   font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  font-weight: 500;
   color: var(--nd-text);
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 15px;
-    border-radius: 2px;
-    background: linear-gradient(180deg, var(--nd-accent-2), var(--nd-accent));
-    box-shadow: 0 0 calc(8px * var(--nd-glow-strength)) rgba(var(--nd-accent-rgb), 0.6);
-  }
 }
 
 .panel-count { font-size: 12px; color: var(--nd-text-sub); }
 
 /* ---------- 当前节点信息 ---------- */
-.info-row { display: flex; flex-direction: column; gap: 9px; }
+.info-row { display: flex; flex-direction: column; gap: 8px; }
 
 .info-row .info-item {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 13px;
+  padding: 8px 12px;
   border-radius: 8px;
   background: var(--nd-row-soft);
-  border-left: 2px solid transparent;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.15s ease;
 
-  &:hover { background: var(--nd-hover); border-left-color: var(--nd-accent); }
+  &:hover { background: var(--nd-hover); }
 }
 
 .info-label { font-size: 12px; color: var(--nd-text-sub); }
@@ -793,8 +680,7 @@ export default {
   color: var(--nd-text-soft);
   &.highlight {
     color: var(--nd-accent);
-    font-weight: 600;
-    text-shadow: 0 0 calc(10px * var(--nd-glow-strength)) rgba(var(--nd-accent-rgb), 0.5);
+    font-weight: 500;
   }
 }
 
@@ -821,12 +707,11 @@ export default {
   stroke: rgba(var(--nd-accent-rgb), 0.5);
   stroke-width: 1.5;
   stroke-dasharray: 4 6;
-  filter: drop-shadow(0 0 calc(3px * var(--nd-glow-strength)) rgba(var(--nd-accent-rgb), 0.6));
   animation: dashFlow 1s linear infinite;
 
   &.offline {
-    stroke: rgba(245, 108, 108, 0.4);
-    filter: none;
+    stroke: var(--nd-danger);
+    opacity: 0.5;
     animation: none;
   }
 }
@@ -847,28 +732,24 @@ export default {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  border: 2px solid rgba(var(--nd-accent-rgb), 0.35);
-  animation: ringPulse 3s ease-in-out infinite;
+  border: 1px solid rgba(var(--nd-accent-rgb), 0.3);
 }
 
 .center-icon {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, var(--nd-accent-2), var(--nd-accent));
+  background: var(--nd-accent);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 calc(24px * (0.4 + 0.6 * var(--nd-glow-strength))) rgba(var(--nd-accent-rgb), 0.55),
-              inset 0 0 10px rgba(255, 255, 255, 0.25);
   i { font-size: 24px; color: #fff; }
 }
 
 .center-label {
   margin-top: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--nd-text-sub);
 }
 
@@ -876,13 +757,12 @@ export default {
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   z-index: 1;
 
   &.offline {
     .node-icon {
-      background: linear-gradient(135deg, #f56c6c, #c0392b);
-      box-shadow: 0 0 14px rgba(245, 108, 108, 0.5);
+      background: var(--nd-danger);
     }
     .server-svg { color: #fff; }
     .node-name { color: var(--nd-danger); }
@@ -898,9 +778,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--nd-accent-2), var(--nd-accent));
-  box-shadow: 0 0 calc(16px * (0.3 + 0.7 * var(--nd-glow-strength))) rgba(var(--nd-accent-rgb), 0.55),
-              inset 0 0 6px rgba(255, 255, 255, 0.2);
+  background: var(--nd-accent);
 }
 
 .server-svg {
@@ -917,13 +795,13 @@ export default {
   position: absolute;
   inset: -5px;
   border-radius: 11px;
-  border: 1.5px solid rgba(var(--nd-accent-rgb), 0.75);
+  border: 1px solid rgba(var(--nd-accent-rgb), 0.6);
   animation: pulse 2.4s ease-in-out infinite;
 }
 
 .node-detail { display: flex; flex-direction: column; }
-.node-name { font-size: 11px; font-weight: 600; color: var(--nd-text); white-space: nowrap; }
-.node-sub { font-size: 10px; color: var(--nd-text-sub); }
+.node-name { font-size: 12px; font-weight: 500; color: var(--nd-text); white-space: nowrap; }
+.node-sub { font-size: 11px; color: var(--nd-text-sub); }
 
 /* ---------- 表格内通用小元素 ---------- */
 .node-cell { display: flex; align-items: center; gap: 6px; color: var(--nd-text); }
@@ -933,11 +811,11 @@ export default {
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
-  &.on { background: var(--nd-success); box-shadow: 0 0 calc(8px * var(--nd-glow-strength)) rgba(52, 199, 89, 0.7); }
-  &.off { background: var(--nd-danger); box-shadow: 0 0 calc(8px * var(--nd-glow-strength)) rgba(245, 108, 108, 0.6); }
+  &.on { background: var(--nd-success); }
+  &.off { background: var(--nd-danger); }
 }
 
-.val { font-weight: 700; color: var(--nd-text); }
+.val { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--nd-text); }
 .max { color: var(--nd-text-sub); font-size: 12px; }
 
 .mem-bar { display: flex; flex-direction: column; gap: 3px; }
@@ -945,10 +823,10 @@ export default {
 
 .port {
   font-size: 12px;
-  color: var(--nd-accent);
-  background: rgba(var(--nd-accent-rgb), 0.08);
-  border: 1px solid rgba(var(--nd-accent-rgb), 0.2);
-  padding: 2px 7px;
+  color: var(--nd-text-soft);
+  background: var(--nd-row-soft);
+  border: 1px solid var(--nd-border-soft);
+  padding: 2px 8px;
   border-radius: 4px;
 }
 
@@ -973,7 +851,7 @@ export default {
   th.el-table__cell {
     background-color: var(--nd-th-bg) !important;
     color: var(--nd-text-sub);
-    font-weight: 600;
+    font-weight: 500;
     border-bottom-color: var(--nd-border-soft) !important;
   }
   tr { background-color: transparent !important; }
@@ -994,21 +872,21 @@ export default {
     &.is-active { color: var(--nd-accent); }
     &:hover { color: var(--nd-text); }
   }
-  .el-tabs__active-bar { background: linear-gradient(90deg, var(--nd-accent), var(--nd-accent-2)); height: 2px; }
+  .el-tabs__active-bar { background: var(--nd-accent); height: 2px; }
   .el-tabs__nav-wrap::after { background-color: var(--nd-border-soft); }
 }
 
 .header-right ::v-deep {
   .el-input__inner {
     background: var(--nd-row-soft);
-    border-color: var(--nd-glass-border);
+    border-color: var(--nd-surface-border);
     color: var(--nd-text);
     &::placeholder { color: var(--nd-text-sub); }
     &:focus { border-color: var(--nd-accent); }
   }
   .el-button {
     background: var(--nd-row-soft);
-    border-color: var(--nd-glass-border);
+    border-color: var(--nd-surface-border);
     color: var(--nd-text);
     &:hover { border-color: var(--nd-accent); color: var(--nd-accent); }
   }
@@ -1020,10 +898,6 @@ export default {
 @keyframes pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0; transform: scale(1.7); }
-}
-@keyframes ringPulse {
-  0%, 100% { transform: scale(1); opacity: 0.4; }
-  50% { transform: scale(1.18); opacity: 0; }
 }
 
 /* ---------- 响应式 ---------- */
@@ -1039,86 +913,54 @@ export default {
 <style lang="scss">
 /* ============================================================
    各主题变量覆盖（非 scoped：主题 class 在 body 上）
-   - 明亮白 / 科技蓝：沿用 scoped 默认浅色，无需覆盖
-   - 深空黑 / 午夜蓝 / 森林绿：各自深色氛围 + 强调色
+   浅色和科技蓝沿用默认变量；深色主题只替换表面、文字和强调色。
    ============================================================ */
 
-/* 科技蓝：浅背景但强调色偏科技蓝，略增强调氛围 */
-.theme-blue .node-dashboard {
-  --nd-accent: #0071e3;
-  --nd-accent-2: #4a9bff;
-  --nd-accent-rgb: 0, 113, 227;
-  --nd-bg: radial-gradient(1200px 600px at 15% -10%, rgba(0, 113, 227, 0.08), transparent 60%),
-           linear-gradient(160deg, #eef4fe 0%, #e7eef9 100%);
-  --nd-grid: rgba(0, 113, 227, 0.06);
-}
-
-/* 深空黑 */
 .theme-dark .node-dashboard {
   --nd-accent: #2997ff;
-  --nd-accent-2: #5fb4ff;
   --nd-accent-rgb: 41, 151, 255;
-  --nd-bg: radial-gradient(1200px 600px at 15% -10%, rgba(41, 151, 255, 0.14), transparent 60%),
-           linear-gradient(160deg, #15151a 0%, #1d1d22 55%, #141418 100%);
-  --nd-grid: rgba(120, 180, 255, 0.045);
-  --nd-glass: rgba(255, 255, 255, 0.045);
-  --nd-glass-border: rgba(140, 190, 255, 0.14);
-  --nd-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-  --nd-glass-shadow-hover: 0 14px 34px rgba(41, 151, 255, 0.22);
-  --nd-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --nd-bg: #1d1d1f;
+  --nd-surface: #242426;
+  --nd-surface-border: rgba(255, 255, 255, 0.08);
   --nd-text: #f5f5f7;
-  --nd-text-sub: rgba(220, 230, 245, 0.5);
+  --nd-text-sub: rgba(245, 245, 247, 0.56);
   --nd-text-soft: rgba(245, 245, 247, 0.85);
-  --nd-row-soft: rgba(255, 255, 255, 0.03);
-  --nd-hover: rgba(41, 151, 255, 0.12);
-  --nd-th-bg: rgba(41, 151, 255, 0.1);
-  --nd-border-soft: rgba(140, 190, 255, 0.1);
-  --nd-glow-strength: 1;
+  --nd-row-soft: rgba(255, 255, 255, 0.04);
+  --nd-hover: rgba(255, 255, 255, 0.07);
+  --nd-th-bg: rgba(255, 255, 255, 0.04);
+  --nd-border-soft: rgba(255, 255, 255, 0.08);
+  --nd-danger: #ff453a;
 }
 
-/* 午夜蓝 */
 .theme-dark-blue .node-dashboard {
-  --nd-accent: #4267c4;
-  --nd-accent-2: #6d8ef0;
-  --nd-accent-rgb: 66, 103, 196;
-  --nd-bg: radial-gradient(1200px 600px at 15% -10%, rgba(99, 140, 240, 0.18), transparent 60%),
-           linear-gradient(160deg, #0b1440 0%, #0c1535 55%, #0a1030 100%);
-  --nd-grid: rgba(120, 160, 255, 0.05);
-  --nd-glass: rgba(60, 90, 180, 0.12);
-  --nd-glass-border: rgba(120, 155, 240, 0.18);
-  --nd-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --nd-glass-shadow-hover: 0 14px 34px rgba(66, 103, 196, 0.35);
-  --nd-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --nd-accent: #6d8ef0;
+  --nd-accent-rgb: 109, 142, 240;
+  --nd-bg: #0c1535;
+  --nd-surface: #131e48;
+  --nd-surface-border: rgba(160, 185, 245, 0.14);
   --nd-text: #e6ecfb;
-  --nd-text-sub: rgba(200, 212, 245, 0.5);
+  --nd-text-sub: rgba(214, 224, 250, 0.56);
   --nd-text-soft: rgba(230, 236, 251, 0.85);
-  --nd-row-soft: rgba(255, 255, 255, 0.035);
-  --nd-hover: rgba(99, 140, 240, 0.16);
-  --nd-th-bg: rgba(99, 140, 240, 0.12);
-  --nd-border-soft: rgba(120, 155, 240, 0.14);
-  --nd-glow-strength: 1;
+  --nd-row-soft: rgba(255, 255, 255, 0.04);
+  --nd-hover: rgba(255, 255, 255, 0.07);
+  --nd-th-bg: rgba(255, 255, 255, 0.04);
+  --nd-border-soft: rgba(160, 185, 245, 0.12);
+  --nd-danger: #ff453a;
 }
 
-/* 森林绿 */
 .theme-green .node-dashboard {
   --nd-accent: #34c759;
-  --nd-accent-2: #5fe07e;
   --nd-accent-rgb: 52, 199, 89;
-  --nd-bg: radial-gradient(1200px 600px at 15% -10%, rgba(52, 199, 89, 0.16), transparent 60%),
-           linear-gradient(160deg, #0f1e13 0%, #121e15 55%, #0d1a11 100%);
-  --nd-grid: rgba(120, 220, 150, 0.05);
-  --nd-glass: rgba(255, 255, 255, 0.045);
-  --nd-glass-border: rgba(120, 220, 150, 0.16);
-  --nd-glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  --nd-glass-shadow-hover: 0 14px 34px rgba(52, 199, 89, 0.26);
-  --nd-inset-hi: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --nd-bg: #121e15;
+  --nd-surface: #19281d;
+  --nd-surface-border: rgba(180, 230, 195, 0.12);
   --nd-text: #e9f7ec;
-  --nd-text-sub: rgba(210, 240, 218, 0.5);
+  --nd-text-sub: rgba(220, 242, 226, 0.56);
   --nd-text-soft: rgba(233, 247, 236, 0.85);
-  --nd-row-soft: rgba(255, 255, 255, 0.03);
-  --nd-hover: rgba(52, 199, 89, 0.14);
-  --nd-th-bg: rgba(52, 199, 89, 0.12);
-  --nd-border-soft: rgba(120, 220, 150, 0.12);
-  --nd-glow-strength: 1;
+  --nd-row-soft: rgba(255, 255, 255, 0.04);
+  --nd-hover: rgba(255, 255, 255, 0.07);
+  --nd-th-bg: rgba(255, 255, 255, 0.04);
+  --nd-border-soft: rgba(180, 230, 195, 0.1);
+  --nd-danger: #ff453a;
 }
 </style>

@@ -110,7 +110,7 @@
               <el-button size="mini" icon="el-icon-edit-outline" @click="handleEdit(selectedScene)" v-hasPermi="['system:scene:edit']">编辑</el-button>
             </div>
           </div>
-          <ScenePreview ref="inlineScenePreview" :scene-id="selectedScene.id" preview-only @edit-change="scenePreviewEdit = $event" />
+          <ScenePreview ref="inlineScenePreview" :key="selectedScene.id" :scene-id="selectedScene.id" preview-only @edit-change="scenePreviewEdit = $event" />
         </template>
 
         <!-- 未选中场景时：显示卡片列表 -->
@@ -665,7 +665,7 @@ export default {
     > i {
       flex: 0 0 20px;
       margin: 0;
-      color: #909399;
+      color: #86868b;
       font-size: 16px;
       text-align: center;
     }
@@ -709,7 +709,7 @@ export default {
     font-size: 13px;
 
     > i.el-icon-folder {
-      color: #909399;
+      color: #86868b;
       font-size: 16px;
     }
 
@@ -778,7 +778,7 @@ export default {
     height: 32px;
     line-height: 32px;
     font-size: 12px;
-    color: #909399 !important;
+    color: #86868b !important;
     cursor: default;
   }
 
@@ -799,7 +799,7 @@ export default {
   border-bottom: 1px solid rgba(127, 127, 127, 0.14);
   color: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .scene-project-count {
@@ -807,7 +807,7 @@ export default {
   padding: 2px 8px;
   border-radius: 12px;
   background: rgba(127, 127, 127, 0.12);
-  color: #909399;
+  color: #86868b;
   font-size: 12px;
   font-weight: 400;
   line-height: 20px;
@@ -831,21 +831,21 @@ export default {
   h2 {
     margin: 0;
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 24px;
   }
 
   span {
     display: block;
-    margin-top: 3px;
-    color: #909399;
+    margin-top: 4px;
+    color: #86868b;
     font-size: 12px;
   }
 }
 
 .custom-view-tip {
   margin-top: 4px;
-  color: #909399;
+  color: #86868b;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -907,7 +907,7 @@ export default {
   min-width: 0;
   flex: 1;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -928,7 +928,7 @@ export default {
   overflow: hidden;
   height: 18px;
   margin-top: 8px;
-  color: #909399;
+  color: #86868b;
   font-size: 12px;
   line-height: 18px;
   display: -webkit-box;
@@ -951,7 +951,7 @@ export default {
   min-width: 0;
   flex: 1;
   gap: 8px;
-  color: #909399;
+  color: #86868b;
   font-size: 11px;
 
   span {

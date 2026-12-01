@@ -31,7 +31,7 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item label="产品面板" prop="category">
-        <el-select v-model="form.category" placeholder="请选择产品分类">
+        <el-select v-model="form.category" placeholder="请选择产品面板">
           <el-option
             v-for="dict in dict.type.iot_product_mgr"
             :key="dict.value"
@@ -51,7 +51,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="注册类型" prop="autoRegister">
-        <el-select v-model="form.autoRegister" placeholder="是否自动注册">
+        <el-select v-model="form.autoRegister" placeholder="请选择注册类型">
           <el-option
             v-for="dict in dict.type.iot_auto_register"
             :key="dict.value"
@@ -128,16 +128,16 @@ export default {
           {required: true, message: "产品名称不能为空", trigger: "blur"}
         ],
         autoRegister: [
-          {required: true, message: "是否自动注册不能为空", trigger: "blur"}
+          {required: true, message: "注册类型不能为空", trigger: "blur"}
         ],
         protocol: [
           {required: true, message: "协议标识不能为空", trigger: "blur"}
         ],
         category: [
-          {required: true, message: "品类不能为空", trigger: "blur"}
+          {required: true, message: "产品面板不能为空", trigger: "blur"}
         ],
         nodeType: [
-          {required: true, message: "节点类型不能为空", trigger: "blur"}
+          {required: true, message: "设备类型不能为空", trigger: "blur"}
         ]
       }
     };
@@ -297,14 +297,14 @@ export default {
     }
 
     &:hover .el-radio__label {
-      border-color: #409eff;
+      border-color: #0071e3;
     }
 
     &.is-checked .el-radio__label {
-      border-color: #409eff;
+      border-color: #0071e3;
       background: rgba(64, 158, 255, 0.08);
       box-shadow: 0 0 0 1px rgba(64, 158, 255, 0.14);
-      color: #409eff;
+      color: #0071e3;
     }
   }
 }

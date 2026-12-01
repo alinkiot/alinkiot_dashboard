@@ -124,12 +124,12 @@ export default {
     ];
     this.product_columns = [
       {key: 'name', title: '产品名称', type: 'text', click: { icon:'icon-open-in-box' }},
-      {key: 'autoRegister', title: '自动注册', type: 'dict', options: this.dict.type.iot_auto_register},
-      {key: 'nodeType', title: '节点类型', type: 'dict', options: this.dict.type.iot_node_type},
-      {key: 'netType', title: '网络类型', type: 'dict', options: this.dict.type.iot_net_type},
-      {key: 'category', title: '产品分类', type: 'dict', options: this.dict.type.iot_product_mgr},
+      {key: 'autoRegister', title: '注册类型', type: 'dict', options: this.dict.type.iot_auto_register},
+      {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
+      {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
+      {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
       {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, tip: 'protocol'},
-      {key: 'status', title: '是否停用', type: 'dict', options: this.dict.type.sys_normal_disable},
+      {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
       {key: 'doc', title: '帮助文档', type: 'href'}
     ];
     this.load();
@@ -253,10 +253,10 @@ export default {
             if(response.code === 200){
               this.device.dk = this.secret.key;
               this.device.ds = this.secret.value;
-              this.$modal.msgSuccess('保存成功！');
+              this.$modal.msgSuccess('保存成功');
               this.openSecretSelector =  false;
             }else{
-              this.$modal.msgError("保存失败！");
+              this.$modal.msgError("保存失败");
             }
           });
         }

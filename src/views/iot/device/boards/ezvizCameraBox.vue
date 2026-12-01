@@ -133,7 +133,7 @@ export default {
 
 .thing_name {
   font-size: 20px;
-  font-weight: bolder;
+  font-weight: 500;
   color: #e8589b;
 }
 

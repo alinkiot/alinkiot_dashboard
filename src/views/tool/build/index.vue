@@ -403,7 +403,7 @@ input, textarea{
     color: #888a8e;
     border-left: 1px solid #121315 !important;
     background: #363636;
-    margin-right: 5px;
+    margin-right: 4px;
     user-select: none;
   }
   .el-tabs__item.is-active{
@@ -422,7 +422,7 @@ input, textarea{
 // home
 .right-scrollbar {
   .el-scrollbar__view {
-    padding: 12px 18px 15px 15px;
+    padding: 12px 18px 16px 16px;
   }
 }
 .left-scrollbar .el-scrollbar__wrap {
@@ -472,7 +472,7 @@ input, textarea{
 }
 .action-bar{
   & .el-button+.el-button {
-    margin-left: 15px;
+    margin-left: 16px;
   }
   & i {
     font-size: 20px;
@@ -603,13 +603,13 @@ $lighterBlue: #0071e3;
   position: relative;
   height: 42px;
   text-align: right;
-  padding: 0 15px;
+  padding: 0 16px;
   box-sizing: border-box;;
   border: 1px solid #f1e8e8;
   border-top: none;
   border-left: none;
   .delete-btn{
-    color: #F56C6C;
+    color: #ff3b30;
   }
 }
 .logo-wrapper{
@@ -625,7 +625,7 @@ $lighterBlue: #0071e3;
   top: 6px;
   line-height: 30px;
   color: #00afff;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 17px;
   white-space: nowrap;
   > img{
@@ -636,7 +636,7 @@ $lighterBlue: #0071e3;
   .github{
     display: inline-block;
     vertical-align: sub;
-    margin-left: 15px;
+    margin-left: 16px;
     > img{
       height: 22px;
     }
@@ -644,7 +644,7 @@ $lighterBlue: #0071e3;
 }
 
 .center-board-row {
-  padding: 12px 12px 15px 12px;
+  padding: 12px 12px 16px 12px;
   box-sizing: border-box;
   & > .el-form {
     // 69 = 12+15+42
@@ -692,7 +692,7 @@ $lighterBlue: #0071e3;
     }
   }
   .el-form-item{
-    margin-bottom: 15px;
+    margin-bottom: 16px;
   }
 }
 .drawing-item{
@@ -712,7 +712,7 @@ $lighterBlue: #0071e3;
   border: 1px dashed #ccc;
   border-radius: 3px;
   padding: 0 2px;
-  margin-bottom: 15px;
+  margin-bottom: 16px;
   .drawing-row-item {
     margin-bottom: 2px;
   }
@@ -774,11 +774,11 @@ $lighterBlue: #0071e3;
   }
   & > .drawing-item-delete{
     right: 24px;
-    border-color: #F56C6C;
-    color: #F56C6C;
+    border-color: #ff3b30;
+    color: #ff3b30;
     background: #fff;
     &:hover{
-      background: #F56C6C;
+      background: #ff3b30;
       color: #fff;
     }
   }

@@ -14,7 +14,7 @@
 /* fade-transform */
 .fade-transform-leave-active,
 .fade-transform-enter-active {
-  transition: all .35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color .35s cubic-bezier(0.4, 0, 0.2, 1), background-color .35s cubic-bezier(0.4, 0, 0.2, 1), border-color .35s cubic-bezier(0.4, 0, 0.2, 1), opacity .35s cubic-bezier(0.4, 0, 0.2, 1), transform .35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow .35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .fade-transform-enter {
@@ -30,7 +30,7 @@
 /* breadcrumb transition */
 .breadcrumb-enter-active,
 .breadcrumb-leave-active {
-  transition: all .5s;
+  transition: color .5s, background-color .5s, border-color .5s, opacity .5s, transform .5s, box-shadow .5s;
 }
 
 .breadcrumb-enter,
@@ -40,7 +40,7 @@
 }
 
 .breadcrumb-move {
-  transition: all .5s;
+  transition: color .5s, background-color .5s, border-color .5s, opacity .5s, transform .5s, box-shadow .5s;
 }
 
 .breadcrumb-leave-active {

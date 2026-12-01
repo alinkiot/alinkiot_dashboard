@@ -153,17 +153,17 @@
         <i
           v-if="status === 'thinking'"
           class="el-icon-loading"
-          style="color: #409eff"
+          style="color: #0071e3"
         ></i>
         <i
           v-if="status === 'end'"
           class="el-icon-success"
-          style="color: #67c23a"
+          style="color: #34c759"
         ></i>
         <i
           v-if="status === 'error'"
           class="el-icon-error"
-          style="color: #f56c6c"
+          style="color: #ff3b30"
         ></i>
       </template>
       <template #label="{ status }">
@@ -254,11 +254,11 @@
       // 获取工作流状态颜色
       getWorkflowStatusColor(status) {
         const colorMap = {
-          running: '#409eff',
-          completed: '#67c23a',
-          failed: '#f56c6c',
+          running: '#0071e3',
+          completed: '#34c759',
+          failed: '#ff3b30',
         };
-        return colorMap[status] || '#909399';
+        return colorMap[status] || '#86868b';
       },
 
       // 获取节点状态图标
@@ -275,12 +275,12 @@
       // 获取节点状态颜色
       getNodeStatusColor(status) {
         const colorMap = {
-          running: '#409eff',
-          completed: '#67c23a',
-          failed: '#f56c6c',
-          pending: '#909399',
+          running: '#0071e3',
+          completed: '#34c759',
+          failed: '#ff3b30',
+          pending: '#86868b',
         };
-        return colorMap[status] || '#909399';
+        return colorMap[status] || '#86868b';
       },
 
       // 格式化执行时长
@@ -371,15 +371,15 @@
       padding: 16px;
       font-weight: 500;
       color: #303133;
-      transition: all 0.3s ease;
+      transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
       height: 36px;
       &:hover {
         background: #ecf5ff;
       }
 
       .el-collapse-item__arrow {
-        color: #909399;
-        font-weight: bold;
+        color: #86868b;
+        font-weight: 500;
       }
     }
 
@@ -440,21 +440,21 @@
         &.node-running {
           ::v-deep .el-collapse-item__header {
             background: #ecf5ff;
-            border-left: 4px solid #409eff;
+            border-left: 4px solid #0071e3;
           }
         }
 
         &.node-completed {
           ::v-deep .el-collapse-item__header {
             background: #f0f9eb;
-            border-left: 4px solid #67c23a;
+            border-left: 4px solid #34c759;
           }
         }
 
         &.node-failed {
           ::v-deep .el-collapse-item__header {
             background: #fef0f0;
-            border-left: 4px solid #f56c6c;
+            border-left: 4px solid #ff3b30;
           }
         }
 
@@ -471,14 +471,14 @@
           padding: 12px 16px;
           margin-bottom: 0;
           background: #fafbfc;
-          transition: all 0.3s ease;
+          transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
 
           &:hover {
             background: #f0f2f5;
           }
 
           .el-collapse-item__arrow {
-            color: #909399;
+            color: #86868b;
             font-size: 12px;
           }
 
@@ -506,7 +506,6 @@
                 padding: 1px 6px;
                 border-radius: 4px;
                 font-weight: 500;
-                text-transform: uppercase;
                 letter-spacing: 0.3px;
                 border: 1px solid #e5e7eb;
               }
@@ -517,7 +516,7 @@
               align-items: center;
               gap: 8px;
               font-size: 11px;
-              color: #909399;
+              color: #86868b;
 
               .node-duration {
                 background: #eff6ff;
@@ -531,8 +530,8 @@
               }
 
               .node-index {
-                font-weight: 600;
-                color: #606266;
+                font-weight: 500;
+                color: #6e6e73;
               }
             }
           }
@@ -551,12 +550,12 @@
           .node-error {
             background: #fef0f0;
             border: none;
-            border-left: 4px solid #f56c6c;
+            border-left: 4px solid #ff3b30;
             border-radius: 6px;
             padding: 12px 16px;
             margin-bottom: 16px;
             font-size: 12px;
-            color: #f56c6c;
+            color: #ff3b30;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -572,14 +571,14 @@
               font-size: 12px;
 
               .info-label {
-                font-weight: 600;
-                color: #606266;
+                font-weight: 500;
+                color: #6e6e73;
                 min-width: 80px;
                 margin-right: 12px;
               }
 
               .info-value {
-                color: #909399;
+                color: #86868b;
                 flex: 1;
                 word-break: break-all;
               }
@@ -596,8 +595,8 @@
 
             strong {
               font-size: 12px;
-              color: #606266;
-              font-weight: 600;
+              color: #6e6e73;
+              font-weight: 500;
               display: block;
               margin-bottom: 8px;
             }
@@ -617,7 +616,7 @@
               border-radius: 6px;
               padding: 16px;
               font-size: 11px;
-              color: #606266;
+              color: #6e6e73;
               white-space: pre-wrap;
               word-break: break-all;
               max-height: 300px;
@@ -646,7 +645,7 @@
     justify-content: center;
     gap: 8px;
     padding: 32px 24px;
-    color: #909399;
+    color: #86868b;
     font-size: 13px;
     background: #f8f9fb;
     border-radius: 6px;

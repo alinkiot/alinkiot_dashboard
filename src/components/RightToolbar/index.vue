@@ -316,10 +316,10 @@ export default {
 }
 ::v-deep .el-checkbox{
   display: block;
-  margin: 5px;
+  margin: 4px;
 }
 ::v-deep .el-radio{
   display: block;
-  margin: 5px;
+  margin: 4px;
 }
 </style>

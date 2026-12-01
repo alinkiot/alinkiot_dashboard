@@ -138,7 +138,7 @@
         </el-checkbox>
       </div>
       <div class="btn-row">
-        <el-button size="small" icon="el-icon-document-copy" @click="copyTestPrompt">
+        <el-button size="mini" icon="el-icon-document-copy" @click="copyTestPrompt">
           复制只读试连指令
         </el-button>
         <span class="hint">发给智能体，返回设备列表后再勾选第三项</span>
@@ -241,7 +241,7 @@ export default {
 .section-title {
   margin: 0 0 4px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-primary);
 }
 .section-desc {
@@ -257,12 +257,12 @@ export default {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 .field label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-secondary);
 }
 .hint {
@@ -274,17 +274,17 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 6px;
-  padding: 2px 6px;
+  margin-left: 8px;
+  padding: 2px 8px;
   border-radius: 5px;
-  background: rgba(255, 159, 10, 0.12);
-  color: #a65d00;
+  background: var(--ui-warning-bg);
+  color: var(--ui-warning-text);
   font-size: 11px;
   font-weight: 400;
 }
 .empty-note {
-  margin-top: 7px;
-  padding: 8px 10px;
+  margin-top: 8px;
+  padding: 8px 12px;
   border: 1px dashed var(--ui-border);
   border-radius: 6px;
   background: var(--ui-surface-2);
@@ -296,8 +296,8 @@ export default {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 18px;
-  padding: 12px 14px;
+  margin-top: 20px;
+  padding: 12px 16px;
   border-radius: 8px;
   background: var(--ui-surface-2);
   font-size: 12px;
@@ -312,24 +312,24 @@ export default {
 .radio-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 .radio-card {
   flex: 1;
   min-width: 200px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   cursor: pointer;
   transition: border-color 0.15s;
 }
 .radio-card:hover {
-  border-color: #0071e3;
+  border-color: var(--current-color, #0071e3);
 }
 .radio-card.selected {
-  border-color: #0071e3;
+  border-color: var(--current-color, #0071e3);
   background: rgba(0, 113, 227, 0.08);
-  box-shadow: inset 0 0 0 1px #0071e3;
+  box-shadow: inset 0 0 0 1px var(--current-color, #0071e3);
 }
 .radio-card b {
   display: block;
@@ -343,12 +343,12 @@ export default {
 .toggle-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 16px;
   font-size: 13px;
 }
 .agent-tip {
-  margin-top: 14px;
+  margin-top: 16px;
   font-size: 12px;
   line-height: 1.7;
   color: var(--ui-text-secondary);
@@ -361,7 +361,7 @@ export default {
 .checklist {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 16px;
 }
 .checklist ::v-deep  .el-checkbox {
@@ -370,7 +370,7 @@ export default {
   white-space: normal;
 }
 .check-hint {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 11px;
   color: var(--ui-text-tertiary);
 }
@@ -378,7 +378,7 @@ export default {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 16px;
 }
 @media (max-width: 760px) {

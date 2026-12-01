@@ -419,14 +419,14 @@ export default {
   }
 
   &--active {
-    border: 1px solid var(--el-color-primary, #409eff);
+    border: 1px solid var(--el-color-primary, #0071e3);
   }
 }
 
 ::v-deep .el-card__header {
   padding: 14px 16px;
   border-bottom: 1px solid #f0f2f5;
-  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+  background: #fbfbfd;
 }
 
 ::v-deep .el-card__body {
@@ -463,8 +463,8 @@ export default {
   }
 
   &--placeholder {
-    background: linear-gradient(135deg, #e8f4fd 0%, #d4ecfa 100%);
-    color: #409eff;
+    background: rgba(0, 113, 227, 0.08);
+    color: #0071e3;
     font-size: 20px;
   }
 }
@@ -477,7 +477,7 @@ export default {
 
 .card-header-title {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   color: #303133;
   cursor: pointer;
   white-space: nowrap;
@@ -485,20 +485,20 @@ export default {
   text-overflow: ellipsis;
 
   &:hover {
-    color: #409eff;
+    color: #0071e3;
   }
 }
 
 .card-header-name {
   font-size: 12px;
-  color: #909399;
+  color: #86868b;
   margin-top: 2px;
 }
 
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: 10px;
   color: #fff;
@@ -525,7 +525,7 @@ export default {
 }
 
 .card-info-label {
-  color: #909399;
+  color: #86868b;
   width: 70px;
   flex-shrink: 0;
 

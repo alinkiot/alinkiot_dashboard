@@ -123,13 +123,13 @@ export default {
           this.loading = true;
           if (this.device) {
             updateObject(this.table, this.form).then(response => {
-              this.$modal.msgSuccess("修改成功!");
+              this.$modal.msgSuccess("修改成功");
               this.loading = false;
               this.$emit('onUpdate', this.form);
             });
           } else {
             createObject(this.table, this.form).then(response => {
-              this.$modal.msgSuccess("新增成功!");
+              this.$modal.msgSuccess("新增成功");
               this.loading = false;
               this.$emit('onCreate', this.form);
               this.reset();

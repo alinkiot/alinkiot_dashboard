@@ -327,7 +327,7 @@ export default {
 .section-title {
   margin: 0 0 4px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-primary);
 }
 .section-desc {
@@ -343,12 +343,12 @@ export default {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 .field label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ui-text-secondary);
 }
 .hint {
@@ -405,7 +405,7 @@ export default {
 }
 .status-text small {
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 11px;
   color: var(--ui-text-secondary);
 }
@@ -418,7 +418,7 @@ export default {
   display: block;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 18px;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 .countdown small {
   font-size: 11px;
@@ -461,7 +461,7 @@ export default {
   white-space: normal;
 }
 .check-hint {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 11px;
   color: var(--ui-text-tertiary);
 }

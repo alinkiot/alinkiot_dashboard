@@ -80,11 +80,11 @@ export default {
 <style lang="scss" scoped>
 
 .btn-tool{
-  margin: 5px 0px 5px 0px;
+  margin: 4px 0px 4px 0px;
 }
 
 ::v-deep .el-card__body {
-  padding: 7px;
+  padding: 8px;
 }
 
 ::v-deep .el-dialog__body {
@@ -92,7 +92,7 @@ export default {
 }
 
 ::v-deep .el-card__header{
-  padding: 5px 5px 5px;
+  padding: 4px 4px 4px;
   border-bottom: 1px solid #bebebe;
 }
 

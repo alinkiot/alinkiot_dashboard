@@ -50,7 +50,7 @@ export default {
       openSendDialog: false,
       rules:{
         path: [
-          {required: true, self: this, validator: validateCheck,  message: "请选择要导入的文件！", trigger: "blur"}
+          {required: true, self: this, validator: validateCheck,  message: "请选择要导入的文件", trigger: "blur"}
         ]
       }
     };
@@ -98,7 +98,7 @@ export default {
 <style lang="scss" scoped>
 
 .btn-tool{
-  margin: 5px 0px 5px 0px;
+  margin: 4px 0px 4px 0px;
   border-radius: 4px;
 }
 
