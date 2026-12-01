@@ -32,12 +32,21 @@
               @change="handleProjectFilter"
             >
               <el-option
-                v-for="item in projectList"
+                v-for="item in projectsWithScenes"
                 :key="item.id"
                 :label="item.title"
                 :value="item.id"
               />
             </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button
+              type="primary"
+              icon="el-icon-plus"
+              size="mini"
+              @click="openDialog"
+              v-hasPermi="['system:scene:add']"
+            >新增场景</el-button>
           </el-form-item>
         </el-form>
       </el-col>
@@ -57,7 +66,7 @@
           <span>项目</span>
           <span class="scene-project-count">{{ visibleProjects.length }}</span>
         </div>
-        <el-menu :key="menuKey" :default-active="activeProjectKey" :default-openeds="defaultOpenedProjects" unique-opened @select="handleMenuSelect" @open="handleProjectOpen">
+        <el-menu ref="projectMenu" :default-active="activeProjectKey" :default-openeds="defaultOpenedProjects" unique-opened @select="handleMenuSelect" @open="handleProjectOpen">
           <el-submenu
             v-for="item in visibleProjects"
             :key="String(item.id)"
@@ -108,6 +117,7 @@
             </div>
             <div class="scene-header-actions">
               <el-button size="mini" icon="el-icon-edit-outline" @click="handleEdit(selectedScene)" v-hasPermi="['system:scene:edit']">编辑</el-button>
+              <el-button size="mini" type="danger" icon="el-icon-delete" @click="handleDelete(selectedScene)" v-hasPermi="['system:scene:remove']">删除</el-button>
             </div>
           </div>
           <ScenePreview ref="inlineScenePreview" :key="selectedScene.id" :scene-id="selectedScene.id" preview-only @edit-change="scenePreviewEdit = $event" />
@@ -119,34 +129,6 @@
             <div>
               <h2>{{ activeProjectTitle }}</h2>
               <span>共 {{ total }} 个场景</span>
-            </div>
-            <div class="scene-header-actions">
-              <el-button
-                type="primary"
-                icon="el-icon-plus"
-                size="mini"
-                @click="openDialog"
-                v-hasPermi="['system:scene:add']"
-              >新增场景</el-button>
-              <el-button
-                v-if="!selectionMode"
-                type="danger"
-                icon="el-icon-delete"
-                size="mini"
-                @click="startSelection"
-                v-hasPermi="['system:scene:remove']"
-              >删除场景</el-button>
-              <template v-else>
-                <el-button
-                  type="danger"
-                  icon="el-icon-delete"
-                  size="mini"
-                  :disabled="ids.length === 0"
-                  @click="handleDelete"
-                  v-hasPermi="['system:scene:remove']"
-                >删除{{ ids.length ? `（${ids.length}）` : '' }}</el-button>
-                <el-button size="mini" @click="cancelSelection">取消</el-button>
-              </template>
             </div>
           </div>
           <div v-loading="loading">
@@ -358,11 +340,16 @@ export default {
     activeProjectTitle() {
       return this.project.title || '项目';
     },
+    // 仅包含已确认有场景的项目（场景未加载完成前不包含，避免闪烁）
+    projectsWithScenes() {
+      return this.projectList.filter(item => (this.scenesMap[String(item.id)] || []).length > 0);
+    },
     visibleProjects() {
+      const hasScenes = item => (this.scenesMap[String(item.id)] || []).length > 0;
       if (this.filterProjectId === '' || this.filterProjectId === undefined || this.filterProjectId === null) {
-        return this.projectList;
+        return this.projectList.filter(hasScenes);
       }
-      return this.projectList.filter(item => String(item.id) === String(this.filterProjectId));
+      return this.projectList.filter(item => String(item.id) === String(this.filterProjectId) && hasScenes(item));
     }
   },
   async created() {
@@ -372,7 +359,6 @@ export default {
       this.project = current;
       this.filterProjectId = current.id;
       this.projectLocked = true;
-      this.defaultOpenedProjects = [String(current.id)];
     }
     this.getProjects();
     this.getList();
@@ -400,9 +386,9 @@ export default {
           return loadPage(pageNum + 1);
         }
         this.projectList = projects;
+        projects.forEach(item => this.loadProjectScenes(String(item.id)));
         if (!this.project.id && projects.length) {
           this.project = projects[0];
-          this.defaultOpenedProjects = [String(projects[0].id)];
           this.queryParams.pageNum = 1;
           this.getList(); // getList 成功后会同步 scenesMap，第一个项目不需要额外加载
         }
@@ -547,6 +533,7 @@ export default {
         return delObject(table, ids);
       }).then(() => {
         this.cancelSelection();
+        this.selectedScene = null;
         this.getList();
         this.$modal.msgSuccess("删除成功");
       }).catch(() => {});
@@ -586,8 +573,13 @@ export default {
         }
       }
       // 展开当前选中的项目；清空过滤时恢复显示全部项目，保持当前项目不变
-      this.defaultOpenedProjects = this.project.id ? [String(this.project.id)] : [];
-      this.menuKey += 1;
+      // 折叠所有项目（不重建菜单，避免重绘时节点闪现）
+      this.$nextTick(() => {
+        const menu = this.$refs.projectMenu;
+        if (menu) {
+          [...menu.openedMenus].forEach(index => menu.closeMenu(index));
+        }
+      });
     },
     handleProjectTitleClick(item) {
       this.selectedScene = null;
@@ -601,6 +593,9 @@ export default {
       // el-submenu 展开时：懒加载该项目场景（切换右侧在 handleProjectTitleClick 里处理）
       if (index.startsWith('scene-')) return;
       const projectId = index;
+      this.loadProjectScenes(projectId);
+    },
+    loadProjectScenes(projectId) {
       if (this.scenesMap[projectId] !== undefined) return;
       this.$set(this.loadingProjects, projectId, true);
       queryObject('scene', { pageNum: 1, pageSize: 200, project: projectId }).then(response => {
