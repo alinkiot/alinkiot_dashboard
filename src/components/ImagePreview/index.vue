@@ -140,4 +140,24 @@ export default {
     border-color: var(--current-color, #0071e3);
   }
 }
+// 深色主题：占位底色不再用亮灰，与主题的输入框底色一致
+.theme-dark,
+.theme-dark-blue,
+.theme-green {
+  .image-empty-action,
+  .el-image {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .image-empty-action {
+    color: #a1a1a6;
+    &:hover {
+      color: var(--current-color-focus, var(--current-color, #2997ff));
+      border-color: var(--current-color-focus, var(--current-color, #2997ff));
+    }
+  }
+  .el-image ::v-deep .image-slot {
+    color: #a1a1a6;
+  }
+}
 </style>
