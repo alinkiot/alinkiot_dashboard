@@ -1,7 +1,7 @@
 <template>
   <agent-access-wizard
-    title="设备控制"
-    subtitle="让智能体以应用身份查询或控制设备"
+    title="智能应用"
+    subtitle="让智能体以应用身份完成设备查询、分析和控制"
     risk="high"
     :steps="steps"
     :current="currentStep"
@@ -117,36 +117,6 @@
         使用步骤：1. 下载 <code>uzyiot-api.zip</code> 并解压；2. 在 skill 目录新建 <code>env.ini</code>，填入上面的 host / appId / Secret；3. 把提示词发给智能体。
       </div>
     </div>
-
-    <!-- 4. 验证与收尾 -->
-    <div v-show="currentStep === 4">
-      <h3 class="section-title">确认智能体真的连上了</h3>
-      <p class="section-desc">先做一次只读试连，再决定是否下发控制指令。</p>
-      <div class="progress-line">已完成 {{ checklistDone }} / {{ checklist.length }}</div>
-      <div class="checklist">
-        <el-checkbox v-model="checklist[0]">
-          已安装 SKILL 并写入 env.ini
-          <div class="check-hint">host / appId / Secret 三项都要填对</div>
-        </el-checkbox>
-        <el-checkbox v-model="checklist[1]">
-          已复制提示词，智能体确认了项目与设备范围
-          <div class="check-hint">应能列出当前项目下的设备</div>
-        </el-checkbox>
-        <el-checkbox v-model="checklist[2]">
-          试连成功
-          <div class="check-hint">先只读查询，确认返回的是预期设备</div>
-        </el-checkbox>
-      </div>
-      <div class="btn-row">
-        <el-button size="mini" icon="el-icon-document-copy" @click="copyTestPrompt">
-          复制只读试连指令
-        </el-button>
-        <span class="hint">发给智能体，返回设备列表后再勾选第三项</span>
-      </div>
-      <div class="empty-note">
-        控制指令误操作怎么办？到「应用接入」更换 Secret 可立即阻断该应用的访问。
-      </div>
-    </div>
   </agent-access-wizard>
 </template>
 
@@ -164,12 +134,11 @@ export default {
   mixins: [agentAccess],
   data() {
     return {
-      steps: ['选择上下文', '配置权限', '获取接入包', '验证与收尾'],
+      steps: ['选择上下文', '配置权限', '获取接入包'],
       footText: [
         '请先确认项目与应用',
         '选择只读或可控制范围',
-        '下载 SKILL 后复制提示词',
-        '建议先做只读试连'
+        '下载 SKILL 后复制提示词'
       ],
       scopes: [
         { value: 'read', label: '只读查询', desc: '查询项目、场景、设备与历史数据；不能下发控制' },
@@ -177,7 +146,6 @@ export default {
       ],
       scope: 'read',
       confirmControl: true,
-      checklist: [false, false, false],
       chips: ['权限范围', 'appId', 'Secret'],
       riskTips: [
         '选择「查询 + 设备控制」后，智能体可以下发控制指令',
@@ -187,17 +155,14 @@ export default {
       helpTips: [
         '只读模式下智能体不会调用控制接口',
         '应用权限不足时，先到「应用接入」调整授权范围',
-        '试连只做查询，不改变设备状态'
+        '建议先让智能体只读查询设备列表，确认范围无误再控制'
       ],
       riskNotice: '现场设备可能因错误指令停机。控制类指令请逐条核对设备与参数。'
     }
   },
   computed: {
     footInfo() {
-      return '第 ' + this.currentStep + ' 步 / 共 4 步 · ' + this.footText[this.currentStep - 1]
-    },
-    checklistDone() {
-      return this.checklist.filter(Boolean).length
+      return '第 ' + this.currentStep + ' 步 / 共 ' + this.steps.length + ' 步 · ' + this.footText[this.currentStep - 1]
     },
     scopeText() {
       if (this.scope === 'read') {
@@ -222,16 +187,11 @@ export default {
   },
   methods: {
     nextStep() {
-      if (this.currentStep === 4) {
-        this.$modal.msgSuccess('接入清单已记录')
+      if (this.currentStep === this.steps.length) {
+        this.copyText(this.prompt, '已复制完整提示词（含凭证），请勿粘贴到公开群聊')
         return
       }
       this.goNextStep()
-    },
-    copyTestPrompt() {
-      const project = this.currentProject ? this.currentProject.title : '当前项目'
-      const text = '请只做一次只读查询：列出 ALinkIOT 项目「' + project + '」下的设备名称与在线状态，不要下发任何控制指令。'
-      this.copyText(text, '已复制只读试连指令')
     }
   }
 }
@@ -352,34 +312,6 @@ export default {
   font-size: 12px;
   line-height: 1.7;
   color: var(--ui-text-secondary);
-}
-.progress-line {
-  margin-bottom: 12px;
-  font-size: 12px;
-  color: var(--ui-text-tertiary);
-}
-.checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.checklist ::v-deep  .el-checkbox {
-  height: auto;
-  align-items: flex-start;
-  white-space: normal;
-}
-.check-hint {
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--ui-text-tertiary);
-}
-.btn-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
 }
 @media (max-width: 760px) {
   .field-grid {

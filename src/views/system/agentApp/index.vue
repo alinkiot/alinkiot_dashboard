@@ -1,6 +1,6 @@
 <template>
   <agent-access-wizard
-    title="应用生成"
+    title="SaaS生成"
     subtitle="按平台设备数据，让智能体生成一个独立的 Python + MySQL 物联网应用"
     risk="mid"
     :steps="steps"
@@ -128,30 +128,6 @@
         2. 复制上面的提示词发给智能体。生成的应用依赖 <code>uzyiot-api</code> skill 对接设备数据。
       </div>
     </div>
-
-    <!-- 4. 验证与收尾 -->
-    <div v-show="currentStep === 4">
-      <h3 class="section-title">接入清单</h3>
-      <p class="section-desc">三项都完成后，智能体就会按你的需求开始询问细节。</p>
-      <div class="progress-line">已完成 {{ checklistDone }} / {{ checklist.length }}</div>
-      <div class="checklist">
-        <el-checkbox v-model="checklist[0]">
-          已下载并解压 <b>alinkiot-app.zip</b>
-          <div class="check-hint">把 alinkiot-app 目录放进智能体的 skills 目录</div>
-        </el-checkbox>
-        <el-checkbox v-model="checklist[1]">
-          已复制提示词发给智能体
-          <div class="check-hint">提示词含密钥，不要粘贴到公开群聊</div>
-        </el-checkbox>
-        <el-checkbox v-model="checklist[2]">
-          智能体已回复确认需求
-          <div class="check-hint">它会先确认产品、设备类型和规模</div>
-        </el-checkbox>
-      </div>
-      <div class="empty-note">
-        密钥泄露了？到「工程项目 / 应用接入」更换 Secret，旧提示词立即失效。
-      </div>
-    </div>
   </agent-access-wizard>
 </template>
 
@@ -171,12 +147,11 @@ export default {
   mixins: [agentAccess],
   data() {
     return {
-      steps: ['选择上下文', '填写需求', '获取接入包', '验证与收尾'],
+      steps: ['选择上下文', '填写需求', '获取接入包'],
       footText: [
         '请先确认项目与应用',
         '补充要生成的应用需求',
-        '下载 SKILL 后复制提示词',
-        '三项完成即可交给智能体'
+        '下载 SKILL 后复制提示词'
       ],
       scenes: ['设备数据同步', '告警分析', '数据看板'],
       scales: ['1–50 台', '51–500 台', '500 台以上'],
@@ -188,7 +163,6 @@ export default {
         db: '平台内置 MySQL',
         note: ''
       },
-      checklist: [false, false, false],
       chips: ['项目', 'appId', 'Secret', 'host'],
       riskTips: [
         '提示词包含 AppID 与 Secret，持有者可以此应用身份查询数据、下发控制',
@@ -205,10 +179,7 @@ export default {
   },
   computed: {
     footInfo() {
-      return '第 ' + this.currentStep + ' 步 / 共 4 步 · ' + this.footText[this.currentStep - 1]
-    },
-    checklistDone() {
-      return this.checklist.filter(Boolean).length
+      return '第 ' + this.currentStep + ' 步 / 共 ' + this.steps.length + ' 步 · ' + this.footText[this.currentStep - 1]
     },
     prompt() {
       const app = this.currentApp || {}
@@ -234,8 +205,8 @@ export default {
   },
   methods: {
     nextStep() {
-      if (this.currentStep === 4) {
-        this.$modal.msgSuccess('接入清单已记录')
+      if (this.currentStep === this.steps.length) {
+        this.copyText(this.prompt, '已复制完整提示词（含密钥），请勿粘贴到公开群聊')
         return
       }
       this.goNextStep()
@@ -324,27 +295,6 @@ export default {
   font-size: 12px;
   line-height: 1.7;
   color: var(--ui-text-secondary);
-}
-.progress-line {
-  margin-bottom: 12px;
-  font-size: 12px;
-  color: var(--ui-text-tertiary);
-}
-.checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.checklist ::v-deep  .el-checkbox {
-  height: auto;
-  align-items: flex-start;
-  white-space: normal;
-}
-.check-hint {
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--ui-text-tertiary);
 }
 @media (max-width: 760px) {
   .field-grid {

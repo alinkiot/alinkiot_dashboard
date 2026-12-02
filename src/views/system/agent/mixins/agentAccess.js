@@ -1,7 +1,7 @@
 import { queryObject } from '@/api/iot/table'
 import agentCopy from './agentCopy'
 
-// 智能应用 / 智能控制共用：项目与应用列表、项目上下文锁定、默认不选应用
+// SaaS生成 / 智能应用共用：项目与应用列表、项目上下文锁定、默认不选应用
 export default {
   mixins: [agentCopy],
   data() {

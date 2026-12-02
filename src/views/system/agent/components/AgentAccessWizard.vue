@@ -35,8 +35,14 @@
           <span class="foot-info">{{ footInfo }}</span>
           <div class="foot-actions">
             <el-button size="mini" :disabled="current <= 1" @click="$emit('prev')">上一步</el-button>
-            <el-button size="mini" type="primary" @click="$emit('next')">
-              {{ current === steps.length ? '完成' : '下一步' }}
+            <el-button
+              size="mini"
+              :type="current === steps.length ? finishType : 'primary'"
+              :icon="current === steps.length ? finishIcon : ''"
+              :disabled="current === steps.length && finishDisabled"
+              @click="$emit('next')"
+            >
+              {{ current === steps.length ? finishText : '下一步' }}
             </el-button>
           </div>
         </div>
@@ -68,6 +74,22 @@
 export default {
   name: 'AgentAccessWizard',
   props: {
+    finishText: {
+      type: String,
+      default: '完成'
+    },
+    finishType: {
+      type: String,
+      default: 'primary'
+    },
+    finishIcon: {
+      type: String,
+      default: ''
+    },
+    finishDisabled: {
+      type: Boolean,
+      default: false
+    },
     title: {
       type: String,
       required: true

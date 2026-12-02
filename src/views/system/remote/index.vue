@@ -9,6 +9,10 @@
     :risk-tips="riskTips"
     :help-tips="helpTips"
     :risk-notice="riskNotice"
+    finish-text="停止通道"
+    finish-type="danger"
+    finish-icon="el-icon-switch-button"
+    :finish-disabled="!status.enable"
     @prev="prevStep"
     @next="nextStep"
   >
@@ -91,33 +95,22 @@
       <div v-else class="empty-note">通道未启动。确认风险后回到上一步启动，才能获取连接参数。</div>
     </div>
 
-    <!-- 3. 交给智能体 -->
+    <!-- 3. 用完停止 -->
     <div v-show="currentStep === 3">
-      <h3 class="section-title">交给智能体</h3>
-      <p class="section-desc">建议先让智能体做一次节点概览，确认连的是预期节点。</p>
-      <div class="progress-line">已完成 {{ checklistDone }} / {{ checklist.length }}</div>
-      <div class="checklist">
-        <el-checkbox v-model="checklist[0]">
-          已安装 erl-cli SKILL
-          <div class="check-hint">解压后把 erl-cli 目录放进 skills 目录</div>
-        </el-checkbox>
-        <el-checkbox v-model="checklist[1]">
-          智能体已返回节点概览
-          <div class="check-hint">确认节点名与集群状态符合预期</div>
-        </el-checkbox>
-      </div>
-      <div class="empty-note">
-        排查结束后，务必回到这里停止通道；不要依赖到期自动失效。
-      </div>
-      <div class="btn-row">
-        <el-button size="small" type="danger" icon="el-icon-switch-button" @click="handleStop">立即停止</el-button>
-      </div>
-    </div>
-
-    <!-- 4. 用完停止 -->
-    <div v-show="currentStep === 4">
       <h3 class="section-title">最近连接记录</h3>
       <p class="section-desc">停止后令牌立即失效；已建立的连接最长 5 分钟内断开。</p>
+      <div v-if="status.enable" class="status-hero">
+        <span class="state-dot on" />
+        <div class="status-text">
+          <b>通道已启动</b>
+          <small>到期时间：{{ formatTime(status.expireAt) }}</small>
+        </div>
+        <div class="countdown">
+          <b>{{ countdownText }}</b>
+          <small>剩余时间</small>
+          <div class="progress-track"><div class="progress-fill" :style="{ width: progressWidth }" /></div>
+        </div>
+      </div>
       <el-table :data="logs" size="mini" border>
         <el-table-column prop="time" label="时间" min-width="150" />
         <el-table-column prop="client" label="来源" min-width="110" />
@@ -129,11 +122,6 @@
         </el-table-column>
         <template slot="empty">暂无连接记录</template>
       </el-table>
-      <div class="btn-row">
-        <el-button type="danger" icon="el-icon-switch-button" :disabled="!status.enable" @click="handleStop">
-          停止通道
-        </el-button>
-      </div>
     </div>
   </agent-access-wizard>
 </template>
@@ -150,11 +138,10 @@ export default {
   mixins: [agentCopy],
   data() {
     return {
-      steps: ['启动通道', '获取连接信息', '交给智能体', '用完停止'],
+      steps: ['启动通道', '获取连接信息', '用完停止'],
       footText: [
         '通道未启动，确认后点启动',
         '令牌默认遮蔽，复制的是完整值',
-        '先让智能体确认节点概览',
         '排查完请立即停止通道'
       ],
       hourOptions: [
@@ -183,7 +170,6 @@ export default {
       acknowledged: false,
       currentStep: 1,
       remainingMs: 0,
-      checklist: [false, false, false],
       logs: [],
       timer: null
     }
@@ -212,10 +198,7 @@ export default {
       ].join('\n')
     },
     footInfo() {
-      return '第 ' + this.currentStep + ' 步 / 共 4 步 · ' + this.footText[this.currentStep - 1]
-    },
-    checklistDone() {
-      return this.checklist.filter(Boolean).length
+      return '第 ' + this.currentStep + ' 步 / 共 ' + this.steps.length + ' 步 · ' + this.footText[this.currentStep - 1]
     },
     countdownText() {
       const left = Math.max(0, this.remainingMs)
@@ -242,7 +225,7 @@ export default {
       this.loading = true
       getRemoteStatus().then(res => {
         this.status = res.data || { enable: false }
-        if (this.status.enable) this.currentStep = 2
+        if (this.status.enable) this.currentStep = 3
         this.tick()
       }).finally(() => {
         this.loading = false
@@ -308,16 +291,19 @@ export default {
       }
       this.remainingMs = left
     },
+    prevStep() {
+      if (this.currentStep > 1) this.currentStep--
+    },
     nextStep() {
       if (this.currentStep === 1 && !this.status.enable) {
         this.$modal.msgWarning('请先启动通道')
         return
       }
-      if (this.currentStep === 4) {
-        this.$modal.msgSuccess('排查完成后请及时停止通道')
+      if (this.currentStep === this.steps.length) {
+        this.handleStop()
         return
       }
-      if (this.currentStep < 4) this.currentStep++
+      this.currentStep++
     }
   }
 }
@@ -443,27 +429,6 @@ export default {
   background: var(--ui-surface-2);
   font-size: 12px;
   color: var(--ui-text-secondary);
-}
-.progress-line {
-  margin-bottom: 12px;
-  font-size: 12px;
-  color: var(--ui-text-tertiary);
-}
-.checklist {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.checklist ::v-deep  .el-checkbox {
-  height: auto;
-  align-items: flex-start;
-  white-space: normal;
-}
-.check-hint {
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--ui-text-tertiary);
 }
 .agent-tip {
   margin-top: 14px;
