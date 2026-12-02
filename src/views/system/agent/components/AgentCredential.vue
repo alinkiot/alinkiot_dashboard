@@ -182,7 +182,7 @@ export default {
   word-break: break-all;
 }
 .prompt-wrap {
-  border: 1px solid #2c2c2e;
+  border: 1px solid var(--ui-code-border);
   border-radius: 8px;
   overflow: hidden;
   margin: 16px;
@@ -194,8 +194,8 @@ export default {
   flex-wrap: wrap;
   gap: 8px;
   padding: 8px 12px;
-  background: #2c2c2e;
-  color: #e8e8ed;
+  background: var(--ui-code-hd-bg);
+  color: var(--ui-code-text);
   font-size: 11px;
 }
 .prompt-warn {
@@ -217,8 +217,8 @@ export default {
   padding: 16px;
   max-height: 260px;
   overflow: auto;
-  background: #1d1d1f;
-  color: #e8e8ed;
+  background: var(--ui-code-bg);
+  color: var(--ui-code-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   line-height: 20px;

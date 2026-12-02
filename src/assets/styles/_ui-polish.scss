@@ -16,6 +16,11 @@
   --ui-surface-2: #f5f5f7;
   --ui-border: rgba(0, 0, 0, 0.08);
   --ui-surface-raised: #ffffff; // 浮在地图、图片上的不透明表面
+  // 提示词/代码预览块（始终是深色块，各暗色主题下与页面底色协调）
+  --ui-code-bg: #1d1d1f;
+  --ui-code-hd-bg: #2c2c2e;
+  --ui-code-border: #2c2c2e;
+  --ui-code-text: #e8e8ed;
   --ui-warning-text: #a65d00;
   --ui-danger-text: #c02d26;
   --ui-success-text: #248a3d;
@@ -43,6 +48,18 @@ body.theme-green {
 body.theme-dark { --ui-surface-raised: #2a2a2d; }
 body.theme-dark-blue { --ui-surface-raised: #1e2d68; }
 body.theme-green { --ui-surface-raised: #223026; }
+body.theme-dark-blue {
+  --ui-code-bg: #08102b;
+  --ui-code-hd-bg: #17245a;
+  --ui-code-border: rgba(66, 103, 196, 0.45);
+  --ui-code-text: #dce4fa;
+}
+body.theme-green {
+  --ui-code-bg: #0b140e;
+  --ui-code-hd-bg: #1a2b1f;
+  --ui-code-border: rgba(52, 199, 89, 0.3);
+  --ui-code-text: #dcf2e1;
+}
 
 // ------------------------------------------------------------------
 // 1. 控件尺寸梯度
