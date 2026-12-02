@@ -393,6 +393,26 @@ export default {
 .theme-dark,
 .theme-dark-blue,
 .theme-green {
+  .protocol-tip {
+    color: #f5f5f7;
+    code {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ff9f9f;
+    }
+    pre {
+      background: rgba(255, 255, 255, 0.06);
+      color: #e5e5ea;
+    }
+    &__cur {
+      border-top-color: rgba(255, 255, 255, 0.16);
+      p { color: #30d158; }
+      pre { background: rgba(48, 209, 88, 0.12); color: #7ee29a; }
+    }
+  }
+}
+.theme-dark,
+.theme-dark-blue,
+.theme-green {
   .table-show__item:hover {
     background: rgba(255, 255, 255, 0.04);
   }
