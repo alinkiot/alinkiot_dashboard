@@ -7,7 +7,7 @@
           <el-option v-for="item in projectOptions" :key="item.id" :label="item.title" :value="item.id"/>
         </el-select>
       </el-form-item>
-      <InputTableSelect showColumn="name" label="所属产品" :read="isRead('product')"
+      <InputTableSelect showColumn="name" label="所属产品"
                         :queryId="product.id"  table="product"
                         @selectDone="selectProductDone"/>
       <el-form-item>
@@ -173,7 +173,6 @@ export default {
     }
     if(productId){
       this.product.id = productId;
-      this.fixParams.push({key:'product', 'value': productId});
     }
     if(status){
       this.queryParams.status = status;
@@ -204,8 +203,6 @@ export default {
     '$route.query.product'(id) {
       if (!id || this.$route.path !== this.ownPath) return;
       this.product = { id };
-      this.fixParams = this.fixParams.filter(i => i.key !== 'product');
-      this.fixParams.push({ key: 'product', value: id });
       this.queryParams.pageNum = 1;
       this.getList();
     }
