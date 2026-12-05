@@ -60,7 +60,10 @@
                   </div>
                   <div class="device-card__meta-item" v-if="isShow('project')">
                     <i class="el-icon-folder"></i>
-                    <span>{{ formatRow(device, {property: 'project'}) }}</span>
+                    <span v-if="device.project">{{ formatRow(device, {property: 'project'}) }}</span>
+                    <el-tooltip v-else content="点击关联项目" placement="top">
+                      <span class="project-link" @click="openProjectDialog(device)">未关联</span>
+                    </el-tooltip>
                   </div>
                   <div class="device-card__meta-item" v-if="isShow('product')">
                     <i class="el-icon-box"></i>
@@ -95,7 +98,14 @@
             <dict-tag :options="dict.type.iot_net_type" :value="scope.row.product.netType"/>
           </template>
         </el-table-column>
-        <el-table-column v-if="isShow('project')" label="所属项目" align="center" prop="project" :formatter="formatRow" />
+        <el-table-column v-if="isShow('project')" label="所属项目" align="center" prop="project">
+          <template slot-scope="scope">
+            <template v-if="scope.row.project">{{ formatRow(scope.row, {property: 'project'}) }}</template>
+            <el-tooltip v-else content="点击关联项目" placement="top">
+              <span class="project-link" @click="openProjectDialog(scope.row)">未关联</span>
+            </el-tooltip>
+          </template>
+        </el-table-column>
         <el-table-column v-if="isShow('product')" label="所属产品" align="center" prop="product">
           <template slot-scope="scope">{{scope.row.product.name}}</template>
         </el-table-column>
@@ -156,16 +166,21 @@
       />
     </div>
     <el-empty v-else description="暂无设备"/>
+    <el-dialog :title="projectDialogTitle" :visible.sync="projectDialogOpen" append-to-body width="820px" destroy-on-close>
+      <TableSelect table="project" :column="projectColumns" @selectDone="selectProjectDone"/>
+    </el-dialog>
   </div>
 </template>
 <script>
 
 import {updateObject, queryObject, queryDevStatus, getObject, getDevChildren, queryDevByScene} from "@/api/iot/table";
+import TableSelect from "@/components/TableSelect";
+import { projectColumns as createProjectColumns } from "@/components/TableSelect/presetColumns";
 
 export default {
   dicts: ['sys_normal_disable', 'iot_node_type', 'iot_device_status', 'iot_net_type'],
   components: {
-
+    TableSelect
   },
   props: {
     selectionMode: {
@@ -218,6 +233,11 @@ export default {
       loading : false,
       table: 'device',
       projects: [],
+      // 快捷关联项目弹窗
+      projectDialogOpen: false,
+      currentDevice: undefined,
+      // 与新增设备抽屉等项目选择弹窗共用同一份列定义，见 presetColumns.js
+      projectColumns: createProjectColumns(),
       // 总条数
       total: 0,
       // 表格数据
@@ -226,6 +246,12 @@ export default {
       // gatewayImg: require("@/assets/images/gateway.png"),
       // deviceImg: require("@/assets/images/device.png"),
     };
+  },
+  computed: {
+    projectDialogTitle() {
+      const name = this.currentDevice && this.currentDevice.name ? this.currentDevice.name : (this.currentDevice && this.currentDevice.addr) || '';
+      return name ? '为设备「' + name + '」关联项目' : '关联项目';
+    }
   },
   created() {
     this.getList();
@@ -350,6 +376,24 @@ export default {
     },
     handleClick(event, row) {
       this.$emit('handleEvent', event, row);
+    },
+    // 点击「未关联」打开项目选择弹窗
+    openProjectDialog(device) {
+      if (!device) return;
+      this.currentDevice = device;
+      // TableSelect 直接把搜索词写在 column.value 上，每次打开先清空
+      this.projectColumns.forEach(item => { if (item.isSearch) item.value = undefined; });
+      this.projectDialogOpen = true;
+    },
+    // 选定项目后直接保存并刷新列表
+    selectProjectDone(project) {
+      if (!project || !this.currentDevice) return;
+      updateObject(this.table, {id: this.currentDevice.id, project: project.id}).then(() => {
+        this.projectDialogOpen = false;
+        this.currentDevice = undefined;
+        this.$modal.msgSuccess("关联成功");
+        this.getList();
+      });
     },
     formatRow: function(row, column){
       switch (column.property){
@@ -663,6 +707,23 @@ export default {
 ::v-deep .device-card__image .el-image {
   width: 100%;
   height: 100%;
+}
+
+// 「未关联」是可点击的快捷入口，用警示红提示该设备还没归属项目（hover 下划线仍表示可点）
+.project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #ff3b30;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.device-card__meta-item .project-link {
+  overflow: visible;
 }
 
 </style>
