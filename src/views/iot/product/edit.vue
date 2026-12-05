@@ -23,6 +23,7 @@
   </div>
 </template>
 <script>
+import { updateDetailTag } from "@/utils/detailTag";
 import ImageUpload from "@/components/ImageUpload/index.vue";
 import InputTableSelect from "@/components/InputTableSelect";
 import ThingEditor from "./components/thingEditor";
@@ -97,7 +98,14 @@ export default {
     onload(product) {
       this.loading = false;
       this.product = product;
+      this.updateTagTitle();
       this.tabThing = this.product.thing ? JSON.parse(this.product.thing) : [];
+    },
+    // 标签栏标题显示具体的产品名称，而不是统一的「产品详情」
+    updateTagTitle() {
+      if (!this.product || !this.product.name || this.$route.name !== 'ProductEdit') return;
+      // 详情页固定使用「文档」图标，与产品列表菜单的图标区分
+      updateDetailTag(this, this.product.name, 'iot/product/index', 'documentation');
     },
     handleTabClick(tab, event) {
     },

@@ -96,7 +96,10 @@ const mutations = {
   UPDATE_VISITED_VIEW: (state, view) => {
     for (let v of state.visitedViews) {
       if (v.path === view.path) {
+        // 路由对象的 meta 不带动态设置的图标，更新时保留已有图标，避免标签图标消失
+        const icon = v.meta && v.meta.icon
         v = Object.assign(v, view)
+        if (icon && v.meta && !v.meta.icon) v.meta = Object.assign({}, v.meta, { icon })
         break
       }
     }

@@ -28,6 +28,7 @@
   </div>
 </template>
 <script>
+import { updateDetailTag } from "@/utils/detailTag";
 
 import TopicBoard from "./components/topicBoard.vue";
 import DeviceBoard from "./components/deviceBoard";
@@ -86,6 +87,16 @@ export default {
     onDeviceLoad(info) {
       this.device = info.device;
       this.product = info.product;
+      this.updateTagTitle();
+    },
+    // 标签栏标题显示具体的设备名称，而不是统一的「设备详情」
+    updateTagTitle() {
+      const title = this.device && (this.device.name || this.device.addr);
+      if (!title || this.$route.name !== 'DeviceEdit') return;
+      // 图标按设备类型：网关、子设备、其他（直连设备）
+      const type = this.product && this.product.nodeType;
+      const icon = type === 'gateway' ? 'gateway' : (type === 'children' ? 'sensor' : 'device');
+      updateDetailTag(this, title, 'iot/device/index', icon);
     },
     handleTabClick(tab) {
       // 切到地图 tab 时：地图在隐藏时初始化，需要重算高度、尺寸并重新定位到设备
