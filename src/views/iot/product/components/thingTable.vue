@@ -50,8 +50,10 @@
       </el-table-column>
       <el-table-column
           align="center"
-          label="操作">
+          label="操作"
+          width="150">
         <template slot-scope="scope">
+          <div class="row-actions">
           <el-button
               v-if="type==='1'"
               size="mini"
@@ -73,6 +75,7 @@
               type="text"
               @click="editThing(scope.$index, scope.row)">选择
           </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -123,5 +126,11 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
-
+.row-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 </style>

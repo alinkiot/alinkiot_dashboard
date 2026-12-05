@@ -103,7 +103,6 @@ export default {
         {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
         {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
         {key: 'pk', title: '产品Key', type: 'text', click: { icon:'el-icon-refresh' }},
-        {key: 'ps', title: '产品密钥', type: 'secret', click: { icon:'el-icon-refresh' }},
         {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
         {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, tip: 'protocol'},
         {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},

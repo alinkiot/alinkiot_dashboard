@@ -36,16 +36,18 @@
           {{ row.desc || '—' }}
         </template>
       </el-table-column>
-      <el-table-column align="center" label="操作">
+      <el-table-column align="center" label="操作" width="150">
         <template slot-scope="{ row }">
+          <div class="row-actions">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="editControl(row)">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-delete" style="color:red;" @click="confirmDelControl(row)">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
 
     <!-- 控制指令编辑 -->
-    <el-dialog :title="controlIsCreate ? '新增控制指令' : '编辑控制指令'" :visible.sync="openControl" width="460px">
+    <el-dialog :title="controlDialogTitle" :visible.sync="openControl" width="460px">
       <el-form ref="controlForm" :rules="controlFormRule" :model="controlForm" label-position="top">
         <el-form-item label="功能名称" prop="title">
           <el-input v-model="controlForm.title" placeholder="请输入功能名称，如：开/关"/>
@@ -113,6 +115,15 @@ export default {
     table: {
       type: String,
       default: 'product'
+    }
+  },
+  computed: {
+    // 编辑时在标题里带上功能名称和指令标识，如：编辑控制指令 - 报警(alarm)
+    controlDialogTitle() {
+      if (this.controlIsCreate) return '新增控制指令';
+      const { title, name } = this.controlForm || {};
+      if (!title && !name) return '编辑控制指令';
+      return '编辑控制指令 - ' + (title || '') + (name ? '(' + name + ')' : '');
     }
   },
   data() {
@@ -287,6 +298,13 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+.row-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 .form-tip {
   font-size: 12px;
   color: #86868b;
