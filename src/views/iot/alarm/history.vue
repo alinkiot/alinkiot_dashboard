@@ -61,7 +61,7 @@
           <dict-tag :options="dict.type.iot_level" :value="scope.row.level"/>
         </template>
       </el-table-column>
-      <el-table-column label="内容" align="left" header-align="center" prop="content" :formatter="formatRow" min-width="220" show-overflow-tooltip />
+      <el-table-column label="内容" align="center" header-align="center" prop="content" :formatter="formatRow" min-width="220" show-overflow-tooltip />
       <el-table-column label="创建时间" align="center" prop="createTime" width="165">
         <template slot-scope="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
@@ -72,7 +72,7 @@
           <dict-tag :options="dict.type.sys_handle_status" :value="scope.row.status"/>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="110">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width table-op-col" width="100">
         <template slot-scope="scope">
           <el-button
               size="mini"
@@ -80,14 +80,6 @@
               icon="el-icon-edit"
               @click="openAlarmDialog(scope.row)"
           >处理</el-button>
-          <el-button
-              size="mini"
-              type="text"
-              style="color:red;"
-              icon="el-icon-delete"
-              @click="handleDelete(scope.row)"
-              v-hasPermi="['system:alarm:remove']"
-          >删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -274,9 +266,10 @@ export default {
     cancel() {
       this.openAlarm = false;
     },
-    /** 删除按钮操作 */
+    /** 删除按钮操作（仅顶部批量删除，行内已不提供删除） */
     handleDelete(row) {
-      const ids = row.id || this.ids;
+      // 顶部按钮直接绑 @click="handleDelete"，会把事件对象当 row 传进来，这里只认带 id 的行数据
+      const ids = (row && row.id) ? row.id : this.ids;
       const table = this.table;
       this.$modal.confirm('是否确认删除'+this.desc+'ID为"' + ids + '"的数据项？').then(function() {
         return delObject(table, ids);

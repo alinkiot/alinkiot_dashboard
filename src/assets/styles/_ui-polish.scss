@@ -275,6 +275,18 @@ body.theme-green {
   .fixed-width .el-button--text {
     width: auto;
   }
+
+  // 行内操作列（el-table-column 上挂 class-name="table-op-col"）：
+  // 多个文字按钮固定排在一行并居中，列宽不够时也不折行
+  // —— 折行会把行高撑成两倍，按钮看起来也不居中
+  .table-op-col .cell {
+    white-space: nowrap;
+    text-align: center;
+
+    .el-button + .el-button {
+      margin-left: 6px;
+    }
+  }
 }
 
 // ------------------------------------------------------------------
