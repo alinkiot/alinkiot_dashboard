@@ -144,7 +144,8 @@ export default {
       },
       // 表单参数
       form: {},
-      deviceQuery: {},
+      // 首次查询前保持 undefined，DeviceTable 不会用空条件（无排序）先查一次
+      deviceQuery: undefined,
       menuQuery: {},
       componentPath:'iot/device/index',
       buttons: [
