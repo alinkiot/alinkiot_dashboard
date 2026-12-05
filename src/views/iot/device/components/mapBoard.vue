@@ -127,7 +127,7 @@ export default {
         {key: 'country', title: '国家', type: 'text'},
         {key: 'district', title: '区域', type: 'text'},
         {key: 'lat', title: '经纬度', type: 'relation', on: 'lng'},
-        {key: 'location', title: '位置', type: 'map', lat: 'lat', lng:'lng'}
+        {key: 'location', title: '位置', type: 'map', lat: 'lat', lng:'lng', hideEmptyAction: true}
       ],
       // 地图与标记点各用一套事件，互不影响
       mapEvents: {

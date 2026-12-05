@@ -1,6 +1,8 @@
 <template>
   <span>
-    <p v-if="!readonly">
+    <!-- 未设置位置且由外部提供设置入口时，只显示状态，不再显示「设置」 -->
+    <el-tag type="info" v-if="!readonly && isEmpty && hideEmptyAction">未设置</el-tag>
+    <p v-else-if="!readonly">
       <template v-if= "!isEmpty">{{location}}</template>
       <template v-else>设置</template>
       <el-button type="text" @click="handleSelect">
@@ -91,6 +93,11 @@ export default {
       default: undefined
     },
     readonly: {
+      type: Boolean,
+      default: false
+    },
+    // 未设置位置时不显示「设置」入口（外部已有设置按钮）
+    hideEmptyAction: {
       type: Boolean,
       default: false
     }
@@ -286,14 +293,25 @@ p {
     color: var(--current-color, #0071e3);
     border-left: 1px solid var(--ui-border);
   }
+  // 候选列表为空时，外框自带的 1px 边框和内边距会留下一小截竖线，
+  // 正好落在下方经纬度那一行的左侧。所以外框不画任何东西，
+  // 边框、背景、内边距都放到「有候选项」的 ul 上。
   ::v-deep .search-tips {
     top: 36px;
-    border-radius: 8px;
-    overflow: hidden;
-    background: var(--ui-surface-raised);
-    border: 1px solid var(--ui-border);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    ul { margin: 0; padding: 4px 0; }
+    border: none;
+    background: transparent;
+    ul {
+      margin: 0;
+      padding: 0;
+    }
+    ul:not(:empty) {
+      padding: 4px 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--ui-surface-raised);
+      border: 1px solid var(--ui-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
     li {
       padding: 0 12px;
       line-height: 32px;
