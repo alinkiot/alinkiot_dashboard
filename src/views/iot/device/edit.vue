@@ -21,14 +21,21 @@
           <MapBoard ref="mapBoard" :device="device" :product="product"/>
         </el-tab-pane>
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
-          <DeviceBoard :devId="deviceId" :showImport="true"/>
+          <div class="live-pane">
+            <el-tooltip content="设备日志" placement="left">
+              <el-button class="log-btn" size="mini" icon="el-icon-document" circle @click="logVisible = true"/>
+            </el-tooltip>
+            <DeviceBoard :devId="deviceId" :showImport="true"/>
+          </div>
         </el-tab-pane>
       </el-tabs>
     </template>
+    <DeviceLogDialog :visible.sync="logVisible" :device="device"/>
   </div>
 </template>
 <script>
 import { updateDetailTag } from "@/utils/detailTag";
+import DeviceLogDialog from "./components/deviceLogDialog.vue";
 
 import TopicBoard from "./components/topicBoard.vue";
 import DeviceBoard from "./components/deviceBoard";
@@ -51,7 +58,8 @@ export default {
     TopicBoard,
     ExtendEditor,
     ChildrenBoard,
-    MapBoard
+    MapBoard,
+    DeviceLogDialog
   },
   data() {
     return {
@@ -59,6 +67,7 @@ export default {
       device: undefined,
       activeName: 'baseInfo', // 当前页的名称,查询页面
       deviceId: undefined,
+      logVisible: false,
     };
   },
   created() {
@@ -120,4 +129,13 @@ export default {
   cursor:default;
 }
 
+.live-pane {
+  position: relative;
+  .log-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+  }
+}
 </style>
