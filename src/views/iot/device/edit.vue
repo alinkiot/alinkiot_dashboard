@@ -57,17 +57,20 @@ export default {
       product: undefined,
       device: undefined,
       activeName: 'baseInfo', // 当前页的名称,查询页面
+      deviceId: undefined,
     };
   },
-  computed: {
-    // 直接从路由取设备 id。点子设备/网关会跳转到同一个 deviceEdit 路由、
-    // 仅 query.id 变化，组件被复用；用计算属性保证 deviceId 始终跟随路由，
-    // 无需依赖 created / 路由钩子的触发时机。
-    deviceId() {
-      return this.$route.query.id;
-    }
+  created() {
+    this.deviceId = this.$route.query.id;
   },
   watch: {
+    // 页面被 keep-alive 缓存，离开时 $route 会变成别的页面，其 query 里没有 id。
+    // 只在当前路由仍是设备详情时才跟随 query.id，否则离开再返回会被当成“切换设备”，
+    // 清空数据并回到第一个 tab。
+    '$route.query.id'(id) {
+      if (this.$route.name !== 'DeviceEdit' || !id) return;
+      this.deviceId = id;
+    },
     // 设备切换时清空上一台设备的 device/product，避免旧数据残留；
     // BaseInfo 以 :key=deviceId 重建并重新加载，再通过 onload 回填。
     // 同时把激活的 tab 复位到始终存在的“设备详情”，否则若当前停留在
