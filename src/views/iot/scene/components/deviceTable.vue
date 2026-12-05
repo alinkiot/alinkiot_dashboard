@@ -38,6 +38,10 @@
       @handleSelectionChange="handleSelectionChange"
     />
     <el-dialog title="关联设备" :visible.sync="openDevSelector" >
+      <div class="dev-project-tip" v-if="scene.project">
+        <i class="el-icon-info"></i>
+        仅显示项目 <strong>{{ projectTitle }}</strong> 下的设备
+      </div>
       <TableSelect table="device" :column="devColumn" @selectDone="selectDeviceDone"></TableSelect>
     </el-dialog>
     <el-dialog title="数据订阅/发布" :visible.sync="openDoc" >
@@ -46,7 +50,7 @@
   </div>
 </template>
 <script>
-import {createObject, delObject, updateObject} from "@/api/iot/table";
+import {createObject, delObject, updateObject, getObject} from "@/api/iot/table";
 import TableSelect from "@/components/TableSelect";
 import TopicBoard from "@/views/iot/device/components/topicBoard.vue";
 import DeviceTable from "@/views/iot/device/components/deviceTable.vue";
@@ -72,7 +76,7 @@ export default {
     return {
       openDoc: false,
       openDevSelector: false,
-      devColumn: [],
+      projectTitle: '',
       tableList: [],
       // 非单个禁用
       single: true,
@@ -93,15 +97,35 @@ export default {
       ]
     };
   },
+  computed: {
+    devColumn() {
+      const columns = [
+        {label:'设备地址', key:'addr', isSearch: true, regx: true},
+        {label:'设备名称', key:'name', isSearch: true, regx: true},
+        {label:'创建时间', key:'createTime'}
+      ];
+      // 场景关联设备时，只列出该场景所属项目下的设备；无项目时不过滤
+      if (this.scene && this.scene.project) {
+        columns.push({key: 'project', default: this.scene.project, hidden: true});
+      }
+      return columns;
+    }
+  },
   created() {
-    this.devColumn = [
-      {label:'设备地址', key:'addr', isSearch: true, regx: true},
-      {label:'设备名称', key:'name', isSearch: true, regx: true},
-      {label:'创建时间', key:'createTime'}
-    ];
+    this.loadProjectTitle();
     this.getDevList();
   },
   methods: {
+    // 加载场景所属项目名称，用于关联设备弹窗的固定提示
+    loadProjectTitle() {
+      this.projectTitle = '';
+      if (!this.scene || !this.scene.project) return;
+      getObject('project', this.scene.project).then(response => {
+        const data = response && response.data;
+        const project = Array.isArray(data) ? data[0] : data;
+        this.projectTitle = project ? project.title : '';
+      }).catch(() => {});
+    },
     getDevList() {
       if(this.scene && this.scene.id){
         this.queryParams = {
@@ -156,11 +180,23 @@ export default {
   },
   watch: {
     scene() {
+      this.loadProjectTitle();
       this.getDevList();
     }
   }
 };
 </script>
-<style>
-
+<style lang="scss" scoped>
+.dev-project-tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--current-color-ring, rgba(0, 113, 227, 0.08));
+  color: var(--current-color, #0071e3);
+  font-size: 13px;
+  line-height: 1.5;
+}
 </style>
