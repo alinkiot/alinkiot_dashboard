@@ -3,8 +3,8 @@
       <theme-picker style="visibility: hidden; width: 0px;" />
       <div class="login-page" v-loading="loadInfo" :style="'color:'+hdColor">
         <div class="login-head">
-          <el-image v-if="logo" :src="logo" class="logo-img">
-            <el-image slot="error" :src="defLogo" class="logo-img"/>
+          <el-image v-if="logo" :src="logo" fit="contain" class="logo-img">
+            <el-image slot="error" :src="defLogo" fit="contain" class="logo-img"/>
           </el-image>
           <div class="title">{{title}}</div>
         </div>
@@ -461,6 +461,47 @@ export default {
     margin-left: 2px;
     color: rgba(255, 255, 255, 0.55);
   }
+  // 「输入框 + 获取验证码」：按钮区与输入框同高、同底色、同边框，合成一个整体
+  .el-input-group {
+    display: flex;
+    align-items: stretch;
+    .el-input__inner {
+      flex: 1;
+      min-width: 0;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    .el-input-group__append {
+      // Element 默认 width:1px，在 flex 里会被压缩，导致按钮文字显示不全
+      flex: 0 0 auto;
+      width: auto;
+      min-width: 112px;
+      justify-content: center;
+      overflow: visible;
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      height: 48px;
+      padding: 0 16px;
+      background: color-mix(in srgb, var(--login-accent, #ffffff) 10%, rgba(255, 255, 255, 0.04));
+      border: 1px solid color-mix(in srgb, var(--login-accent, #ffffff) 25%, rgba(255, 255, 255, 0.1));
+      border-left: none;
+      border-radius: 0 10px 10px 0;
+      color: var(--login-accent, #2997ff);
+      .el-button {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 14px;
+        line-height: 1;
+        white-space: nowrap;
+        overflow: visible;
+      }
+    }
+  }
   .el-checkbox__label {
     color: rgba(255, 255, 255, 0.55);
   }
@@ -584,6 +625,11 @@ export default {
     }
     .input-icon {
       color: rgba(0, 0, 0, 0.45);
+    }
+    .el-input-group__append {
+      background: color-mix(in srgb, var(--login-accent, #0071e3) 6%, rgba(0, 0, 0, 0.02));
+      border-color: color-mix(in srgb, var(--login-accent, #0071e3) 25%, rgba(0, 0, 0, 0.1));
+      color: var(--login-accent, #0071e3);
     }
     .el-checkbox__label {
       color: rgba(0, 0, 0, 0.55);

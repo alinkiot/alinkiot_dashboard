@@ -4,8 +4,8 @@
     <el-form ref="registerForm" :style="'background-color:'+bgColor+';color:'+hdColor" :model="registerForm" :rules="registerRules" class="register-form" v-loading="loadInfo">
       <div style="margin-bottom: 10px;">
         <div style="width: 20%; display: inline-block;">
-          <el-image v-if="logo" :src="logo" class="logo-img">
-            <el-image  slot="error" :src="defLogo" class="logo-img"/>
+          <el-image v-if="logo" :src="logo" fit="contain" class="logo-img">
+            <el-image  slot="error" :src="defLogo" fit="contain" class="logo-img"/>
           </el-image>
         </div>
         <div class="title">{{title}}</div>
