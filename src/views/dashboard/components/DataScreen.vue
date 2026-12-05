@@ -249,7 +249,8 @@ export default {
       isFullscreen: false,
       openSelector: false,
       project: null,
-      projectColumn: projectColumns(),
+      // 大屏选项目只按项目名称搜索，不提供公司搜索
+      projectColumn: projectColumns({ searchCompany: false }),
       stats: {
         deviceOnline: 0,
         deviceTotal: 0,

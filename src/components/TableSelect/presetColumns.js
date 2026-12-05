@@ -11,13 +11,21 @@
  * 如果多处共用同一个数组对象，A 弹窗里输入的关键词会串到 B 弹窗去。
  */
 
-/** 项目选择弹窗 */
-export function projectColumns() {
+/**
+ * 项目选择弹窗
+ *
+ * @param {Object}  [options]
+ * @param {Boolean} [options.searchCompany=true] 是否提供「所属公司」搜索框。
+ *        数据大屏等场景只按项目名称找人，传 false 关掉公司搜索（列本身仍展示）。
+ */
+export function projectColumns({ searchCompany = true } = {}) {
   return [
     {label: '项目ID', key: 'id'},
     // 项目标识只做展示，不参与搜索：按名称/公司找人更直观
     {label: '项目标识', key: 'name'},
     {label: '项目名称', key: 'title', isSearch: true, regx: true},
-    {label: '所属公司', key: 'company', isSearch: true, regx: true}
+    searchCompany
+      ? {label: '所属公司', key: 'company', isSearch: true, regx: true}
+      : {label: '所属公司', key: 'company'}
   ];
 }
