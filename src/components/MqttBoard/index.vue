@@ -177,9 +177,16 @@ export default {
     },
     doPublish() {
       const { topic, qos, payload } = this.publish
+      console.log('[MQTT] 发布', topic, 'connected=' + !!this.client.connected, payload)
+      if (!this.client.publish) {
+        console.log('[MQTT] 发布失败：客户端未初始化')
+        return
+      }
       this.client.publish(topic, payload, { qos }, error => {
         if (error) {
-          console.log('Publish error', error)
+          console.log('[MQTT] 发布失败', error)
+        } else {
+          console.log('[MQTT] 发布成功', topic)
         }
       })
     },

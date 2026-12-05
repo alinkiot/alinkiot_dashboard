@@ -81,6 +81,7 @@ export default {
         qos: 0,
         payload: JSON.stringify(msg)
       }
+      console.log('[控制指令] 发送', this.publish.topic, this.publish.payload);
       this.$modal.msgSuccess("发送成功");
     },
     onLoad(device) {
