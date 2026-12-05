@@ -25,16 +25,6 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="静默状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="静默状态" clearable>
-          <el-option
-              v-for="dict in dict.type.sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -96,7 +86,7 @@
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width table-op-col" width="140">
         <template slot-scope="scope">
           <el-button
               type="text"
@@ -146,6 +136,10 @@
                 :value="dict.value"
             />
           </el-select>
+          <el-tooltip placement="top" effect="dark">
+            <div slot="content" class="dict-remark-tip">{{ dictRemarks.iot_rule_type || '暂无说明' }}</div>
+            <i class="el-icon-question dict-remark-help"></i>
+          </el-tooltip>
         </el-form-item>
         <el-form-item label="告警级别：" prop="level">
           <el-select v-model="form.level" placeholder="请选择告警级别">
@@ -156,7 +150,10 @@
                 :value="dict.value"
             />
           </el-select>
-          <el-button style="margin-left:5px;" size="mini" type="primary" icon="el-icon-plus" circle @click="addDict('iot_level')"></el-button>
+          <el-tooltip placement="top" effect="dark">
+            <div slot="content" class="dict-remark-tip">{{ dictRemarks.iot_level || '暂无说明' }}</div>
+            <i class="el-icon-question dict-remark-help"></i>
+          </el-tooltip>
         </el-form-item>
         <el-form-item label="静默状态：" prop="status">
           <el-radio-group v-model="form.status">
@@ -166,6 +163,10 @@
                 :label="dict.value"
             >{{dict.label}}</el-radio>
           </el-radio-group>
+          <el-tooltip placement="top" effect="dark">
+            <div slot="content" class="dict-remark-tip">{{ dictRemarks.sys_normal_disable || '暂无说明' }}</div>
+            <i class="el-icon-question dict-remark-help"></i>
+          </el-tooltip>
         </el-form-item>
         <el-form-item label="通知类型：" prop="notifyType">
           <el-checkbox-group v-model="form.notifyType">
@@ -202,6 +203,7 @@
 import RuleBoard from "./components/ruleBoard";
 import InputTableSelect from "@/components/InputTableSelect";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
+import { listType } from "@/api/system/dict/type";
 import {validateCheck} from "@/assets/js/iot";
 
 export default {
@@ -241,6 +243,8 @@ export default {
       product: undefined,
       project: undefined,
       currentProjectId: undefined,
+      // 各字典「类型」本身的备注（sys_dict_type.remark），用于表单项旁的问号提示
+      dictRemarks: {},
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -256,7 +260,7 @@ export default {
         children: []
       },
       // 表单参数
-      form: { },
+      form: { status: '0' },
       // 表单校验
       rules: {
         name: [
@@ -290,15 +294,28 @@ export default {
       this.form.project = current.id;
     }
     this.getList();
+    this.loadDictRemark('iot_rule_type');
+    this.loadDictRemark('iot_level');
+    this.loadDictRemark('sys_normal_disable');
   },
   methods: {
     rulesChange(datas){
       this.rulesData = datas;
     },
-    addDict(dictType) {
-      this.openRule = false;
-      this.$router.push({
-        path: '/system/dict-data/index/' + dictType
+
+    /**
+     * 取某个「字典类型」本身的备注，作为表单项旁问号提示的内容。
+     * 注意取的是 sys_dict_type 上的 remark（字典管理 → 字典类型 → 备注），
+     * 不是每条字典数据（告警/事件、一级/二级…）的备注。
+     */
+    loadDictRemark(dictType) {
+      listType({ dictType: dictType }).then(res => {
+        const rows = res.rows || res.data || [];
+        const list = Array.isArray(rows) ? rows : [rows];
+        const hit = list.filter(item => item && item.dictType === dictType)[0];
+        this.$set(this.dictRemarks, dictType, (hit && hit.remark) || '');
+      }).catch(() => {
+        this.$set(this.dictRemarks, dictType, '');
       });
     },
 
@@ -373,7 +390,8 @@ export default {
     // 表单重置
     reset() {
       this.product = undefined;
-      this.form = { notifyType : [], project: this.currentProjectId };
+      // 静默状态默认「正常」，即规则新建后立即生效
+      this.form = { notifyType : [], project: this.currentProjectId, status: '0' };
       this.resetForm("createForm");
     },
     /** 搜索按钮操作 */
@@ -556,5 +574,26 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+// 「告警类型 / 告警级别」旁的问号：鼠标移上去展示对应字典类型的备注
+.dict-remark-help {
+  margin-left: 6px;
+  font-size: 15px;
+  color: #86868b;
+  cursor: help;
+  vertical-align: middle;
 
+  &:hover {
+    color: var(--current-color, #0071e3);
+  }
+}
+</style>
+
+<style lang="scss">
+// el-tooltip 的内容挂在 body 上，scoped 样式命中不到，这里用全局选择器
+.dict-remark-tip {
+  max-width: 280px;
+  line-height: 1.6;
+  // 备注里可能有换行（比如字典管理里敲了回车），保留原有换行
+  white-space: pre-line;
+}
 </style>
