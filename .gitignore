@@ -35,3 +35,4 @@ os_del.cmd
 /svn clear.bat
 *.iml
 dist.zip
+/.workbuddy-ai
