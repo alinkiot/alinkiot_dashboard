@@ -67,9 +67,9 @@
                 <el-button slot="reference" type="text" icon="el-icon-view"/>
               </el-popover>
             </template>
-            <template v-else>
-              {{ getValue(column) }}
-            </template>
+            <el-tooltip v-else :content="String(getValue(column))" placement="top" :open-delay="300">
+              <span class="table-show__text">{{ getValue(column) }}</span>
+            </el-tooltip>
           </template>
           <el-button v-if="column.click"
                      type="text"
@@ -322,6 +322,7 @@ export default {
     padding: 10px 12px;
     border-radius: 6px;
     min-height: 40px;
+    min-width: 0;
 
     &:hover {
       background: rgba(0, 0, 0, 0.025);
@@ -339,11 +340,19 @@ export default {
   &__value {
     flex: 1;
     font-size: 14px;
-    word-break: break-word;
-    overflow-wrap: anywhere;
+    // flex 子项默认不会收缩到内容以下，需要 min-width: 0 才能让内部文字省略
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 4px;
+  }
+
+  // 内容过长时单行省略，完整内容由 tooltip 显示
+  &__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__secret {
