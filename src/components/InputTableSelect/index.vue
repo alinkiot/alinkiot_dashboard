@@ -29,6 +29,7 @@
 </template>
 <script>
 import TableSelect from '@/components/TableSelect'
+import { projectColumns } from '@/components/TableSelect/presetColumns'
 import {getObject} from "@/api/iot/table";
 
 export default {
@@ -109,12 +110,8 @@ export default {
       if(this.column.length === 0){
         switch (this.table){
           case "project":
-            this.myColumn = [
-              {label:'项目ID', key:'id'},
-              {label:'项目标识', key:'name', isSearch: true, regx: true},
-              {label:'项目名称', key:'title', isSearch: true, regx: true},
-              {label:'所属公司', key:'company', isSearch: true, regx: true}
-            ];
+            // 列定义与设备列表「未关联」快捷关联弹窗共用一份，见 presetColumns.js
+            this.myColumn = projectColumns();
             break;
           case "scene":
             this.myColumn = [

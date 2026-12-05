@@ -230,6 +230,7 @@ import { get_dashboard_info } from '@/api/iot/metrics'
 import { getObject, queryDevStatus } from '@/api/iot/table'
 import { mapInit } from '@/api/iot/system'
 import TableSelect from '@/components/TableSelect/index.vue'
+import { projectColumns } from '@/components/TableSelect/presetColumns'
 import dayjs from 'dayjs'
 import { amapStyle } from '@/utils/builtinThemes'
 
@@ -248,12 +249,7 @@ export default {
       isFullscreen: false,
       openSelector: false,
       project: null,
-      projectColumn: [
-        { label: '项目ID', key: 'id' },
-        { label: '项目标识', key: 'name', isSearch: true, regx: true },
-        { label: '项目名称', key: 'title', isSearch: true, regx: true },
-        { label: '所属公司', key: 'company', isSearch: true, regx: true }
-      ],
+      projectColumn: projectColumns(),
       stats: {
         deviceOnline: 0,
         deviceTotal: 0,
