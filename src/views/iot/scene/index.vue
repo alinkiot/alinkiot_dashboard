@@ -1,54 +1,58 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
-      <el-form-item label="场景名称" prop="title">
-        <el-input v-model="queryParams.title" placeholder="请输入场景名称" clearable/>
-      </el-form-item>
-      <el-form-item label="禁用状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="状态" clearable>
+      <el-form-item label="所属项目">
+        <el-select
+          v-model="filterProjectId"
+          placeholder="全部项目"
+          clearable
+          filterable
+          :disabled="projectLocked"
+          @change="handleProjectFilter"
+        >
           <el-option
-              v-for="dict in dict.type.sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
+            v-for="item in projectsWithScenes"
+            :key="item.id"
+            :label="item.title"
+            :value="item.id"
           />
         </el-select>
       </el-form-item>
+      <el-form-item label="场景名称" prop="title">
+        <el-input v-model="queryParams.title" placeholder="请输入场景名称" clearable/>
+      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
-        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
       </el-form-item>
     </el-form>
     <el-row :gutter="10" class="mb8">
-      <el-col :span="12">
-        <el-form size="small" :inline="true" class="scene-project-filter-form" @submit.native.prevent>
-          <el-form-item label="所属项目">
-            <el-select
-              v-model="filterProjectId"
-              placeholder="全部项目"
-              clearable
-              filterable
-              :disabled="projectLocked"
-              @change="handleProjectFilter"
-            >
-              <el-option
-                v-for="item in projectsWithScenes"
-                :key="item.id"
-                :label="item.title"
-                :value="item.id"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item>
-            <el-button
-              type="primary"
-              icon="el-icon-plus"
-              size="mini"
-              @click="openDialog"
-              v-hasPermi="['system:scene:add']"
-            >新增场景</el-button>
-          </el-form-item>
-        </el-form>
+      <el-col :span="1.5">
+        <el-button
+          type="primary"
+          icon="el-icon-plus"
+          size="mini"
+          @click="openDialog"
+          v-hasPermi="['system:scene:add']"
+        >新增</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          size="mini"
+          icon="el-icon-edit-outline"
+          :disabled="!selectedScene"
+          @click="handleEdit(selectedScene)"
+          v-hasPermi="['system:scene:edit']"
+        >编辑</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button
+          size="mini"
+          type="danger"
+          icon="el-icon-delete"
+          :disabled="!selectedScene"
+          @click="handleDelete(selectedScene)"
+          v-hasPermi="['system:scene:remove']"
+        >删除</el-button>
       </el-col>
       <right-toolbar
         class="scene-toolbar-actions"
@@ -61,11 +65,19 @@
     </el-row>
 
     <div class="scene-layout">
-      <aside class="scene-project-menu">
+      <aside class="scene-project-menu" :class="{ 'is-collapsed': projectMenuCollapsed }">
         <div class="scene-project-menu-title">
-          <span>项目</span>
-          <span class="scene-project-count">{{ visibleProjects.length }}</span>
+          <span class="scene-menu-label">项目</span>
+          <el-button
+            type="text"
+            class="scene-menu-toggle"
+            :icon="projectMenuCollapsed ? 'el-icon-arrow-right' : 'el-icon-arrow-left'"
+            :title="projectMenuCollapsed ? '展开项目栏' : '折叠项目栏'"
+            @click="projectMenuCollapsed = !projectMenuCollapsed"
+          />
         </div>
+        <!-- 折叠态：菜单区域竖排显示「项目：当前项目名」 -->
+        <div v-if="projectMenuCollapsed" class="collapsed-project-name" :title="activeProjectTitle">项目<span class="collapsed-project-colon">：</span>{{ activeProjectTitle }}</div>
         <el-menu ref="projectMenu" :default-active="activeProjectKey" :default-openeds="defaultOpenedProjects" unique-opened @select="handleMenuSelect" @open="handleProjectOpen">
           <el-submenu
             v-for="item in visibleProjects"
@@ -115,10 +127,6 @@
                 v-hasPermi="['system:scene:edit']"
               />
             </div>
-            <div class="scene-header-actions">
-              <el-button size="mini" icon="el-icon-edit-outline" @click="handleEdit(selectedScene)" v-hasPermi="['system:scene:edit']">编辑</el-button>
-              <el-button size="mini" type="danger" icon="el-icon-delete" @click="handleDelete(selectedScene)" v-hasPermi="['system:scene:remove']">删除</el-button>
-            </div>
           </div>
           <ScenePreview ref="inlineScenePreview" :key="selectedScene.id" :scene-id="selectedScene.id" preview-only @edit-change="scenePreviewEdit = $event" />
         </template>
@@ -127,11 +135,41 @@
         <template v-else>
           <div class="scene-content-header">
             <div>
-              <h2>{{ activeProjectTitle }}</h2>
-              <span>共 {{ total }} 个场景</span>
+              <h2>{{ searchMode ? '搜索结果' : activeProjectTitle }}</h2>
+              <span>{{ searchMode ? `找到 ${searchGroups.reduce((sum, g) => sum + g.scenes.length, 0)} 个匹配场景` : `共 ${total} 个场景` }}</span>
             </div>
           </div>
-          <div v-loading="loading">
+          <!-- 搜索结果：按项目分组展示匹配场景 -->
+          <div v-if="searchMode" v-loading="loading" class="scene-search-results">
+            <div v-for="group in searchGroups" :key="group.projectId" class="search-group">
+              <div class="search-group-title">
+                <i class="el-icon-folder-opened"></i>
+                {{ group.projectTitle }}
+                <span class="search-group-count">{{ group.scenes.length }}</span>
+              </div>
+              <div class="search-group-items">
+                <div
+                  v-for="scene in group.scenes"
+                  :key="scene.id"
+                  class="search-scene-item"
+                  @click="selectSearchScene(scene)"
+                >
+                  <div class="search-scene-icon">
+                    <svg-icon v-if="scene.icon" :icon-class="scene.icon"/>
+                    <i v-else class="el-icon-monitor"></i>
+                  </div>
+                  <span class="search-scene-title">{{ scene.title }}</span>
+                  <dict-tag
+                    :options="dict.type.sys_normal_disable"
+                    :value="scene.status"
+                  />
+                  <i class="el-icon-arrow-right search-scene-arrow"></i>
+                </div>
+              </div>
+            </div>
+            <el-empty v-if="!searchGroups.length" description="未找到匹配的场景" />
+          </div>
+          <div v-else v-loading="loading">
             <div v-if="tableList.length" class="scene-cards">
               <el-card v-for="sceneItem in tableList" :key="sceneItem.id" class="scene-card" shadow="never">
                 <div class="scene-card-heading">
@@ -288,8 +326,8 @@ export default {
       selectionMode: false,
       // 非多个禁用
       multiple: true,
-      // 显示搜索条件
-      showSearch: false,
+      // 显示搜索条件（顶部搜索区含所属项目筛选，默认展开）
+      showSearch: true,
       // 总条数
       total: 0,
       // 表格数据
@@ -297,6 +335,8 @@ export default {
       scene: { },
       project: {},
       projectList: [],
+      // 左侧项目栏是否折叠
+      projectMenuCollapsed: false,
       // 按项目过滤：有值时左侧只显示该项目
       filterProjectId: '',
       // 从项目进入时锁定项目，与其它页面一致
@@ -308,14 +348,16 @@ export default {
       defaultOpenedProjects: [],
       selectedScene: null,
       scenePreviewEdit: false,
+      // 场景名搜索：跨项目匹配结果，按项目分组展示
+      searchMode: false,
+      searchGroups: [],
       sceneQuery: {},
       open: false,
       // 查询参数
       queryParams: {
         pageNum: 1,
         pageSize: 10,
-        title: '',
-        status: ''
+        title: ''
       },
       // 表单参数
       form: {},
@@ -339,6 +381,12 @@ export default {
     },
     activeProjectTitle() {
       return this.project.title || '项目';
+    },
+    getProjectTitle() {
+      return id => {
+        const found = this.projectList.find(item => String(item.id) === String(id));
+        return found ? found.title : '项目 ' + id;
+      };
     },
     // 仅包含已确认有场景的项目（场景未加载完成前不包含，避免闪烁）
     projectsWithScenes() {
@@ -405,13 +453,11 @@ export default {
       const queryParams = {
         pageNum : this.queryParams.pageNum,
         pageSize: this.queryParams.pageSize,
-        project: this.project.id,
-        status: this.queryParams.status
+        project: this.project.id
       };
       queryParams['title[like]'] = this.queryParams.title;
       this.sceneQuery = {
         project: this.project.id,
-        status: this.queryParams.status,
         'title[like]': this.queryParams.title
       };
       queryObject(this.table, queryParams).then(response => {
@@ -436,12 +482,79 @@ export default {
     /** 搜索按钮操作 */
     handleQuery() {
       this.queryParams.pageNum = 1;
-      this.getList();
+      const title = (this.queryParams.title || '').trim();
+      if (title) {
+        // 按场景名搜索：跨所有项目查找，结果按项目分组展示
+        this.searchSceneByName(title);
+      } else {
+        this.exitSearchMode();
+        this.getList();
+      }
     },
-    /** 重置按钮操作 */
-    resetQuery() {
-      this.resetForm("queryForm");
-      this.handleQuery();
+    // 退出搜索结果模式，回到正常的项目场景列表
+    exitSearchMode() {
+      this.searchMode = false;
+      this.searchGroups = [];
+    },
+    // 跨项目按名称查找场景，结果按项目分组；点击某个场景再由 selectSearchScene 定位并打开
+    searchSceneByName(title) {
+      this.loading = true;
+      queryObject('scene', { pageNum: 1, pageSize: 200, 'title[like]': title }).then(response => {
+        this.loading = false;
+        const rows = response.rows || [];
+        this.selectedScene = null;
+        if (!rows.length) {
+          this.searchGroups = [];
+          this.searchMode = true;
+          return;
+        }
+        // 按所属项目分组，保持后端返回顺序
+        const groupMap = new Map();
+        rows.forEach(scene => {
+          const pid = String(scene.project);
+          if (!groupMap.has(pid)) groupMap.set(pid, []);
+          groupMap.get(pid).push(scene);
+        });
+        this.searchGroups = Array.from(groupMap, ([pid, scenes]) => ({
+          projectId: pid,
+          projectTitle: this.getProjectTitle(pid),
+          scenes
+        }));
+        this.searchMode = true;
+      }).catch(() => {
+        this.loading = false;
+        this.$modal.msgError('场景搜索失败');
+      });
+    },
+    // 点击搜索结果中的场景：定位到所属项目，加载该项目列表并打开预览
+    selectSearchScene(scene) {
+      const projectId = scene.project;
+      const target = this.projectList.find(item => String(item.id) === String(projectId));
+      if (target) {
+        this.filterProjectId = target.id;
+        this.project = target;
+      } else {
+        this.filterProjectId = projectId;
+        this.project = { id: projectId };
+      }
+      this.exitSearchMode();
+      this.selectedScene = null;
+      this.queryObjectProjectScenes(projectId, scene);
+    },
+    // 加载指定项目的完整场景列表，同步左侧树与右侧列表后打开目标场景
+    queryObjectProjectScenes(projectId, scene) {
+      const open = fullScene => {
+        this.loading = false;
+        this.openScenePreview(fullScene);
+      };
+      this.loading = true;
+      queryObject('scene', { pageNum: 1, pageSize: 200, project: projectId }).then(res => {
+        const list = res.rows || [];
+        this.$set(this.scenesMap, String(projectId), list);
+        this.tableList = list;
+        this.total = res.total !== undefined ? res.total : list.length;
+        open(list.find(item => String(item.id) === String(scene.id)) || scene);
+      }).catch(() => open(scene));
     },
     toggleSceneSelection(sceneItem, checked) {
       const selected = new Set(this.ids);
@@ -615,10 +728,6 @@ export default {
   display: flex;
   min-height: 420px;
   gap: 16px;
-}
-
-.scene-project-filter-form ::v-deep .el-form-item {
-  margin-bottom: 0;
 }
 
 ::v-deep .scene-toolbar-actions {
@@ -797,21 +906,67 @@ export default {
   font-weight: 500;
 }
 
-.scene-project-count {
-  min-width: 22px;
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: rgba(127, 127, 127, 0.12);
+.scene-menu-toggle {
+  padding: 2px;
+  font-size: 15px;
   color: #86868b;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 20px;
-  text-align: center;
+
+  &:hover {
+    color: var(--current-color, #0071e3);
+  }
+}
+
+// 折叠态：侧栏收成窄条，只留标题与展开按钮
+// 菜单用 visibility 隐藏而非 v-show(display:none)，保留 el-menu 内部展开状态，
+// 否则再次展开时树的展开节点会丢失、显示不全
+.scene-project-menu.is-collapsed {
+  width: 44px;
+  flex-basis: 44px;
+  padding: 6px 4px;
+  align-items: center;
+
+  .scene-project-menu-title {
+    justify-content: center;
+    width: 100%;
+    margin: 4px 0 8px;
+    padding: 8px 0 12px;
+  }
+
+  // 折叠态顶部只留折叠按钮，「项目」二字移到下面与项目名一起竖排显示
+  .scene-menu-label {
+    display: none;
+  }
+
+  .collapsed-project-name {
+    writing-mode: vertical-rl;
+    letter-spacing: 2px;
+    color: #6e6e73;
+    font-size: 13px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    // 竖排模式下全角冒号默认会被旋转成「横躺」的两点，
+    // 单独 upright 让冒号恢复上下两点的竖排形态（不影响项目名里的英文/数字）
+    .collapsed-project-colon {
+      text-orientation: upright;
+    }
+  }
+
+  ::v-deep .el-menu {
+    visibility: hidden;
+  }
 }
 
 .scene-content {
   min-width: 0;
   flex: 1;
+
+  // 内嵌预览下，让视图 tab 紧贴标题栏，和未选中时的场景列表一样紧凑
+  ::v-deep .scene-preview-container {
+    padding: 0;
+  }
 }
 
 .scene-content-header {
@@ -845,15 +1000,73 @@ export default {
   line-height: 1.5;
 }
 
-.scene-header-actions {
+// 场景名搜索结果：按项目分组，每组内场景可点开预览
+.scene-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.search-group-title {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.14);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--current-color, #0071e3);
 
-  .el-button + .el-button {
-    margin-left: 0;
+  .search-group-count {
+    font-size: 12px;
+    font-weight: 400;
+    color: #86868b;
   }
+}
+
+.search-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-scene-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    background: var(--current-color-ring, rgba(0, 113, 227, 0.08));
+    border-color: var(--current-color, #0071e3);
+  }
+}
+
+.search-scene-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  font-size: 16px;
+  color: #86868b;
+}
+
+.search-scene-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-scene-arrow {
+  color: #c0c4cc;
+  font-size: 13px;
 }
 
 .scene-cards {
@@ -1033,11 +1246,6 @@ export default {
   .scene-content-header {
     margin-top: 4px;
     align-items: flex-start;
-  }
-
-  .scene-header-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
   }
 
   .scene-cards {

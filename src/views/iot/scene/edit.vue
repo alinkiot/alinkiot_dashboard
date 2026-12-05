@@ -367,6 +367,9 @@ export default {
   height: calc(100vh - 90px);
   box-sizing: border-box;
   overflow: hidden;
+  // 覆盖全局 .app-container 的 padding/margin，让视图 tab 贴左、上边不再留大空白
+  padding: 0;
+  margin: 0;
 }
 
 .app-container.scene-preview-container {
@@ -402,6 +405,15 @@ export default {
   display: flex;
   flex-direction: column;
 
+  // 去掉全局 .el-tabs__nav 的 padding-left，让 tab 真正贴左对齐
+  .el-tabs__nav {
+    padding-left: 0;
+  }
+
+  .el-tabs__header {
+    margin-top: 0;
+  }
+
   .el-tabs__content {
     flex: 1;
     min-height: 0;
@@ -419,7 +431,8 @@ export default {
   border: 1px #bbbbbb solid;
 }
 .el-header {
-  line-height: 50px;
+  height: 42px;
+  line-height: 42px;
   padding: 0px;
 }
 
