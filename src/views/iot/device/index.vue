@@ -172,7 +172,7 @@ export default {
       this.fixParams.push({key:'project', 'value': projectId});
     }
     if(productId){
-      this.product.id = productId;
+      this.product = { id: productId };
     }
     if(status){
       this.queryParams.status = status;
@@ -253,10 +253,12 @@ export default {
       this.componentPath = 'iot/device/index';
     },
     selectProductDone(product) {
-      if(product){
-        this.product = product;
-      }else{
-        this.product = {}
+      this.product = product || {};
+      // 列表已查询过，且所选产品与当前查询不一致时（手动选择、清空、带入产品后补全信息），立即重新查询
+      const queried = this.deviceQuery && Object.keys(this.deviceQuery).length > 0;
+      const current = this.deviceQuery ? this.deviceQuery.product : undefined;
+      if(queried && String(current || '') !== String(this.product.id || '')){
+        this.handleQuery();
       }
     },
     selectProjectChange(projectId) {
