@@ -3,7 +3,7 @@
     <el-form-item :label="formLabel !== undefined ? formLabel : label" :prop="prop" v-if="!multiple">
       <el-tag v-if="read && title === ''" type="danger">未绑定</el-tag>
       <el-tag v-else-if="read">{{title}}</el-tag>
-      <el-input v-model="title" readonly v-bind:placeholder="getPlaceholder()" v-else>
+      <el-input v-model="title" readonly v-bind:placeholder="getPlaceholder()" class="table-select-input" v-else>
         <template v-if="$slots.prepend" slot="prepend"><slot name="prepend"/></template>
         <el-button class="btn" @click="handleSelect" slot="append" icon="el-icon-thumb"></el-button>
         <el-button class="btn" @click="handleClean" slot="append" icon="el-icon-circle-close"></el-button>
@@ -254,6 +254,45 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+  // 聚焦/悬停时输入框和右侧按钮区作为一个整体高亮，
+  // 否则只有左边的输入框变色，右侧按钮区的边框保持灰色
+  .table-select-input {
+    border-radius: 8px;
+    transition: box-shadow 0.2s ease;
+
+    ::v-deep .el-input__inner,
+    ::v-deep .el-input__inner:focus {
+      box-shadow: none !important;
+    }
+
+    &:hover {
+      ::v-deep .el-input__inner,
+      ::v-deep .el-input-group__append {
+        border-color: #c0c4cc !important;
+      }
+    }
+
+    &:focus-within {
+      // 深色主题的边框画在组合框外层
+      border-color: var(--current-color-focus, var(--current-color, #0071e3)) !important;
+      box-shadow: 0 0 0 3px var(--current-color-ring, rgba(0, 113, 227, 0.16));
+
+      // 浅色主题的边框画在输入框和右侧按钮区上
+      ::v-deep .el-input__inner,
+      ::v-deep .el-input-group__append {
+        border-color: var(--current-color-focus, var(--current-color, #0071e3)) !important;
+      }
+    }
+
+    // 中间分隔线 = 输入框的右边框，任何状态下都保持默认颜色
+    &,
+    &:hover,
+    &:focus-within {
+      ::v-deep > .el-input__inner {
+        border-right-color: rgba(0, 0, 0, 0.1) !important;
+      }
+    }
+  }
   .btn {
     padding: 10px;
   }
