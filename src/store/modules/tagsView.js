@@ -1,3 +1,5 @@
+import { tagKey } from '@/utils/tagKey'
+
 function getComponentName(view) {
   if (view.matched && view.matched.length) {
     const matched = view.matched[view.matched.length - 1]
@@ -20,7 +22,7 @@ const state = {
 
 const mutations = {
   ADD_VISITED_VIEW: (state, view) => {
-    if (state.visitedViews.some(v => v.path === view.path)) return
+    if (state.visitedViews.some(v => tagKey(v) === tagKey(view))) return
     state.visitedViews.push(
       Object.assign({}, view, {
         title: view.meta.title || 'no-name'
@@ -50,7 +52,7 @@ const mutations = {
 
   DEL_VISITED_VIEW: (state, view) => {
     for (const [i, v] of state.visitedViews.entries()) {
-      if (v.path === view.path) {
+      if (tagKey(v) === tagKey(view)) {
         state.visitedViews.splice(i, 1)
         break
       }
@@ -67,7 +69,7 @@ const mutations = {
 
   DEL_OTHERS_VISITED_VIEWS: (state, view) => {
     state.visitedViews = state.visitedViews.filter(v => {
-      return v.meta.affix || v.path === view.path
+      return v.meta.affix || tagKey(v) === tagKey(view)
     })
   },
   DEL_OTHERS_CACHED_VIEWS: (state, view) => {
@@ -95,7 +97,7 @@ const mutations = {
 
   UPDATE_VISITED_VIEW: (state, view) => {
     for (let v of state.visitedViews) {
-      if (v.path === view.path) {
+      if (tagKey(v) === tagKey(view)) {
         // 路由对象的 meta 不带动态设置的图标，更新时保留已有图标，避免标签图标消失
         const icon = v.meta && v.meta.icon
         v = Object.assign(v, view)
@@ -106,7 +108,7 @@ const mutations = {
   },
 
   DEL_RIGHT_VIEWS: (state, view) => {
-    const index = state.visitedViews.findIndex(v => v.path === view.path)
+    const index = state.visitedViews.findIndex(v => tagKey(v) === tagKey(view))
     if (index === -1) {
       return
     }
@@ -125,7 +127,7 @@ const mutations = {
   },
 
   DEL_LEFT_VIEWS: (state, view) => {
-    const index = state.visitedViews.findIndex(v => v.path === view.path)
+    const index = state.visitedViews.findIndex(v => tagKey(v) === tagKey(view))
     if (index === -1) {
       return
     }
@@ -159,7 +161,10 @@ const actions = {
   delView({ dispatch, state }, view) {
     return new Promise(resolve => {
       dispatch('delVisitedView', view)
-      dispatch('delCachedView', view)
+      // 详情页可同时打开多个标签、共用同一个缓存组件：还有同名标签在用时不清缓存
+      if (!state.visitedViews.some(v => v.name === view.name)) {
+        dispatch('delCachedView', view)
+      }
       resolve({
         visitedViews: [...state.visitedViews],
         cachedViews: [...state.cachedViews]

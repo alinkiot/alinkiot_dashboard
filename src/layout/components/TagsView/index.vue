@@ -4,7 +4,7 @@
       <router-link
         v-for="tag in visitedViews"
         ref="tag"
-        :key="tag.path"
+        :key="tagKey(tag)"
         :class="isActive(tag)?'active':''"
         :to="{ path: tag.path, query: tag.query, fullPath: tag.fullPath }"
         tag="span"
@@ -13,8 +13,8 @@
         @click.middle.native="!isAffix(tag)?closeSelectedTag(tag):''"
         @contextmenu.prevent.native="openMenu(tag,$event)"
       >
-        <item v-if="tag.meta" :icon="tag.meta && tag.meta.icon" :title="tag.title" />
-        {{ tag.title }}
+        <item v-if="tag.meta" :icon="tag.meta && tag.meta.icon" />
+        <span class="tag-title" :title="tag.title">{{ tag.title }}</span>
         <span v-if="!isAffix(tag)" class="el-icon-close" @click.prevent.stop="closeSelectedTag(tag)" />
       </router-link>
     </scroll-pane>
@@ -33,6 +33,7 @@
 import ScrollPane from './ScrollPane'
 import path from 'path'
 import Item from '../Sidebar/Item.vue'
+import { tagKey } from '@/utils/tagKey'
 import { ensureContrastWithWhite } from '@/utils/contrast'
 
 export default {
@@ -75,8 +76,9 @@ export default {
     this.addTags()
   },
   methods: {
+    tagKey,
     isActive(route) {
-      return route.path === this.$route.path
+      return tagKey(route) === tagKey(this.$route)
     },
     activeStyle(tag) {
       if (!this.isActive(tag)) return {};
@@ -147,7 +149,7 @@ export default {
       const tags = this.$refs.tag
       this.$nextTick(() => {
         for (const tag of tags) {
-          if (tag.to.path === this.$route.path) {
+          if (tagKey({ path: tag.to.path, query: tag.to.query, meta: this.$route.meta }) === tagKey(this.$route)) {
             this.$refs.scrollPane.moveToTarget(tag)
             // when query is different then update
             if (tag.to.fullPath !== this.$route.fullPath) {
@@ -255,6 +257,25 @@ export default {
   background: transparent;
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
   .tags-view-wrapper {
+    // 标签图标比文字略小，与标题留出间距
+    .tags-view-item ::v-deep .svg-icon {
+      width: 10px;
+      height: 10px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+    // 非当前标签的标题过长时截断显示省略号，当前标签完整显示
+    .tag-title {
+      display: inline-block;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: top;
+    }
+    .tags-view-item.active .tag-title {
+      max-width: none;
+    }
     .tags-view-item {
       border-radius: 8px;
       min-width: 80px;
