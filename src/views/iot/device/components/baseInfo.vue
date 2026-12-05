@@ -119,7 +119,6 @@ export default {
       {key: 'lastOnline', title: '上线时间', type: 'datetime'},
       {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
       {key: 'dk', title: '设备Key', type: 'text', click: { icon:'el-icon-refresh' }},
-      {key: 'ds', title: '设备密钥', type: 'secret', click: { icon:'el-icon-refresh' }},
       {key: 'createTime', title: '创建时间', type: 'text'},
     ];
     this.product_columns = [
@@ -129,7 +128,6 @@ export default {
       {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
       {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
       {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, tip: 'protocol'},
-      {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
       {key: 'doc', title: '帮助文档', type: 'href'}
     ];
     this.load();

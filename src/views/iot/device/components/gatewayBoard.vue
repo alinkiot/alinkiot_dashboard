@@ -3,22 +3,22 @@
     <el-card class="gateway-card" shadow="hover" v-if="gateway">
       <div slot="header" class="gateway-card__header">
         <span class="gateway-card__title">
-          <i class="el-icon-connection gateway-card__icon"></i>
+          <svg-icon icon-class="gateway" class="gateway-card__icon" />
           {{ gateway.name }}
         </span>
-        <el-button @click="goDevice" type="text" icon="el-icon-arrow-right">详情</el-button>
+        <el-button @click="goDevice" type="text" class="gateway-card__detail">详情<i class="icon-open-in-box"></i></el-button>
       </div>
       <el-descriptions :column="1" size="small" border>
         <el-descriptions-item label="从站地址">{{ gateway.subAddr || '-' }}</el-descriptions-item>
         <el-descriptions-item label="设备地址">{{ gateway.addr || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="设备位置">{{ gateway.location || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="所属产品">{{ productName || '-' }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
     <el-empty description="未找到网关" v-else/>
   </div>
 </template>
 <script>
-import { getGateway } from '@/api/iot/table'
+import { getGateway, getObject } from '@/api/iot/table'
 import InputTableSelect from "@/components/InputTableSelect/index.vue";
 import DeviceTable from "./deviceTable.vue"
 
@@ -38,7 +38,8 @@ export default {
   data() {
     return {
       loading: false,
-      gateway: undefined
+      gateway: undefined,
+      productName: ''
     };
   },
   created() {
@@ -46,9 +47,18 @@ export default {
     getGateway(this.device.addr).then(device => {
       this.loading = false;
       this.gateway = device
+      this.loadProductName(device);
     });
   },
   methods: {
+    // 网关设备只有产品 id，另查产品名称
+    loadProductName(device) {
+      if (!device || !device.product) return;
+      getObject('product', device.product).then(response => {
+        const product = response && response.data;
+        this.productName = product && !Array.isArray(product) ? product.name : '';
+      }).catch(() => {});
+    },
     goDevice() {
       let backURL = '/device/deviceEdit?id=' + this.device.id;
       let path = '/device/deviceEdit';
@@ -92,6 +102,10 @@ export default {
   font-size: 15px;
   display: flex;
   align-items: center;
+}
+
+.gateway-card__detail i {
+  margin-left: 4px;
 }
 
 .gateway-card__icon {
