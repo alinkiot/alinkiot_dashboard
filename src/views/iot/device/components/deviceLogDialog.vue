@@ -6,6 +6,10 @@
     append-to-body
     @open="onOpen"
   >
+    <el-tabs v-if="isChild" v-model="activeTab" @tab-click="handleQuery">
+      <el-tab-pane label="设备日志" name="device"/>
+      <el-tab-pane :label="'网关日志' + (gateway && gateway.name ? ' - ' + gateway.name : '')" name="gateway"/>
+    </el-tabs>
     <div class="log-toolbar">
       <el-date-picker
         v-model="dateRange"
@@ -39,18 +43,23 @@
 
 <script>
 import { queryDeviceLog } from "@/api/iot/system";
+import { getGateway } from "@/api/iot/table";
 
 export default {
   name: "DeviceLogDialog",
   props: {
     visible: { type: Boolean, default: false },
-    device: { type: Object, default: undefined }
+    device: { type: Object, default: undefined },
+    // 是否为子设备（子设备需额外显示网关日志）
+    isChild: { type: Boolean, default: false }
   },
   data() {
     return {
       loading: false,
       total: 0,
       list: [],
+      activeTab: 'device',
+      gateway: undefined,
       dateRange: null,
       queryParams: { pageNum: 1, pageSize: 10 }
     };
@@ -64,6 +73,14 @@ export default {
   methods: {
     onOpen() {
       this.dateRange = null;
+      this.activeTab = 'device';
+      this.gateway = undefined;
+      if (this.isChild && this.device && this.device.addr) {
+        const addr = this.device.addr;
+        getGateway(addr).then(gw => {
+          if (this.device && this.device.addr === addr) this.gateway = gw;
+        }).catch(() => {});
+      }
       this.handleQuery();
     },
     handleQuery() {
@@ -71,13 +88,14 @@ export default {
       this.getList();
     },
     getList() {
-      if (!this.device || !this.device.addr) {
+      const target = this.activeTab === 'gateway' ? this.gateway : this.device;
+      if (!target || !target.addr) {
         this.list = [];
         this.total = 0;
         return;
       }
       const params = Object.assign({}, this.queryParams, {
-        addr: this.device.addr,
+        addr: target.addr,
         'orderBy[desc]': 'time'
       });
       if (this.dateRange && this.dateRange.length === 2) {

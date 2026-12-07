@@ -30,7 +30,7 @@
         </el-tab-pane>
       </el-tabs>
     </template>
-    <DeviceLogDialog :visible.sync="logVisible" :device="device"/>
+    <DeviceLogDialog :visible.sync="logVisible" :device="device" :is-child="!!product && product.nodeType === 'children'"/>
   </div>
 </template>
 <script>
