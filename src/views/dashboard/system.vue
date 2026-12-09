@@ -1,7 +1,9 @@
 <template>
   <div class="node-dashboard" v-loading="loading">
+    <!-- 顶部栏：与大屏 header 一致 -->
     <div class="dashboard-header">
       <div class="header-left">
+        <i class="el-icon-cpu header-icon"></i>
         <span class="page-title">集群监控</span>
         <span class="update-time">{{ lastUpdate }}</span>
       </div>
@@ -19,6 +21,7 @@
       </div>
     </div>
 
+    <!-- 集群概览：一行六个指标卡（保持原有一行风格） -->
     <div class="stats-row">
       <div class="stat-card" v-for="item in statCards" :key="item.key">
         <div class="stat-info">
@@ -28,186 +31,225 @@
       </div>
     </div>
 
-    <div class="grid-row two-col">
-      <div class="panel node-info-panel">
-        <div class="panel-header">
-          <span class="panel-title">当前节点</span>
-          <el-tag size="mini" :type="broker.node_status === 'Running' ? 'success' : 'danger'" effect="light">
-            {{ broker.node_status === 'Running' ? '运行中' : '离线' }}
-          </el-tag>
-        </div>
-        <div class="info-row">
-          <div class="info-item" v-for="field in nodeFields" :key="field.key">
-            <span class="info-label">{{ field.label }}</span>
-            <span class="info-value" :class="{ highlight: field.key === 'node' }" :title="fieldValue(field.key)">{{ fieldValue(field.key) }}</span>
+    <!-- 主体网格：中间集群拓扑（对应大屏的地图区），左右为卡片 -->
+    <div class="node-body">
+      <!-- 左1：CPU 负载趋势 -->
+      <div class="grid-cell cell-l1">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">CPU 负载趋势</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-container" ref="cpuChart"></div>
           </div>
         </div>
       </div>
-      <div class="panel topo-panel">
-        <div class="panel-header">
-          <span class="panel-title">集群拓扑</span>
-          <el-tag size="mini" :type="allOnline ? 'success' : 'warning'" effect="light">
-            {{ allOnline ? '集群健康' : '部分异常' }}
-          </el-tag>
-        </div>
-        <div class="topology">
-          <!-- 连接线层：中心到各节点 -->
-          <svg class="topo-lines" width="300" height="240" viewBox="-150 -120 300 240">
-            <line
-              v-for="(node, index) in nodes"
-              :key="'line-' + node.node"
-              x1="0"
-              y1="0"
-              :x2="getLineEnd(index).x"
-              :y2="getLineEnd(index).y"
-              :class="['topo-line', { offline: node.node_status !== 'Running' }]"
-            />
-          </svg>
-          <div class="topo-center">
-            <div class="center-ring"></div>
-            <div class="center-icon"><i class="el-icon-s-platform"></i></div>
-            <span class="center-label">Cluster</span>
+
+      <!-- 左2：内存使用趋势 -->
+      <div class="grid-cell cell-l2">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">内存使用趋势</span>
           </div>
-          <div
-            class="topo-node"
-            v-for="(node, index) in nodes"
-            :key="node.node"
-            :style="getNodePosition(index)"
-            :class="{ offline: node.node_status !== 'Running' }"
-          >
-            <div class="node-icon">
-              <svg viewBox="0 0 24 24" class="server-svg" width="22" height="22">
-                <rect x="3" y="3" width="18" height="7" rx="1.5" />
-                <rect x="3" y="14" width="18" height="7" rx="1.5" />
-                <circle class="led" cx="7" cy="6.5" r="1" />
-                <line x1="10" y1="6.5" x2="18" y2="6.5" />
-                <circle class="led" cx="7" cy="17.5" r="1" />
-                <line x1="10" y1="17.5" x2="18" y2="17.5" />
-              </svg>
-              <div class="node-pulse" v-if="node.node_status === 'Running'"></div>
-            </div>
-            <div class="node-detail">
-              <span class="node-name">{{ node.node }}</span>
-              <span class="node-sub">{{ formatMemory(node.memory_used) }}</span>
-            </div>
+          <div class="panel-body">
+            <div class="chart-container" ref="memChart"></div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="grid-row two-col chart-row">
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">CPU 负载趋势</span>
+      <!-- 左3：状态统计 -->
+      <div class="grid-cell cell-l3">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">状态统计</span>
+          </div>
+          <div class="panel-body">
+            <el-table :data="stats" size="small">
+              <el-table-column label="节点" min-width="150">
+                <template slot-scope="{ row }">
+                  <div class="node-cell"><span class="dot on"></span>{{ row.node }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column label="连接" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['connections.count'] }}</span><span class="max"> / {{ row['connections.max'] }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="主题" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['topics.count'] }}</span><span class="max"> / {{ row['topics.max'] }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="会话" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['sessions.count'] }}</span><span class="max"> / {{ row['sessions.max'] }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="订阅" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['suboptions.count'] }}</span><span class="max"> / {{ row['suboptions.max'] }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
         </div>
-        <div class="chart-container" ref="cpuChart"></div>
       </div>
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">内存使用趋势</span>
-        </div>
-        <div class="chart-container" ref="memChart"></div>
-      </div>
-    </div>
 
-    <div class="panel">
-      <el-tabs v-model="activeTab">
-        <el-tab-pane label="节点信息" name="nodes">
-          <el-table :data="nodes" size="small">
-            <el-table-column label="节点" min-width="180">
-              <template slot-scope="{ row }">
-                <div class="node-cell">
-                  <span class="dot" :class="row.node_status === 'Running' ? 'on' : 'off'"></span>
-                  {{ row.node }}
-                </div>
-              </template>
-            </el-table-column>
-            <el-table-column label="状态" width="80" align="center">
-              <template slot-scope="{ row }">
-                <el-tag size="mini" :type="row.node_status === 'Running' ? 'success' : 'danger'" effect="light">
-                  {{ row.node_status === 'Running' ? '在线' : '离线' }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="进程 (used/avail)" width="140" align="center">
-              <template slot-scope="{ row }">{{ row.process_used }} / {{ row.process_available }}</template>
-            </el-table-column>
-            <el-table-column label="CPU (1/5/15)" width="140" align="center">
-              <template slot-scope="{ row }">{{ row.load1 }} / {{ row.load5 }} / {{ row.load15 }}</template>
-            </el-table-column>
-            <el-table-column label="内存" width="180" align="center">
-              <template slot-scope="{ row }">
-                <div class="mem-bar">
-                  <el-progress :percentage="getMemPercent(row)" :stroke-width="5" :show-text="false" :color="getProgressColor(getMemPercent(row))" />
-                  <span class="mem-text">{{ formatMemory(row.memory_used) }} / {{ formatMemory(row.memory_total) }}</span>
-                </div>
-              </template>
-            </el-table-column>
-            <el-table-column label="句柄" prop="max_fds" width="80" align="center" />
-          </el-table>
-        </el-tab-pane>
-
-        <el-tab-pane label="状态统计" name="stats">
-          <el-table :data="stats" size="small">
-            <el-table-column label="节点" min-width="180">
-              <template slot-scope="{ row }">
-                <div class="node-cell"><span class="dot on"></span>{{ row.node }}</div>
-              </template>
-            </el-table-column>
-            <el-table-column label="连接数" width="120" align="center">
-              <template slot-scope="{ row }">
-                <span class="val">{{ row['connections.count'] }}</span><span class="max"> / {{ row['connections.max'] }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="主题" width="120" align="center">
-              <template slot-scope="{ row }">
-                <span class="val">{{ row['topics.count'] }}</span><span class="max"> / {{ row['topics.max'] }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="会话" width="120" align="center">
-              <template slot-scope="{ row }">
-                <span class="val">{{ row['sessions.count'] }}</span><span class="max"> / {{ row['sessions.max'] }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="订阅" width="120" align="center">
-              <template slot-scope="{ row }">
-                <span class="val">{{ row['suboptions.count'] }}</span><span class="max"> / {{ row['suboptions.max'] }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column label="保留消息" width="120" align="center">
-              <template slot-scope="{ row }">
-                <span class="val">{{ row['retained.count'] }}</span><span class="max"> / {{ row['retained.max'] }}</span>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-
-        <el-tab-pane label="监听端口" name="listeners">
-          <el-table :data="listens" size="small">
-            <el-table-column label="端口" prop="listen_on" min-width="160">
-              <template slot-scope="{ row }"><code class="port">{{ row.listen_on }}</code></template>
-            </el-table-column>
-            <el-table-column label="协议" width="120" align="center">
-              <template slot-scope="{ row }">
-                <el-tag size="mini" effect="plain">{{ row.protocol }}</el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="连接数" width="100" align="center" prop="current_conns" />
-            <el-table-column label="最大连接" width="100" align="center" prop="max_conns" />
-            <el-table-column label="使用率" width="180" align="center">
-              <template slot-scope="{ row }">
-                <el-progress
-                  v-if="row.max_conns > 0"
-                  :percentage="Math.min(100, Math.round(row.current_conns / row.max_conns * 100))"
-                  :stroke-width="5"
-                  :color="getProgressColor(Math.round(row.current_conns / row.max_conns * 100))"
+      <!-- 中间：集群拓扑（跨两行，占据大屏里地图的位置） -->
+      <div class="grid-cell cell-center">
+        <div class="panel topo-panel">
+          <div class="panel-header">
+            <span class="panel-title">集群拓扑</span>
+            <el-tag size="mini" :type="allOnline ? 'success' : 'warning'" effect="light">
+              {{ allOnline ? '集群健康' : '部分异常' }}
+            </el-tag>
+          </div>
+          <div class="panel-body topology-body">
+            <div class="topology">
+              <!-- 连接线层：中心到各节点 -->
+              <svg class="topo-lines" width="480" height="360" viewBox="-240 -180 480 360">
+                <line
+                  v-for="(node, index) in nodes"
+                  :key="'line-' + node.node"
+                  x1="0"
+                  y1="0"
+                  :x2="getLineEnd(index).x"
+                  :y2="getLineEnd(index).y"
+                  :class="['topo-line', { offline: node.node_status !== 'Running' }]"
                 />
-                <span v-else class="max">-</span>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-      </el-tabs>
+              </svg>
+              <div class="topo-center">
+                <div class="center-ring"></div>
+                <div class="center-icon"><i class="el-icon-s-platform"></i></div>
+                <span class="center-label">Cluster</span>
+              </div>
+              <div
+                class="topo-node"
+                v-for="(node, index) in nodes"
+                :key="node.node"
+                :style="getNodePosition(index)"
+                :class="{ offline: node.node_status !== 'Running' }"
+              >
+                <div class="node-icon">
+                  <svg viewBox="0 0 24 24" class="server-svg" width="22" height="22">
+                    <rect x="3" y="3" width="18" height="7" rx="1.5" />
+                    <rect x="3" y="14" width="18" height="7" rx="1.5" />
+                    <circle class="led" cx="7" cy="6.5" r="1" />
+                    <line x1="10" y1="6.5" x2="18" y2="6.5" />
+                    <circle class="led" cx="7" cy="17.5" r="1" />
+                    <line x1="10" y1="17.5" x2="18" y2="17.5" />
+                  </svg>
+                  <div class="node-pulse" v-if="node.node_status === 'Running'"></div>
+                </div>
+                <div class="node-detail">
+                  <span class="node-name">{{ node.node }}</span>
+                  <span class="node-sub">{{ formatMemory(node.memory_used) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间第3行：节点信息卡片 -->
+      <div class="grid-cell cell-center-bottom">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">节点信息</span>
+            <span class="panel-count">{{ onlineCount }} / {{ nodes.length }} 在线</span>
+          </div>
+          <div class="panel-body">
+            <div class="node-cards">
+              <div
+                class="node-card"
+                v-for="row in nodes"
+                :key="row.node"
+                :class="{ 'is-offline': row.node_status !== 'Running' }"
+              >
+                <div class="nc-head">
+                  <span class="dot" :class="row.node_status === 'Running' ? 'on' : 'off'"></span>
+                  <span class="nc-name" :title="row.node">{{ row.node }}</span>
+                  <span class="nc-status">{{ row.node_status === 'Running' ? '在线' : '离线' }}</span>
+                </div>
+                <div class="nc-grid">
+                  <div class="nc-item">
+                    <span class="nc-label">进程</span>
+                    <span class="nc-value">{{ row.process_used }} / {{ row.process_available }}</span>
+                  </div>
+                  <div class="nc-item">
+                    <span class="nc-label">句柄</span>
+                    <span class="nc-value">{{ row.max_fds }}</span>
+                  </div>
+                  <div class="nc-item nc-item-wide">
+                    <span class="nc-label">负载 1/5/15</span>
+                    <span class="nc-value">{{ row.load1 }} / {{ row.load5 }} / {{ row.load15 }}</span>
+                  </div>
+                </div>
+                <div class="nc-mem">
+                  <div class="nc-mem-top">
+                    <span class="nc-label">内存</span>
+                    <span class="nc-value">{{ getMemPercent(row) }}%</span>
+                  </div>
+                  <el-progress
+                    :percentage="getMemPercent(row)"
+                    :stroke-width="4"
+                    :show-text="false"
+                    :color="getProgressColor(getMemPercent(row))"
+                  />
+                  <span class="nc-mem-text">{{ formatMemory(row.memory_used) }} / {{ formatMemory(row.memory_total) }}</span>
+                </div>
+              </div>
+              <div class="node-card is-empty" v-if="!nodes.length">暂无节点数据</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右1：监听端口 -->
+      <div class="grid-cell cell-r1">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">监听端口</span>
+          </div>
+          <div class="panel-body">
+            <el-table :data="listens" size="small">
+              <el-table-column label="端口" prop="listen_on" min-width="140">
+                <template slot-scope="{ row }"><code class="port">{{ row.listen_on }}</code></template>
+              </el-table-column>
+              <el-table-column label="协议" width="90" align="center">
+                <template slot-scope="{ row }">
+                  <el-tag size="mini" effect="plain">{{ row.protocol }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="连接" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row.current_conns }}</span><span class="max"> / {{ row.max_conns }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
+      </div>
+      <!-- 右2：当前节点信息（跨第 2-3 行） -->
+      <div class="grid-cell cell-r2">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">当前节点</span>
+            <el-tag size="mini" :type="broker.node_status === 'Running' ? 'success' : 'danger'" effect="light">
+              {{ broker.node_status === 'Running' ? '运行中' : '离线' }}
+            </el-tag>
+          </div>
+          <div class="panel-body">
+            <div class="info-row">
+              <div class="info-item" v-for="field in nodeFields" :key="field.key">
+                <span class="info-label">{{ field.label }}</span>
+                <span class="info-value" :class="{ highlight: field.key === 'node' }" :title="fieldValue(field.key)">{{ fieldValue(field.key) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </div>
 </template>
@@ -215,6 +257,9 @@
 <script>
 import { get_nodes, get_brokers, get_stats, get_listen } from "@/api/iot/metrics"
 import * as echarts from 'echarts'
+
+// 拓扑图中心到节点的半径（px）。svg 的 viewBox 与之一致，保证连线与节点严格对齐。
+const TOPO_RADIUS = 140
 
 export default {
   name: "SystemDashboard",
@@ -231,7 +276,6 @@ export default {
       nodes: [],
       stats: [],
       listens: [],
-      activeTab: 'nodes',
       cpuChart: null,
       memChart: null,
       historyData: { time: [], cpu: {}, mem: {} },
@@ -250,6 +294,9 @@ export default {
     },
     allOnline() {
       return this.nodes.length > 0 && this.nodes.every(n => n.node_status === 'Running')
+    },
+    onlineCount() {
+      return this.nodes.filter(n => n.node_status === 'Running').length
     },
     statCards() {
       const totalConn = this.stats.reduce((sum, s) => sum + (s['connections.count'] || 0), 0)
@@ -362,15 +409,21 @@ export default {
       this.getListens()
     },
     getNodePosition(index) {
-      const total = this.nodes.length
+      const total = this.nodes.length || 1
       const angle = (360 / total) * index - 90
-      const r = 90
-      return { transform: `translate(${Math.cos(angle * Math.PI / 180) * r}px, ${Math.sin(angle * Math.PI / 180) * r}px)` }
+      const r = TOPO_RADIUS
+      const x = Math.cos(angle * Math.PI / 180) * r
+      const y = Math.sin(angle * Math.PI / 180) * r
+      return {
+        left: `calc(50% + ${x.toFixed(2)}px)`,
+        top: `calc(50% + ${y.toFixed(2)}px)`,
+        transform: 'translate(-50%, -50%)'
+      }
     },
     getLineEnd(index) {
-      const total = this.nodes.length
+      const total = this.nodes.length || 1
       const angle = (360 / total) * index - 90
-      const r = 90
+      const r = TOPO_RADIUS
       return {
         x: +(Math.cos(angle * Math.PI / 180) * r).toFixed(2),
         y: +(Math.sin(angle * Math.PI / 180) * r).toFixed(2)
@@ -544,9 +597,10 @@ export default {
 
 <style lang="scss" scoped>
 /* ============================================================
-   MQTT 集群监控 —— 主题自适应（CSS 变量驱动）
-   默认值 = 明亮白(浅色)。深色主题在页面底部的非 scoped 块里
-   仅覆盖这组变量即可，结构样式全部引用 var()。
+   MQTT 集群监控 —— 布局对齐仪表盘大屏
+   中间集群拓扑承担大屏地图的位置，四周为信息卡片。
+   主题自适应：结构样式全部引用 var(--nd-*)，深色主题在页面
+   底部的非 scoped 块里只覆盖这组变量。
    ============================================================ */
 .node-dashboard {
   /* ---- 默认（浅色）变量；深色主题只覆盖这组变量 ---- */
@@ -565,10 +619,14 @@ export default {
   --nd-success: #34c759;
   --nd-danger: #ff3b30;
 
-  padding: 24px;
-  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
   color: var(--nd-text);
   background: var(--nd-bg);
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* ---------- 顶部栏 ---------- */
@@ -576,14 +634,24 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24px;
+  flex-shrink: 0;
+  padding: 0 4px 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--nd-border-soft);
 }
 
-.header-left { display: flex; align-items: baseline; gap: 12px; }
+.header-left { display: flex; align-items: baseline; gap: 10px; }
+
+.header-icon {
+  font-size: 18px;
+  color: var(--nd-accent);
+  align-self: center;
+}
 
 .page-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 500;
+  letter-spacing: 0.02em;
   color: var(--nd-text);
 }
 
@@ -591,22 +659,24 @@ export default {
 
 .header-right { display: flex; align-items: center; gap: 10px; }
 
-/* ---------- 统计卡片 ---------- */
+/* ---------- 集群概览：一行六个指标卡 ---------- */
 .stats-row {
+  flex-shrink: 0;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 16px;
+  margin-top: 16px;
 }
 
 .stat-card {
-  padding: 16px 20px;
+  padding: 14px 18px;
   border-radius: 12px;
   background: var(--nd-surface);
   border: 1px solid var(--nd-surface-border);
+  min-width: 0;
 }
 
-.stat-info { display: flex; flex-direction: column; gap: 4px; }
+.stat-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .stat-label { font-size: 12px; color: var(--nd-text-sub); }
 
 .stat-value {
@@ -615,47 +685,326 @@ export default {
   line-height: 1.2;
   color: var(--nd-text);
   font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ---------- 栅格 / 面板 ---------- */
-.grid-row {
+/* ---------- 主体网格（与大屏 screen-body 同构） ---------- */
+.node-body {
+  flex: 1;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 25% 1fr 25%;
+  grid-template-rows: repeat(3, minmax(178px, 1fr));
+  grid-template-areas:
+    "l1 center r1"
+    "l2 center r2"
+    "l3 cbottom r2";
   gap: 16px;
-  margin-bottom: 16px;
-  &.two-col { grid-template-columns: 360px 1fr; }
+  margin-top: 16px;
+  min-height: 566px;
 }
 
+.grid-cell {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.cell-l1 { grid-area: l1; }
+.cell-l2 { grid-area: l2; }
+.cell-l3 { grid-area: l3; }
+.cell-r1 { grid-area: r1; }
+.cell-r2 { grid-area: r2; }
+.cell-center { grid-area: center; }
+.cell-center-bottom { grid-area: cbottom; }
+
+/* ---------- 面板 ---------- */
 .panel {
-  padding: 20px;
-  margin-bottom: 16px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 12px;
   background: var(--nd-surface);
   border: 1px solid var(--nd-surface-border);
 }
 
 .panel-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--nd-border-soft);
 }
 
 .panel-title {
+  position: relative;
+  padding-left: 10px;
   font-size: 14px;
   font-weight: 500;
   color: var(--nd-text);
+
+  // 标题前的竖条，与大屏 card-title 的 title-bar 一致
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--nd-accent);
+  }
 }
 
 .panel-count { font-size: 12px; color: var(--nd-text-sub); }
 
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow: auto;
+}
+
+/* ---------- 图表 ---------- */
+.chart-container {
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+}
+
+/* ---------- 拓扑（占据中间大区，当作地图用） ---------- */
+.topology-body { padding: 8px; overflow: hidden; }
+
+.topology {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+
+.topo-lines {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 0;
+}
+
+.topo-line {
+  stroke: rgba(var(--nd-accent-rgb), 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 7;
+  animation: dashFlow 1.2s linear infinite;
+
+  &.offline {
+    stroke: var(--nd-danger);
+    opacity: 0.55;
+    animation: none;
+  }
+}
+
+@keyframes dashFlow { to { stroke-dashoffset: -24; } }
+
+.topo-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+}
+
+.center-ring {
+  position: absolute;
+  top: -8px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--nd-accent-rgb), 0.3);
+}
+
+.center-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--nd-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  i { font-size: 24px; color: #fff; }
+}
+
+.center-label {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nd-text-sub);
+}
+
+.topo-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--nd-surface);
+  border: 1px solid var(--nd-surface-border);
+  white-space: nowrap;
+  z-index: 2;
+
+  &.offline {
+    .node-icon { background: var(--nd-danger); }
+    .server-svg { color: #fff; }
+    .node-name { color: var(--nd-danger); }
+  }
+}
+
+.node-icon {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nd-accent);
+}
+
+.server-svg {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+
+  rect { fill: none; stroke: currentColor; stroke-width: 1.6; }
+  line { stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: 0.85; }
+  .led { fill: #eafff8; stroke: none; }
+}
+
+.node-pulse {
+  position: absolute;
+  inset: -5px;
+  border-radius: 11px;
+  border: 1px solid rgba(var(--nd-accent-rgb), 0.6);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.node-detail { display: flex; flex-direction: column; }
+.node-name { font-size: 12px; font-weight: 500; color: var(--nd-text); }
+.node-sub { font-size: 11px; color: var(--nd-text-sub); }
+
+/* ---------- 节点信息卡片 ---------- */
+.node-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.node-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--nd-row-soft);
+  border: 1px solid var(--nd-border-soft);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--nd-hover);
+    border-color: var(--nd-surface-border);
+  }
+
+  &.is-offline {
+    border-color: rgba(255, 59, 48, 0.35);
+    .nc-status { color: var(--nd-danger); }
+  }
+
+  &.is-empty {
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+    color: var(--nd-text-sub);
+    font-size: 12px;
+  }
+}
+
+.nc-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nd-text);
+}
+
+.nc-status {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--nd-success);
+}
+
+.nc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
+.nc-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  &.nc-item-wide { grid-column: 1 / -1; }
+}
+
+.nc-label { font-size: 11px; color: var(--nd-text-sub); }
+
+.nc-value {
+  font-size: 12px;
+  color: var(--nd-text-soft);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nc-mem { display: flex; flex-direction: column; gap: 4px; }
+
+.nc-mem-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.nc-mem-text { font-size: 11px; color: var(--nd-text-sub); }
+
 /* ---------- 当前节点信息 ---------- */
 .info-row { display: flex; flex-direction: column; gap: 8px; }
 
-.info-row .info-item {
-  flex: 1;
+.info-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -684,125 +1033,6 @@ export default {
   }
 }
 
-/* ---------- 拓扑 ---------- */
-.topology {
-  position: relative;
-  height: 240px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.topo-lines {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 0;
-  overflow: visible;
-}
-
-.topo-line {
-  stroke: rgba(var(--nd-accent-rgb), 0.5);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 6;
-  animation: dashFlow 1s linear infinite;
-
-  &.offline {
-    stroke: var(--nd-danger);
-    opacity: 0.5;
-    animation: none;
-  }
-}
-
-@keyframes dashFlow { to { stroke-dashoffset: -20; } }
-
-.topo-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  z-index: 1;
-}
-
-.center-ring {
-  position: absolute;
-  top: 10px;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  border: 1px solid rgba(var(--nd-accent-rgb), 0.3);
-}
-
-.center-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--nd-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  i { font-size: 24px; color: #fff; }
-}
-
-.center-label {
-  margin-top: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--nd-text-sub);
-}
-
-.topo-node {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  z-index: 1;
-
-  &.offline {
-    .node-icon {
-      background: var(--nd-danger);
-    }
-    .server-svg { color: #fff; }
-    .node-name { color: var(--nd-danger); }
-  }
-}
-
-.node-icon {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--nd-accent);
-}
-
-.server-svg {
-  position: relative;
-  z-index: 1;
-  color: #fff;
-
-  rect { fill: none; stroke: currentColor; stroke-width: 1.6; }
-  line { stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: 0.85; }
-  .led { fill: #eafff8; stroke: none; }
-}
-
-.node-pulse {
-  position: absolute;
-  inset: -5px;
-  border-radius: 11px;
-  border: 1px solid rgba(var(--nd-accent-rgb), 0.6);
-  animation: pulse 2.4s ease-in-out infinite;
-}
-
-.node-detail { display: flex; flex-direction: column; }
-.node-name { font-size: 12px; font-weight: 500; color: var(--nd-text); white-space: nowrap; }
-.node-sub { font-size: 11px; color: var(--nd-text-sub); }
-
 /* ---------- 表格内通用小元素 ---------- */
 .node-cell { display: flex; align-items: center; gap: 6px; color: var(--nd-text); }
 
@@ -818,9 +1048,6 @@ export default {
 .val { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--nd-text); }
 .max { color: var(--nd-text-sub); font-size: 12px; }
 
-.mem-bar { display: flex; flex-direction: column; gap: 3px; }
-.mem-text { font-size: 11px; color: var(--nd-text-sub); }
-
 .port {
   font-size: 12px;
   color: var(--nd-text-soft);
@@ -830,11 +1057,7 @@ export default {
   border-radius: 4px;
 }
 
-/* ---------- 图表容器 ---------- */
-.chart-container { height: 230px; }
-.chart-row .panel { margin-bottom: 0; }
-
-/* ---------- Element 表格深色/浅色自适应（变量驱动） ---------- */
+/* ---------- Element 表格 / 下拉自适应（变量驱动） ---------- */
 .panel ::v-deep .el-table {
   background-color: transparent !important;
   color: var(--nd-text);
@@ -866,16 +1089,6 @@ export default {
   .el-table__empty-text { color: var(--nd-text-sub); }
 }
 
-.panel ::v-deep .el-tabs {
-  .el-tabs__item {
-    color: var(--nd-text-sub);
-    &.is-active { color: var(--nd-accent); }
-    &:hover { color: var(--nd-text); }
-  }
-  .el-tabs__active-bar { background: var(--nd-accent); height: 2px; }
-  .el-tabs__nav-wrap::after { background-color: var(--nd-border-soft); }
-}
-
 .header-right ::v-deep {
   .el-input__inner {
     background: var(--nd-row-soft);
@@ -890,9 +1103,10 @@ export default {
     color: var(--nd-text);
     &:hover { border-color: var(--nd-accent); color: var(--nd-accent); }
   }
-  .el-switch__label { color: var(--nd-text-sub); }
-  .el-switch__label.is-active { color: var(--nd-accent); }
 }
+
+.panel ::v-deep .el-progress-bar__outer { background-color: var(--nd-border-soft) !important; }
+.panel ::v-deep .el-tag { border-color: var(--nd-border-soft); }
 
 /* ---------- 动画 ---------- */
 @keyframes pulse {
@@ -901,12 +1115,38 @@ export default {
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1400px) {
-  .stats-row { grid-template-columns: repeat(3, 1fr); }
-  .grid-row.two-col { grid-template-columns: 1fr; }
+@media (max-width: 1500px) {
+  .node-body { grid-template-columns: 27% 1fr 27%; }
+  .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+@media (max-width: 1280px) {
+  .node-body {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "center center"
+      "l1 r1"
+      "l2 r2"
+      "l3 r2"
+      "cbottom cbottom";
+  }
+  .cell-center { min-height: 340px; }
+}
+
 @media (max-width: 900px) {
-  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .node-body {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "center"
+      "l1"
+      "l2"
+      "l3"
+      "r1"
+      "r2"
+      "cbottom";
+  }
+  .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
 
