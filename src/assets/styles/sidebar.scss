@@ -234,11 +234,6 @@
       gap: 5px;
     }
 
-    // 侧栏收起时隐藏分组标题（普通 div 不会随 el-menu collapse 自动隐藏）
-    .el-menu--collapse & .nav-group-title {
-      display: none;
-    }
-
     // 平铺的菜单项：圆角小块、统一左右内边距，去掉折叠层级的深缩进
     .el-menu-item {
       height: 40px;
@@ -251,6 +246,45 @@
         padding-left: 14px !important;
       }
     }
+  }
+}
+
+// 侧栏收起时（el-menu--collapse）的图标居中修正。
+// 注意选择器必须以 #app 开头：.el-menu--collapse 是 #app 的后代，
+// 写成 `.el-menu--collapse &`（& 含 #app）会变成 .el-menu--collapse #app，永远匹配不到。
+//
+// 1) 所有折叠态菜单项（含 nav-group 外独立的 el-menu-item / el-submenu__title）统一 flex 居中。
+//    el-menu-item 默认是 list-item，justify-content 无效，必须改 flex；同时清掉
+//    hideSidebar 里给图标加的 margin-left:20px，否则图标偏左。
+#app .sidebar-container .el-menu--collapse {
+  .el-menu-item,
+  .el-submenu > .el-submenu__title {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 0 !important;
+
+    .svg-icon {
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+  }
+}
+
+// 2) 展开式专属：nav-group 标题是普通 div，不会随 collapse 自动隐藏，需显式隐藏
+#app .sidebar-container .el-menu--collapse .nav-group {
+  margin-bottom: 6px;
+
+  .nav-group-title {
+    display: none;
+  }
+
+  .nav-group-items {
+    gap: 3px;
+  }
+
+  .el-menu-item {
+    margin: 0 8px;
   }
 }
 
