@@ -33,26 +33,76 @@
 
     <!-- 主体网格：中间集群拓扑（对应大屏的地图区），左右为卡片 -->
     <div class="node-body">
-      <!-- 左1：CPU 负载趋势 -->
+      <!-- 左1：当前节点 -->
       <div class="grid-cell cell-l1">
         <div class="panel">
           <div class="panel-header">
-            <span class="panel-title">CPU 负载趋势</span>
+            <span class="panel-title">当前节点</span>
+            <el-tag size="mini" :type="broker.node_status === 'Running' ? 'success' : 'danger'" effect="light">
+              {{ broker.node_status === 'Running' ? '运行中' : '离线' }}
+            </el-tag>
           </div>
           <div class="panel-body">
-            <div class="chart-container" ref="cpuChart"></div>
+            <div class="info-row">
+              <div class="info-item" v-for="field in nodeFields" :key="field.key">
+                <span class="info-label">{{ field.label }}</span>
+                <span class="info-value" :class="{ highlight: field.key === 'node' }" :title="fieldValue(field.key)">{{ fieldValue(field.key) }}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 左2：内存使用趋势 -->
+      <!-- 左2：节点信息卡片 -->
       <div class="grid-cell cell-l2">
         <div class="panel">
           <div class="panel-header">
-            <span class="panel-title">内存使用趋势</span>
+            <span class="panel-title">节点信息</span>
+            <span class="panel-count">{{ onlineCount }} / {{ nodes.length }} 在线</span>
           </div>
           <div class="panel-body">
-            <div class="chart-container" ref="memChart"></div>
+            <div class="node-cards">
+              <div
+                class="node-card"
+                v-for="row in nodes"
+                :key="row.node"
+                :class="{ 'is-offline': row.node_status !== 'Running' }"
+              >
+                <div class="nc-head">
+                  <span class="dot" :class="row.node_status === 'Running' ? 'on' : 'off'"></span>
+                  <span class="nc-name" :title="row.node">{{ row.node }}</span>
+                  <span class="nc-status">{{ row.node_status === 'Running' ? '在线' : '离线' }}</span>
+                </div>
+                <div class="nc-grid">
+                  <div class="nc-item">
+                    <span class="nc-label">进程</span>
+                    <span class="nc-value">{{ row.process_used }} / {{ row.process_available }}</span>
+                  </div>
+                  <div class="nc-item">
+                    <span class="nc-label">句柄</span>
+                    <span class="nc-value">{{ row.max_fds }}</span>
+                  </div>
+                  <div class="nc-item nc-item-wide">
+                    <span class="nc-label">负载 1/5/15</span>
+                    <span class="nc-value">{{ row.load1 }} / {{ row.load5 }} / {{ row.load15 }}</span>
+                  </div>
+                </div>
+                <div class="nc-mem">
+                  <div class="nc-mem-top">
+                    <span class="nc-label">内存</span>
+                    <span class="nc-value">{{ getMemPercent(row) }}%</span>
+                  </div>
+                  <el-progress
+                    :percentage="getMemPercent(row)"
+                    :stroke-width="4"
+                    :show-text="false"
+                    :color="getProgressColor(getMemPercent(row))"
+                  />
+                  <span class="nc-mem-text">{{ formatMemory(row.memory_used) }} / {{ formatMemory(row.memory_total) }}</span>
+                </div>
+              </div>
+              <div class="node-card is-empty" v-if="!nodes.length">暂无节点数据</div>
+            </div>
           </div>
         </div>
       </div>
@@ -151,62 +201,8 @@
         </div>
       </div>
 
-      <!-- 中间第3行：节点信息卡片 -->
+      <!-- 中间第3行：监听端口 -->
       <div class="grid-cell cell-center-bottom">
-        <div class="panel">
-          <div class="panel-header">
-            <span class="panel-title">节点信息</span>
-            <span class="panel-count">{{ onlineCount }} / {{ nodes.length }} 在线</span>
-          </div>
-          <div class="panel-body">
-            <div class="node-cards">
-              <div
-                class="node-card"
-                v-for="row in nodes"
-                :key="row.node"
-                :class="{ 'is-offline': row.node_status !== 'Running' }"
-              >
-                <div class="nc-head">
-                  <span class="dot" :class="row.node_status === 'Running' ? 'on' : 'off'"></span>
-                  <span class="nc-name" :title="row.node">{{ row.node }}</span>
-                  <span class="nc-status">{{ row.node_status === 'Running' ? '在线' : '离线' }}</span>
-                </div>
-                <div class="nc-grid">
-                  <div class="nc-item">
-                    <span class="nc-label">进程</span>
-                    <span class="nc-value">{{ row.process_used }} / {{ row.process_available }}</span>
-                  </div>
-                  <div class="nc-item">
-                    <span class="nc-label">句柄</span>
-                    <span class="nc-value">{{ row.max_fds }}</span>
-                  </div>
-                  <div class="nc-item nc-item-wide">
-                    <span class="nc-label">负载 1/5/15</span>
-                    <span class="nc-value">{{ row.load1 }} / {{ row.load5 }} / {{ row.load15 }}</span>
-                  </div>
-                </div>
-                <div class="nc-mem">
-                  <div class="nc-mem-top">
-                    <span class="nc-label">内存</span>
-                    <span class="nc-value">{{ getMemPercent(row) }}%</span>
-                  </div>
-                  <el-progress
-                    :percentage="getMemPercent(row)"
-                    :stroke-width="4"
-                    :show-text="false"
-                    :color="getProgressColor(getMemPercent(row))"
-                  />
-                  <span class="nc-mem-text">{{ formatMemory(row.memory_used) }} / {{ formatMemory(row.memory_total) }}</span>
-                </div>
-              </div>
-              <div class="node-card is-empty" v-if="!nodes.length">暂无节点数据</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右1：监听端口 -->
-      <div class="grid-cell cell-r1">
         <div class="panel">
           <div class="panel-header">
             <span class="panel-title">监听端口</span>
@@ -230,22 +226,26 @@
           </div>
         </div>
       </div>
-      <!-- 右2：当前节点信息（跨第 2-3 行） -->
+      <!-- 右1：CPU 负载趋势 -->
+      <div class="grid-cell cell-r1">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">CPU 负载趋势</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-container" ref="cpuChart"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右2：内存使用趋势（跨第 2-3 行） -->
       <div class="grid-cell cell-r2">
         <div class="panel">
           <div class="panel-header">
-            <span class="panel-title">当前节点</span>
-            <el-tag size="mini" :type="broker.node_status === 'Running' ? 'success' : 'danger'" effect="light">
-              {{ broker.node_status === 'Running' ? '运行中' : '离线' }}
-            </el-tag>
+            <span class="panel-title">内存使用趋势</span>
           </div>
           <div class="panel-body">
-            <div class="info-row">
-              <div class="info-item" v-for="field in nodeFields" :key="field.key">
-                <span class="info-label">{{ field.label }}</span>
-                <span class="info-value" :class="{ highlight: field.key === 'node' }" :title="fieldValue(field.key)">{{ fieldValue(field.key) }}</span>
-              </div>
-            </div>
+            <div class="chart-container" ref="memChart"></div>
           </div>
         </div>
       </div>
@@ -695,14 +695,14 @@ export default {
   flex: 1;
   display: grid;
   grid-template-columns: 25% 1fr 25%;
-  grid-template-rows: repeat(3, minmax(178px, 1fr));
+  grid-template-rows: repeat(3, minmax(200px, 1fr));
   grid-template-areas:
     "l1 center r1"
     "l2 center r2"
     "l3 cbottom r2";
   gap: 16px;
   margin-top: 16px;
-  min-height: 566px;
+  min-height: 632px;
 }
 
 .grid-cell {
@@ -907,16 +907,16 @@ export default {
 /* ---------- 节点信息卡片 ---------- */
 .node-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
   align-content: start;
 }
 
 .node-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 6px;
+  padding: 8px 10px;
   border-radius: 10px;
   background: var(--nd-row-soft);
   border: 1px solid var(--nd-border-soft);
@@ -969,7 +969,7 @@ export default {
 .nc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
+  gap: 4px 8px;
 }
 
 .nc-item {
@@ -991,7 +991,7 @@ export default {
   white-space: nowrap;
 }
 
-.nc-mem { display: flex; flex-direction: column; gap: 4px; }
+.nc-mem { display: flex; flex-direction: column; gap: 3px; }
 
 .nc-mem-top {
   display: flex;
@@ -1002,21 +1002,22 @@ export default {
 .nc-mem-text { font-size: 11px; color: var(--nd-text-sub); }
 
 /* ---------- 当前节点信息 ---------- */
-.info-row { display: flex; flex-direction: column; gap: 8px; }
+.info-row { display: flex; flex-direction: column; gap: 4px; }
 
 .info-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 3px 10px;
+  border-radius: 6px;
   background: var(--nd-row-soft);
+  line-height: 1.5;
   transition: background-color 0.15s ease;
 
   &:hover { background: var(--nd-hover); }
 }
 
-.info-label { font-size: 12px; color: var(--nd-text-sub); }
+.info-label { font-size: 11px; color: var(--nd-text-sub); }
 
 .info-value {
   min-width: 0;
@@ -1025,7 +1026,7 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--nd-text-soft);
   &.highlight {
     color: var(--nd-accent);
@@ -1117,7 +1118,6 @@ export default {
 /* ---------- 响应式 ---------- */
 @media (max-width: 1500px) {
   .node-body { grid-template-columns: 27% 1fr 27%; }
-  .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1280px) {
