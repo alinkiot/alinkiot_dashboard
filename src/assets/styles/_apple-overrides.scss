@@ -150,7 +150,12 @@
   // Match Element UI's full selector: .el-table--enable-row-hover .el-table__body tr:hover>td
   .el-table__body tr:hover > td.el-table__cell,
   .el-table__body tr.hover-row > td.el-table__cell {
-    background-color: rgba(0, 113, 227, 0.03) !important;
+    // 原来写死 3% 的苹果蓝，在白底上几乎看不出来，也不跟随主题色。
+    // 改为当前主题色（layout 写到 body 上的 --current-color）与白色混合 6% 的不透明色。
+    // 必须不透明：从深色主题切回来时，Chrome 不重绘行背景，半透明的 hover 色会透出残留的深色。
+    // 不支持 color-mix 的浏览器退回到第一行的固定色。
+    background-color: #f0f6fd !important;
+    background-color: color-mix(in srgb, var(--current-color, #0071e3) 6%, #ffffff) !important;
   }
 }
 

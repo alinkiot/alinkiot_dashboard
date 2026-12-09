@@ -46,6 +46,13 @@ function buildTableStyle(theme) {
     .${theme} .el-table th.el-table__cell {
       background-color: ${headerBg} !important;
     }
+    /* 深色主题把背景画在 td 上；切回亮色后 td 变成 transparent，背景本应由 tr 的白色透出，
+       但 Chrome 不会重绘 tr 的背景，单元格会一直保留深色，直到刷新。
+       给 td 一个明确的背景（继承 tr）让单元格自己重绘。不加 !important，
+       斑马纹、hover、当前行等规则照常覆盖它。 */
+    .${theme} .el-table td.el-table__cell {
+      background-color: inherit;
+    }
   `
 }
 
