@@ -21,16 +21,6 @@
       </div>
     </div>
 
-    <!-- 集群概览：一行六个指标卡（保持原有一行风格） -->
-    <div class="stats-row">
-      <div class="stat-card" v-for="item in statCards" :key="item.key">
-        <div class="stat-info">
-          <span class="stat-label">{{ item.label }}</span>
-          <span class="stat-value">{{ item.value }}</span>
-        </div>
-      </div>
-    </div>
-
     <!-- 主体网格：中间集群拓扑（对应大屏的地图区），左右为卡片 -->
     <div class="node-body">
       <!-- 左1：当前节点 -->
@@ -285,22 +275,6 @@ export default {
     },
     onlineCount() {
       return this.nodes.filter(n => n.node_status === 'Running').length
-    },
-    statCards() {
-      const totalConn = this.stats.reduce((sum, s) => sum + (s['connections.count'] || 0), 0)
-      const totalTopics = this.stats.reduce((sum, s) => sum + (s['topics.count'] || 0), 0)
-      const totalSessions = this.stats.reduce((sum, s) => sum + (s['sessions.count'] || 0), 0)
-      const totalSubs = this.stats.reduce((sum, s) => sum + (s['suboptions.count'] || 0), 0)
-      const onlineCount = this.nodes.filter(n => n.node_status === 'Running').length
-
-      return [
-        { key: 'nodes', label: '节点', value: this.nodes.length },
-        { key: 'online', label: '在线', value: onlineCount + '/' + this.nodes.length },
-        { key: 'connections', label: '连接', value: this.formatNum(totalConn) },
-        { key: 'topics', label: '主题', value: this.formatNum(totalTopics) },
-        { key: 'sessions', label: '会话', value: this.formatNum(totalSessions) },
-        { key: 'subscriptions', label: '订阅', value: this.formatNum(totalSubs) }
-      ]
     },
     /* 节点环的纵向补偿。
        节点从正上方（-90°）开始均分，节点数不是 2/4/6 时，最下面的节点不会出现在
@@ -805,37 +779,6 @@ export default {
 
 .header-right { display: flex; align-items: center; gap: 10px; }
 
-/* ---------- 集群概览：一行六个指标卡 ---------- */
-.stats-row {
-  flex-shrink: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.stat-card {
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: var(--nd-surface);
-  border: 1px solid var(--nd-surface-border);
-  min-width: 0;
-}
-
-.stat-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.stat-label { font-size: 12px; color: var(--nd-text-sub); }
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--nd-text);
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ---------- 主体网格（与大屏 screen-body 同构） ---------- */
 .node-body {
   flex: 1;
@@ -1328,7 +1271,6 @@ export default {
       "r2"
       "bottom";
   }
-  .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-cell.cell-bottom { grid-template-columns: 1fr; }
 }
 </style>
