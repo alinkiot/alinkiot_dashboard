@@ -74,6 +74,25 @@ function migrateLightToDayBlue(themeObj) {
   })
 }
 
+// 已保存的旧深空黑配置里的色值，自动迁移到 letu-smart 科技蓝预设。
+const OLD_DARK_COLORS = {
+  theme: '#2997ff',
+  headerBgColor: '#1d1d1f',
+  bodyBgColor: '#1d1d1f',
+  rightToolbarColor: '#f5f5f7'
+}
+
+function migrateDarkToTechBlue(themeObj) {
+  if (!themeObj || themeObj.sideTheme !== 'theme-dark') return
+  const preset = appleThemePresets['theme-dark']
+  Object.keys(OLD_DARK_COLORS).forEach(key => {
+    const value = themeObj[key]
+    if (typeof value === 'string' && value.toLowerCase() === OLD_DARK_COLORS[key].toLowerCase()) {
+      themeObj[key] = preset[key]
+    }
+  })
+}
+
 // 旧默认侧栏宽度迁移：260（最初） / 228（上一版）统一对齐到参考主题的 220
 function migrateLegacySidebarWidth(themeObj) {
   if (!themeObj) return
@@ -87,6 +106,7 @@ function applyAppleMigration(themeObj) {
   migrateGreenToIndustrial(themeObj)
   migrateMidnightToCyan(themeObj)
   migrateLightToDayBlue(themeObj)
+  migrateDarkToTechBlue(themeObj)
   migrateLegacySidebarWidth(themeObj)
   const preset = appleThemePresets[themeObj.sideTheme]
   if (!preset) return
@@ -192,6 +212,7 @@ const mutations = {
           migrateGreenToIndustrial(storageSetting)
           migrateMidnightToCyan(storageSetting)
           migrateLightToDayBlue(storageSetting)
+          migrateDarkToTechBlue(storageSetting)
           migrateLegacySidebarWidth(storageSetting)
           defSetting = storageSetting
         }

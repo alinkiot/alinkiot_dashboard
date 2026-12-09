@@ -15,7 +15,7 @@ const THEME_CLASSES = ['theme-light', 'theme-dark', 'theme-dark-blue', 'theme-bl
 const TABLE_BG = {
   'theme-light':     '#ffffff',
   'theme-blue':      '#ffffff',
-  'theme-dark':      '#1d1d1f',
+  'theme-dark':      '#0d1526',
   'theme-dark-blue': '#060b1a',
   'theme-green':     '#0d1b1b'
 }
@@ -23,7 +23,7 @@ const TABLE_BG = {
 const TABLE_HEADER_BG = {
   'theme-light':     '#eaf1fb',
   'theme-blue':      '#f5f7fa',
-  'theme-dark':      '#2a2a2d',
+  'theme-dark':      '#121c30',
   'theme-dark-blue': '#16305e',
   'theme-green':     '#1d3935'
 }

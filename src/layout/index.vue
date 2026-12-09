@@ -153,8 +153,8 @@ export default {
 
   // Dark theme header frosted glass — distinct per theme
   .theme-dark .fixed-header {
-    background: rgba(29, 29, 31, 0.72) !important;
-    border-bottom-color: rgba(255, 255, 255, 0.06);
+    background: rgba(6, 11, 22, 0.72) !important;
+    border-bottom-color: rgba(102, 146, 224, 0.15);
   }
   .theme-dark-blue .fixed-header {
     background: rgba(6, 11, 26, 0.72) !important;
@@ -206,7 +206,7 @@ export default {
 <style lang="scss">
 // App-wrapper background per theme (non-scoped, body class is outside component)
 .theme-light .app-wrapper { background-color: #f2f6fc; }
-.theme-dark .app-wrapper { background-color: #1d1d1f; }
+.theme-dark .app-wrapper { background-color: #050810; }
 .theme-dark-blue .app-wrapper { background-color: #060b1a; }
 .theme-blue .app-wrapper { background-color: #f5f5f7; }
 .theme-green .app-wrapper { background-color: #0d1b1b; }

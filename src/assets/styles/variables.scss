@@ -17,13 +17,13 @@ $base-logo-title-color: #193351;
 $base-sub-menu-hover: rgba(40,97,196,0.09);
 $base-sub-menu-background: #eaf1fb;
 
-// Dark (暗色)
-$dark-menu-color:rgba(255,255,255,0.85);
-$dark-menu-background: #1d1d1f;
-$dark-logo-title-color: #f5f5f7;
-$dark-sub-menu-hover: rgba(255,255,255,0.06);
-// 子菜单底色统一规则：只比主底色压暗一档（约 10%），保证“展开”是层次而不是“挖洞”
-$dark-sub-menu-background: #1a1a1c;
+// Dark (科技蓝 / letu-smart tech-blue)
+$dark-menu-color:#9fb0cc;
+$dark-menu-background: #0a1120;
+$dark-logo-title-color: #e9eff9;
+$dark-sub-menu-hover: rgba(59,130,246,0.13);
+// 子菜单底色统一规则：只比主底色压暗一档，保证"展开"是层次而不是"挖洞"
+$dark-sub-menu-background: #070d18;
 
 
 // Dark Blue (深蓝青光 / highway-command)

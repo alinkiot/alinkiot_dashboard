@@ -4,7 +4,7 @@ import defaultSettings from '@/settings'
 // 与 store/modules/settings.js 中的 appleThemePresets 保持一致
 export const appleThemePresets = {
   'theme-light': { headerBgColor: '#e6effc', bodyBgColor: '#f2f6fc', rightToolbarColor: '#193351', theme: '#2861c4' },
-  'theme-dark': { headerBgColor: '#1d1d1f', bodyBgColor: '#1d1d1f', rightToolbarColor: '#f5f5f7', theme: '#2997ff' },
+  'theme-dark': { headerBgColor: '#050810', bodyBgColor: '#050810', rightToolbarColor: '#e9eff9', theme: '#3b82f6' },
   'theme-dark-blue': { headerBgColor: '#060b1a', bodyBgColor: '#060b1a', rightToolbarColor: '#dce6ff', theme: '#2bd4ff' },
   'theme-blue': { headerBgColor: '#0a2a5e', bodyBgColor: '#f5f5f7', rightToolbarColor: '#eaf3ff', theme: '#0071e3' },
   'theme-green': { headerBgColor: '#091614', bodyBgColor: '#0d1b1b', rightToolbarColor: '#d6f1e7', theme: '#6ce9b2' }
@@ -34,7 +34,7 @@ export function isDarkTheme(sideTheme) {
 // 内置主题的元信息（id/显示名/sideTheme/缩略图展示色 swatch）
 export const BUILTIN_THEME_META = [
   { id: 'builtin-theme-light', name: '明亮蓝白', sideTheme: 'theme-light', swatch: '#f2f6fc' },
-  { id: 'builtin-theme-dark', name: '深空黑', sideTheme: 'theme-dark', swatch: '#1d1d1f' },
+  { id: 'builtin-theme-dark', name: '深空蓝', sideTheme: 'theme-dark', swatch: '#050810' },
   { id: 'builtin-theme-dark-blue', name: '深蓝青光', sideTheme: 'theme-dark-blue', swatch: '#060b1a' },
   { id: 'builtin-theme-blue', name: '科技蓝', sideTheme: 'theme-blue', swatch: '#2563EB' },
   { id: 'builtin-theme-green', name: '工业青绿', sideTheme: 'theme-green', swatch: '#091614' }

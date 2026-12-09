@@ -381,33 +381,36 @@
 }
 
 // Per-theme body backgrounds
-.theme-dark body { background-color: #1d1d1f; }
+.theme-dark body { background-color: #050810; }
 .theme-dark-blue body { background-color: #060b1a; }
 .theme-green body { background-color: #0d1b1b; }
 
 // ============================================================
-// theme-dark (深空黑) — Pure Apple dark, #af52de accent
+// theme-dark (科技蓝) — letu-smart / tech-blue dark 配色
+// bg #050810 / panel rgba(13,21,38,.72) / line rgba(102,146,224,.15)
+// txt #e9eff9 / sub #9fb0cc / accent #3b82f6 / accent-2 #22d3ee
+// 保留 theme-dark ID 以兼容旧配置
 // ============================================================
 .theme-dark {
-  $card-bg: #272729;
-  $input-bg: #2a2a2d;
-  $surface-bg: #1d1d1f;
-  $hover: rgba(0, 113, 227, 0.08);
-  $select-hover: rgba(0, 113, 227, 0.12);
-  $accent: #0071e3;
+  $card-bg: #0d1526;
+  $input-bg: #121c30;
+  $surface-bg: #050810;
+  $hover: rgba(59, 130, 246, 0.12);
+  $select-hover: rgba(59, 130, 246, 0.18);
+  $accent: #3b82f6;
 
   .register-form,
   .app-container,
   .el-card {
     background-color: $card-bg !important;
-    color: #f5f5f7 !important;
+    color: #e9eff9 !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
   }
 
   // 登录卡片：用主题色但保留毛玻璃半透明
   .login-page {
-    background-color: rgba(39, 39, 41, 0.85) !important;
-    color: #f5f5f7 !important;
+    background-color: rgba(13, 21, 38, 0.85) !important;
+    color: #e9eff9 !important;
   }
 
   .pagination-container {
@@ -420,7 +423,7 @@
   }
 
   .el-input-group {
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(102,146,224,0.26) !important;
     border-radius: 8px !important;
     .el-input-group__append, .el-input-group__prepend {
       background-color: transparent !important;
@@ -433,7 +436,7 @@
     background-color: $card-bg !important;
     th, td { background-color: $card-bg !important; }
     th.el-table__cell { background-color: $input-bg !important; }
-    &__empty-block { background-color: $card-bg !important; color: rgba(255,255,255,0.55) !important; }
+    &__empty-block { background-color: $card-bg !important; color: #9fb0cc !important; }
     .el-table__body tr:hover > td.el-table__cell,
     .el-table__body tr.hover-row > td.el-table__cell,
     .el-table__body tr.current-row > td.el-table__cell { background-color: $hover !important; }
@@ -446,79 +449,79 @@
   .el-drawer, .el-drawer__header,
   .el-message-box, .el-message-box__content, .el-message-box__title {
     background-color: $card-bg !important;
-    color: #f5f5f7 !important;
+    color: #e9eff9 !important;
   }
-  .el-message-box { border-color: rgba(255,255,255,0.08) !important; }
-  .el-dialog__title { color: #f5f5f7 !important; }
+  .el-message-box { border-color: rgba(102,146,224,0.15) !important; }
+  .el-dialog__title { color: #e9eff9 !important; }
 
   .el-upload--picture-card {
     background-color: $input-bg !important;
-    border-color: rgba(255,255,255,0.1) !important;
+    border-color: rgba(102,146,224,0.26) !important;
   }
 
   .el-collapse-item__header, .el-collapse-item__wrap {
     background-color: $card-bg !important;
   }
-  .el-collapse-item__content { background-color: $surface-bg !important; color: #f5f5f7 !important; padding-bottom: 0px; }
+  .el-collapse-item__content { background-color: $surface-bg !important; color: #e9eff9 !important; padding-bottom: 0px; }
 
   .el-tabs__header {
-    border-color: rgba(255,255,255,0.08) !important;
+    border-color: rgba(102,146,224,0.15) !important;
   }
   .el-tabs--border-card {
     background-color: $input-bg !important;
-    border-color: rgba(255,255,255,0.08) !important;
+    border-color: rgba(102,146,224,0.15) !important;
   }
   .el-tabs--border-card > .el-tabs__header {
     background-color: $surface-bg !important;
-    border-bottom-color: rgba(255,255,255,0.08) !important;
+    border-bottom-color: rgba(102,146,224,0.15) !important;
   }
   .el-tabs--border-card > .el-tabs__header .el-tabs__item {
-    color: rgba(255,255,255,0.55) !important;
-    &.is-active { background-color: rgba(0,113,227,0.15) !important; color: #f5f5f7 !important; border-right-color: rgba(255,255,255,0.08); border-left-color: rgba(255,255,255,0.08); border-bottom-color: $input-bg !important; }
+    color: #9fb0cc !important;
+    &.is-active { background-color: rgba(59,130,246,0.16) !important; color: #e9eff9 !important; border-right-color: rgba(102,146,224,0.15); border-left-color: rgba(102,146,224,0.15); border-bottom-color: $input-bg !important; }
   }
 
-  .el-tree { background-color: $card-bg !important; color: #f5f5f7 !important; }
+  .el-tree { background-color: $card-bg !important; color: #e9eff9 !important; }
   .el-tree-node__content:hover { background-color: $select-hover !important; }
-  .el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content { background-color: rgba(0,113,227,0.15) !important; }
+  .el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content { background-color: rgba(59,130,246,0.16) !important; }
 
   .el-popper, .el-dropdown-menu__item, .el-select-dropdown__item,
   .el-dropdown-menu__item--divided::before, .el-autocomplete-suggestion li {
-    background-color: $input-bg !important; color: #f5f5f7 !important; border-color: rgba(255,255,255,0.08) !important;
+    background-color: $input-bg !important; color: #e9eff9 !important; border-color: rgba(102,146,224,0.15) !important;
   }
   .popper__arrow::after { border-bottom-color: $input-bg !important; top: 0 !important; }
-  .popper__arrow { border-bottom-color: rgba(255,255,255,0.08) !important; }
+  .popper__arrow { border-bottom-color: rgba(102,146,224,0.15) !important; }
   .el-dropdown-menu, .el-select-dropdown { background-color: $input-bg !important; border: none !important; }
   .el-select-dropdown__item { &.hover, &:hover { background-color: $select-hover !important; } }
 
-  .el-select__tags .el-tag.el-tag--info { background-color: rgba(0,113,227,0.2) !important; color: #f5f5f7 !important; }
+  .el-select__tags .el-tag.el-tag--info { background-color: rgba(59,130,246,0.22) !important; color: #e9eff9 !important; }
 
   .el-button--default {
-    background-color: $input-bg !important; border-color: rgba(255,255,255,0.12) !important; color: #f5f5f7 !important;
-    &:hover, &:focus { color: #2997ff !important; border-color: #2997ff !important; background-color: rgba(41,151,255,0.08) !important; }
+    background-color: $input-bg !important; border-color: rgba(102,146,224,0.26) !important; color: #e9eff9 !important;
+    &:hover, &:focus { color: #3b82f6 !important; border-color: #3b82f6 !important; background-color: rgba(59,130,246,0.10) !important; }
   }
   .top-right-btn .el-button {
-    background-color: unset !important; color: rgba(255,255,255,0.55) !important;
-    &:hover { color: #2997ff !important; }
+    background-color: unset !important; color: #9fb0cc !important;
+    &:hover { color: #3b82f6 !important; }
   }
 
   .el-pagination .el-pager li {
-    background: $input-bg !important; color: rgba(255,255,255,0.55) !important;
+    background: $input-bg !important; color: #9fb0cc !important;
     &.active { background-color: $accent !important; color: #fff !important; }
   }
-  .btn-prev, .btn-next { background-color: $input-bg !important; color: rgba(255,255,255,0.55) !important; }
+  .btn-prev, .btn-next { background-color: $input-bg !important; color: #9fb0cc !important; }
 
   .tags-view-container .tags-view-wrapper .tags-view-item {
-    background-color: rgba(255,255,255,0.06) !important; color: rgba(255,255,255,0.55) !important;
-    &:hover:not(.active) { background-color: rgba(255,255,255,0.12) !important; color: #f5f5f7 !important; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    background-color: rgba(102,146,224,0.12) !important; color: #9fb0cc !important;
+    &:hover:not(.active) { background-color: rgba(102,146,224,0.26) !important; color: #e9eff9 !important; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
     &.active { background-color: $accent !important; color: #fff !important;
       &:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
     }
   }
 
-  .el-aside { background-color: $card-bg !important; color: #f5f5f7 !important; }
+  .el-aside { background-color: $card-bg !important; color: #e9eff9 !important; }
 
-  .vue-treeselect__control { background-color: $input-bg !important; border-color: rgba(255,255,255,0.1) !important; color: #f5f5f7 !important; }
-  .vue-treeselect__menu { background-color: $input-bg !important; color: #f5f5f7 !important; border-color: rgba(255,255,255,0.08) !important; }
+  .vue-treeselect__control { background-color: $input-bg !important; border-color: rgba(102,146,224,0.26) !important; color: #e9eff9 !important; }
+  .vue-treeselect__menu { background-color: $input-bg !important; color: #e9eff9 !important; border-color: rgba(102,146,224,0.15) !important; }
   .vue-treeselect__option--hover,
   .vue-treeselect__option--highlight,
   .vue-treeselect__label-container:hover { background-color: $select-hover !important; }
@@ -529,41 +532,41 @@
   .vue-treeselect__option--selected { background-color: $select-hover !important; color: $accent !important; }
   .vue-treeselect__checkbox--unchecked { background: transparent !important; }
 
-  .el-picker-panel__sidebar, .el-picker-panel__shortcut, .el-picker-panel__footer { background-color: $input-bg !important; color: #f5f5f7 !important; }
-  .el-date-table td.in-range div { background-color: rgba(0,113,227,0.12) !important; }
+  .el-picker-panel__sidebar, .el-picker-panel__shortcut, .el-picker-panel__footer { background-color: $input-bg !important; color: #e9eff9 !important; }
+  .el-date-table td.in-range div { background-color: rgba(59,130,246,0.13) !important; }
 
-  .list-group-item { background-color: $card-bg !important; border-color: rgba(255,255,255,0.06) !important; }
-  .pull-right { color: #2997ff !important; }
-  .el-popover__title { background-color: $input-bg !important; color: #f5f5f7 !important; }
+  .list-group-item { background-color: $card-bg !important; border-color: rgba(102,146,224,0.12) !important; }
+  .pull-right { color: #3b82f6 !important; }
+  .el-popover__title { background-color: $input-bg !important; color: #e9eff9 !important; }
 
-  .amap-info-content { background-color: $card-bg !important; color: #f5f5f7 !important; }
-  .amap-wrapper { border-color: rgba(255,255,255,0.08) !important; padding: 0px !important; }
-  .amap-search-box, .amap-search-box input { background-color: $input-bg !important; color: #f5f5f7 !important; border-color: rgba(255,255,255,0.1) !important; }
-  .el-vue-search-box-container .search-tips { background-color: $input-bg !important; color: #f5f5f7 !important; ul li.autocomplete-selected { background-color: $select-hover !important; } }
+  .amap-info-content { background-color: $card-bg !important; color: #e9eff9 !important; }
+  .amap-wrapper { border-color: rgba(102,146,224,0.15) !important; padding: 0px !important; }
+  .amap-search-box, .amap-search-box input { background-color: $input-bg !important; color: #e9eff9 !important; border-color: rgba(102,146,224,0.26) !important; }
+  .el-vue-search-box-container .search-tips { background-color: $input-bg !important; color: #e9eff9 !important; ul li.autocomplete-selected { background-color: $select-hover !important; } }
 
   .chart-box { background-color: $surface-bg !important; }
   .rules-box .loop-child::before { background-color: $card-bg !important; }
-  .app-container .el-menu, .app-container .el-submenu__title { background-color: $card-bg !important; color: #f5f5f7 !important; }
-  .app-container .el-menu-item { color: #f5f5f7 !important; }
+  .app-container .el-menu, .app-container .el-submenu__title { background-color: $card-bg !important; color: #e9eff9 !important; }
+  .app-container .el-menu-item { color: #e9eff9 !important; }
   .app-container .el-menu-item:hover, .app-container .el-menu-item:focus { background-color: $select-hover !important; }
-  .config-menu { border-color: rgba(255,255,255,0.1) !important; }
-  .ql-toolbar.ql-snow { background-color: $input-bg !important; border-color: rgba(255,255,255,0.08) !important; }
+  .config-menu { border-color: rgba(102,146,224,0.26) !important; }
+  .ql-toolbar.ql-snow { background-color: $input-bg !important; border-color: rgba(102,146,224,0.15) !important; }
 
   // --- Project Card ---
   .project-card {
     background-color: $card-bg !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(102,146,224,0.15) !important;
 
     &--active {
       border-color: $accent !important;
     }
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.15) !important;
+      border-color: rgba(102,146,224,0.42) !important;
     }
 
     .card-header-logo--placeholder {
-      background: rgba(0, 113, 227, 0.14) !important;
+      background: rgba(59,130,246,0.14) !important;
       color: $accent !important;
     }
 

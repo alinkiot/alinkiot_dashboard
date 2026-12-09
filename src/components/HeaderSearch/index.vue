@@ -437,7 +437,7 @@ export default {
 }
 
 /* ============================================================
-   深色主题适配（.theme-dark 深空黑 / .theme-dark-blue 午夜蓝 / .theme-green 工业青绿）
+   深色主题适配（.theme-dark 科技蓝 / .theme-dark-blue 深蓝青光 / .theme-green 工业青绿）
    面板为 fixed 定位且位于组件内，是 body 的后代，可用祖先选择器命中
    ============================================================ */
 .theme-dark,
@@ -486,12 +486,12 @@ export default {
         background: rgba(255, 255, 255, 0.08);
       }
       &.active {
-        background: #2997ff;
-        border-color: #2997ff;
-        box-shadow: 0 6px 18px rgba(41, 151, 255, 0.4);
+        background: var(--current-color, #3b82f6);
+        border-color: var(--current-color, #3b82f6);
+        box-shadow: 0 6px 18px var(--current-color-ring, rgba(59, 130, 246, 0.4));
       }
       .spotlight-cell-icon {
-        color: #2997ff;
+        color: var(--current-color, #3b82f6);
       }
       .spotlight-cell-title {
         color: #f5f5f7;

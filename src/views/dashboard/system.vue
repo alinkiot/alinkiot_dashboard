@@ -933,19 +933,19 @@ export default {
 }
 
 .theme-dark .node-dashboard {
-  --nd-accent: #2997ff;
-  --nd-accent-rgb: 41, 151, 255;
-  --nd-bg: #1d1d1f;
-  --nd-surface: #242426;
-  --nd-surface-border: rgba(255, 255, 255, 0.08);
-  --nd-text: #f5f5f7;
-  --nd-text-sub: rgba(245, 245, 247, 0.56);
-  --nd-text-soft: rgba(245, 245, 247, 0.85);
-  --nd-row-soft: rgba(255, 255, 255, 0.04);
-  --nd-hover: rgba(255, 255, 255, 0.07);
-  --nd-th-bg: rgba(255, 255, 255, 0.04);
-  --nd-border-soft: rgba(255, 255, 255, 0.08);
-  --nd-danger: #ff453a;
+  --nd-accent: #3b82f6;
+  --nd-accent-rgb: 59, 130, 246;
+  --nd-bg: #050810;
+  --nd-surface: #0d1526;
+  --nd-surface-border: rgba(102, 146, 224, 0.22);
+  --nd-text: #e9eff9;
+  --nd-text-sub: rgba(159, 176, 204, 0.85);
+  --nd-text-soft: rgba(233, 239, 249, 0.88);
+  --nd-row-soft: rgba(59, 130, 246, 0.06);
+  --nd-hover: rgba(59, 130, 246, 0.12);
+  --nd-th-bg: rgba(59, 130, 246, 0.08);
+  --nd-border-soft: rgba(102, 146, 224, 0.16);
+  --nd-danger: #fb7185;
 }
 
 .theme-dark-blue .node-dashboard {

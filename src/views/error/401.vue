@@ -119,7 +119,7 @@ export default {
   .text-jumbo { color: #f5f5f7; }
   h2 { color: #f5f5f7; }
   h6 { color: rgba(255, 255, 255, 0.55); }
-  .list-unstyled a { color: #2997ff; &:hover { color: #5eb0ff; } }
+  .list-unstyled a { color: var(--current-color, #3b82f6); &:hover { color: var(--current-color-focus, #60a5fa); } }
   img { opacity: 0.3; }
 }
 </style>

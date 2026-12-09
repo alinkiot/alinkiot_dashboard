@@ -926,17 +926,21 @@ $text-dim: var(--sc-text-dim-color);
     --sc-item-border: rgba(64, 120, 255, 0.16);
   }
 
-  // 深空黑
+  // 科技蓝（letu-smart dark）
   &.screen-theme-dark {
-    --sc-accent: #2997ff;
-    --sc-accent-rgb: 41, 151, 255;
-    --sc-accent-2: #5fb4ff;
-    --sc-accent-2-rgb: 95, 180, 255;
-    --sc-text: #f5f5f7;
-    --sc-text-dim-color: #9a9aa3;
-    --sc-sub-color: rgba(245, 245, 247, 0.5);
-    --sc-card-bg: #242426;
-    --sc-bg: #1d1d1f;
+    --sc-accent: #3b82f6;
+    --sc-accent-rgb: 59, 130, 246;
+    --sc-accent-2: #22d3ee;
+    --sc-accent-2-rgb: 34, 211, 238;
+    --sc-text: #e9eff9;
+    --sc-text-dim-color: #9fb0cc;
+    --sc-sub-color: rgba(159, 176, 204, 0.75);
+    --sc-card-bg: #0d1526;
+    --sc-card-border: rgba(102, 146, 224, 0.22);
+    --sc-title-color: #e9eff9;
+    --sc-item-bg: rgba(59, 130, 246, 0.06);
+    --sc-item-border: rgba(102, 146, 224, 0.16);
+    --sc-bg: #050810;
   }
 
   // 工业青绿
@@ -1431,7 +1435,7 @@ $text-dim: var(--sc-text-dim-color);
 .screen-project-dialog {
   &.screen-theme-blue { @include sp-vars(#0f3268, #e6f3ff, #8bb4d8, #22d3ee, '34, 211, 238', #04121f); }
   &.screen-theme-dark-blue { @include sp-vars(#101e42, #dce6ff, #99acd6, #2bd4ff, '43, 212, 255', #060b1a); }
-  &.screen-theme-dark { @include sp-vars(#242426, #f5f5f7, #9a9aa3, #2997ff, '41, 151, 255', #0a0a0c); }
+  &.screen-theme-dark { @include sp-vars(#0d1526, #e9eff9, #9fb0cc, #3b82f6, '59, 130, 246', #050810); }
   &.screen-theme-green { @include sp-vars(#0d1b1b, #e9f8f1, #a3c4b8, #6ce9b2, '108, 233, 178', #07120f); }
   &.screen-theme-light { @include sp-vars(#ffffff, #193351, #516985, #2861c4, '40, 97, 196', #f2f6fc, false); }
 }

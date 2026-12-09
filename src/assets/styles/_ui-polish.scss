@@ -45,7 +45,20 @@ body.theme-green {
   --ui-danger-bg: rgba(255, 59, 48, 0.18);
   --ui-success-bg: rgba(52, 199, 89, 0.18);
 }
-body.theme-dark { --ui-surface-raised: #2a2a2d; }
+// theme-dark = 科技蓝（letu-smart）：文字/边框走蓝灰调，不是纯白 alpha
+body.theme-dark {
+  --ui-text-primary: #e9eff9;
+  --ui-text-secondary: #9fb0cc;
+  --ui-text-tertiary: #66799a;
+  --ui-surface: rgba(102, 146, 224, 0.06);
+  --ui-surface-2: rgba(102, 146, 224, 0.10);
+  --ui-border: rgba(102, 146, 224, 0.15);
+  --ui-surface-raised: #121c30;
+  --ui-code-bg: #050810;
+  --ui-code-hd-bg: #0d1526;
+  --ui-code-border: rgba(102, 146, 224, 0.26);
+  --ui-code-text: #e9eff9;
+}
 body.theme-dark-blue { --ui-surface-raised: #16305e; }
 body.theme-green { --ui-surface-raised: #1d3935; }
 body.theme-dark-blue {

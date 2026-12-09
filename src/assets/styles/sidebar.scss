@@ -446,9 +446,38 @@
   }
 }
 
+// === 科技蓝主题（letu-smart）：侧栏 hover / 激活用 accent 蓝调 ===
 .theme-dark {
+  #app .sidebar-container {
+    .submenu-title-noDropdown,
+    .el-submenu__title {
+      &:hover {
+        background-color: rgba(59, 130, 246, 0.13) !important;
+      }
+    }
+    & .nest-menu .el-submenu>.el-submenu__title,
+    & .el-submenu .el-menu-item {
+      &:hover {
+        background-color: rgba(59, 130, 246, 0.13) !important;
+      }
+    }
+  }
+  .el-menu--vertical {
+    .nest-menu .el-submenu>.el-submenu__title,
+    .el-menu-item {
+      &:hover {
+        background-color: rgba(59, 130, 246, 0.13) !important;
+      }
+    }
+  }
+
   .el-menu--vertical .el-menu--popup {
-    background-color: #1a1a1c !important;
+    background-color: #0f1828 !important;
+  }
+
+  #app .sidebar-container .el-menu-item.is-active,
+  .el-menu--vertical .el-menu-item.is-active {
+    background-color: rgba(59, 130, 246, 0.20) !important;
   }
 }
 

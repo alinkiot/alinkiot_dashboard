@@ -89,7 +89,7 @@ export default {
     .redirect {
       color: rgba(255, 255, 255, 0.35);
       &:hover {
-        color: #2997ff;
+        color: var(--current-color, #3b82f6);
       }
     }
     .no-redirect {
