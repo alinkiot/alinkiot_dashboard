@@ -5,7 +5,7 @@ import defaultSettings from '@/settings'
 export const appleThemePresets = {
   'theme-light': { headerBgColor: '#fbfbfd', bodyBgColor: '#f5f5f7', rightToolbarColor: '#1d1d1f', theme: '#0071e3' },
   'theme-dark': { headerBgColor: '#1d1d1f', bodyBgColor: '#1d1d1f', rightToolbarColor: '#f5f5f7', theme: '#2997ff' },
-  'theme-dark-blue': { headerBgColor: '#111D42', bodyBgColor: '#0C1535', rightToolbarColor: '#dce4f8', theme: '#4267c4' },
+  'theme-dark-blue': { headerBgColor: '#060b1a', bodyBgColor: '#060b1a', rightToolbarColor: '#dce6ff', theme: '#2bd4ff' },
   'theme-blue': { headerBgColor: '#0a2a5e', bodyBgColor: '#f5f5f7', rightToolbarColor: '#eaf3ff', theme: '#0071e3' },
   'theme-green': { headerBgColor: '#091614', bodyBgColor: '#0d1b1b', rightToolbarColor: '#d6f1e7', theme: '#6ce9b2' }
 }
@@ -18,7 +18,7 @@ export const DARK_THEMES = ['theme-dark', 'theme-dark-blue', 'theme-green']
 const AMAP_STYLES = {
   'theme-light': 'amap://styles/normal',
   'theme-blue': 'amap://styles/blue',
-  'theme-dark-blue': 'amap://styles/blue',
+  'theme-dark-blue': 'amap://styles/dark',
   'theme-dark': 'amap://styles/dark',
   'theme-green': 'amap://styles/dark'
 }
@@ -35,7 +35,7 @@ export function isDarkTheme(sideTheme) {
 export const BUILTIN_THEME_META = [
   { id: 'builtin-theme-light', name: '明亮白', sideTheme: 'theme-light', swatch: '#f5f5f7' },
   { id: 'builtin-theme-dark', name: '深空黑', sideTheme: 'theme-dark', swatch: '#1d1d1f' },
-  { id: 'builtin-theme-dark-blue', name: '午夜蓝', sideTheme: 'theme-dark-blue', swatch: '#111D42' },
+  { id: 'builtin-theme-dark-blue', name: '深蓝青光', sideTheme: 'theme-dark-blue', swatch: '#060b1a' },
   { id: 'builtin-theme-blue', name: '科技蓝', sideTheme: 'theme-blue', swatch: '#2563EB' },
   { id: 'builtin-theme-green', name: '工业青绿', sideTheme: 'theme-green', swatch: '#091614' }
 ]

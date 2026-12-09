@@ -16,7 +16,7 @@ const TABLE_BG = {
   'theme-light':     '#ffffff',
   'theme-blue':      '#ffffff',
   'theme-dark':      '#1d1d1f',
-  'theme-dark-blue': '#0C1535',
+  'theme-dark-blue': '#060b1a',
   'theme-green':     '#0d1b1b'
 }
 // 表头使用独立的表面色，与表格主体拉开层次，同时沿用各主题的输入框底色。
@@ -24,7 +24,7 @@ const TABLE_HEADER_BG = {
   'theme-light':     '#f5f7fa',
   'theme-blue':      '#f5f7fa',
   'theme-dark':      '#2a2a2d',
-  'theme-dark-blue': '#1E2D68',
+  'theme-dark-blue': '#16305e',
   'theme-green':     '#1d3935'
 }
 

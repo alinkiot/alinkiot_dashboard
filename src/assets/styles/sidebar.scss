@@ -318,19 +318,19 @@
   }
 }
 
-// === 午夜蓝主题：侧栏 hover 用蓝色调，与主题更协调 ===
+// === 深蓝青光主题：侧栏 hover 用青蓝色调 ===
 .theme-dark-blue {
   #app .sidebar-container {
     .submenu-title-noDropdown,
     .el-submenu__title {
       &:hover {
-        background-color: rgba(66, 103, 196, 0.28) !important;
+        background-color: rgba(43, 212, 255, 0.14) !important;
       }
     }
     & .nest-menu .el-submenu>.el-submenu__title,
     & .el-submenu .el-menu-item {
       &:hover {
-        background-color: rgba(66, 103, 196, 0.28) !important;
+        background-color: rgba(43, 212, 255, 0.14) !important;
       }
     }
   }
@@ -338,18 +338,18 @@
     .nest-menu .el-submenu>.el-submenu__title,
     .el-menu-item {
       &:hover {
-        background-color: rgba(66, 103, 196, 0.28) !important;
+        background-color: rgba(43, 212, 255, 0.14) !important;
       }
     }
   }
 
   .el-menu--vertical .el-menu--popup {
-    background-color: #0D1839 !important;
+    background-color: #081129 !important;
   }
 
   #app .sidebar-container .el-menu-item.is-active,
   .el-menu--vertical .el-menu-item.is-active {
-    background-color: rgba(66, 103, 196, 0.32) !important;
+    background-color: rgba(43, 212, 255, 0.2) !important;
   }
 }
 

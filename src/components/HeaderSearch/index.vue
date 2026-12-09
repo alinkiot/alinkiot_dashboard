@@ -516,9 +516,9 @@ export default {
   }
 }
 
-/* 午夜蓝：面板偏蓝 */
+/* 深蓝青光：面板用主题卡片色 */
 .theme-dark-blue .spotlight-panel {
-  background: #111d42;
+  background: #101e42;
 }
 
 /* 工业青绿：面板偏青绿 */

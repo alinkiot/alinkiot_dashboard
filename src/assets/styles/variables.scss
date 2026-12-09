@@ -26,14 +26,13 @@ $dark-sub-menu-hover: rgba(255,255,255,0.06);
 $dark-sub-menu-background: #1a1a1c;
 
 
-// Dark Blue (午夜蓝)
-$dark-blue-menu-color:rgba(255,255,255,0.85);
-$dark-blue-menu-background:#111D42;
-$dark-blue-logo-title-color: #f5f5f7;
-$dark-blue-sub-menu-hover: rgba(66, 103, 196, 0.25);
-// 子菜单底色只比主底色压暗一档即可；原来的 #091027 与 #111D42 差距过大，
-// 展开后会在侧栏中间形成一条接近纯黑的“洞”
-$dark-blue-sub-menu-background: #0D1839;
+// Dark Blue (深蓝青光 / highway-command)
+$dark-blue-menu-color:rgba(220,230,255,0.9);
+$dark-blue-menu-background:#0b1733;
+$dark-blue-logo-title-color: #dce6ff;
+$dark-blue-sub-menu-hover: rgba(43, 212, 255, 0.18);
+// 子菜单底色只比主底色压暗一档，展开后不会在侧栏中间形成接近纯黑的"洞"
+$dark-blue-sub-menu-background: #081129;
 
 // Blue (科技蓝/企业蓝)
 $blue-menu-color:rgba(255,255,255,0.85);

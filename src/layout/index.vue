@@ -157,8 +157,8 @@ export default {
     border-bottom-color: rgba(255, 255, 255, 0.06);
   }
   .theme-dark-blue .fixed-header {
-    background: rgba(17, 29, 66, 0.72) !important;
-    border-bottom-color: rgba(66, 103, 196, 0.12);
+    background: rgba(6, 11, 26, 0.72) !important;
+    border-bottom-color: rgba(64, 120, 255, 0.16);
   }
   .theme-green .fixed-header {
     background: rgba(13, 27, 27, 0.72) !important;
@@ -207,7 +207,7 @@ export default {
 // App-wrapper background per theme (non-scoped, body class is outside component)
 .theme-light .app-wrapper { background-color: #f5f5f7; }
 .theme-dark .app-wrapper { background-color: #1d1d1f; }
-.theme-dark-blue .app-wrapper { background-color: #0C1535; }
+.theme-dark-blue .app-wrapper { background-color: #060b1a; }
 .theme-blue .app-wrapper { background-color: #f5f5f7; }
 .theme-green .app-wrapper { background-color: #0d1b1b; }
 </style>

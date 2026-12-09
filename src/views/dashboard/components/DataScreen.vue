@@ -909,10 +909,21 @@ $text-dim: var(--sc-text-dim-color);
   &.is-fullscreen { height: 100vh; }
 
   /* ===== 各主题变量覆盖 ===== */
-  // 科技蓝、午夜蓝：沿用上面的默认值
+  // 深蓝青光（highway-command / night-cyan）
   &.screen-theme-dark-blue {
-    --sc-bg: #0c1535;
-    --sc-card-bg: #131e48;
+    --sc-accent: #2bd4ff;
+    --sc-accent-rgb: 43, 212, 255;
+    --sc-accent-2: #3d7bff;
+    --sc-accent-2-rgb: 61, 123, 255;
+    --sc-text: #dce6ff;
+    --sc-text-dim-color: #99acd6;
+    --sc-bg: #060b1a;
+    --sc-card-bg: #101e42;
+    --sc-card-border: rgba(64, 120, 255, 0.22);
+    --sc-title-color: #dce6ff;
+    --sc-sub-color: rgba(153, 172, 214, 0.75);
+    --sc-item-bg: rgba(61, 123, 255, 0.06);
+    --sc-item-border: rgba(64, 120, 255, 0.16);
   }
 
   // 深空黑
@@ -1419,7 +1430,7 @@ $text-dim: var(--sc-text-dim-color);
 .alarm-tooltip,
 .screen-project-dialog {
   &.screen-theme-blue { @include sp-vars(#0f3268, #e6f3ff, #8bb4d8, #22d3ee, '34, 211, 238', #04121f); }
-  &.screen-theme-dark-blue { @include sp-vars(#131e48, #e6ecfb, #9fb0dc, #22d3ee, '34, 211, 238', #04121f); }
+  &.screen-theme-dark-blue { @include sp-vars(#101e42, #dce6ff, #99acd6, #2bd4ff, '43, 212, 255', #060b1a); }
   &.screen-theme-dark { @include sp-vars(#242426, #f5f5f7, #9a9aa3, #2997ff, '41, 151, 255', #0a0a0c); }
   &.screen-theme-green { @include sp-vars(#0d1b1b, #e9f8f1, #a3c4b8, #6ce9b2, '108, 233, 178', #07120f); }
   &.screen-theme-light { @include sp-vars(#ffffff, #1d1d1f, #6e6e73, #0071e3, '0, 113, 227', #ffffff, false); }
