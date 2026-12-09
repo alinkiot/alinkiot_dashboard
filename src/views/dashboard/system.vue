@@ -108,43 +108,6 @@
       </div>
 
       <!-- 左3：状态统计 -->
-      <div class="grid-cell cell-l3">
-        <div class="panel">
-          <div class="panel-header">
-            <span class="panel-title">状态统计</span>
-          </div>
-          <div class="panel-body">
-            <el-table :data="stats" size="small">
-              <el-table-column label="节点" min-width="150">
-                <template slot-scope="{ row }">
-                  <div class="node-cell"><span class="dot on"></span>{{ row.node }}</div>
-                </template>
-              </el-table-column>
-              <el-table-column label="连接" width="100" align="center">
-                <template slot-scope="{ row }">
-                  <span class="val">{{ row['connections.count'] }}</span><span class="max"> / {{ row['connections.max'] }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="主题" width="100" align="center">
-                <template slot-scope="{ row }">
-                  <span class="val">{{ row['topics.count'] }}</span><span class="max"> / {{ row['topics.max'] }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="会话" width="100" align="center">
-                <template slot-scope="{ row }">
-                  <span class="val">{{ row['sessions.count'] }}</span><span class="max"> / {{ row['sessions.max'] }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="订阅" width="100" align="center">
-                <template slot-scope="{ row }">
-                  <span class="val">{{ row['suboptions.count'] }}</span><span class="max"> / {{ row['suboptions.max'] }}</span>
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-        </div>
-      </div>
-
       <!-- 中间：集群拓扑（跨两行，占据大屏里地图的位置） -->
       <div class="grid-cell cell-center">
         <div class="panel topo-panel">
@@ -225,8 +188,42 @@
         </div>
       </div>
 
-      <!-- 右3：监听端口 -->
-      <div class="grid-cell cell-r3">
+      <!-- 底部一行：状态统计(55) + 监听端口(45) -->
+      <div class="grid-cell cell-bottom">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">状态统计</span>
+          </div>
+          <div class="panel-body">
+            <el-table :data="stats" size="small">
+              <el-table-column label="节点" min-width="150">
+                <template slot-scope="{ row }">
+                  <div class="node-cell"><span class="dot on"></span>{{ row.node }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column label="连接" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['connections.count'] }}</span><span class="max"> / {{ row['connections.max'] }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="主题" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['topics.count'] }}</span><span class="max"> / {{ row['topics.max'] }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="会话" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['sessions.count'] }}</span><span class="max"> / {{ row['sessions.max'] }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="订阅" width="100" align="center">
+                <template slot-scope="{ row }">
+                  <span class="val">{{ row['suboptions.count'] }}</span><span class="max"> / {{ row['suboptions.max'] }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
         <div class="panel">
           <div class="panel-header">
             <span class="panel-title">监听端口</span>
@@ -695,14 +692,14 @@ export default {
   flex: 1;
   display: grid;
   grid-template-columns: 25% 1fr 25%;
-  grid-template-rows: repeat(3, minmax(200px, 1fr));
+  grid-template-rows: minmax(200px, 1fr) minmax(200px, 1fr) minmax(190px, 0.9fr);
   grid-template-areas:
     "l1 center r1"
     "l2 center r2"
-    "l3 center r3";
+    "bottom bottom bottom";
   gap: 16px;
   margin-top: 16px;
-  min-height: 632px;
+  min-height: 606px;
 }
 
 .grid-cell {
@@ -713,11 +710,17 @@ export default {
 
 .cell-l1 { grid-area: l1; }
 .cell-l2 { grid-area: l2; }
-.cell-l3 { grid-area: l3; }
 .cell-r1 { grid-area: r1; }
 .cell-r2 { grid-area: r2; }
-.cell-r3 { grid-area: r3; }
 .cell-center { grid-area: center; }
+
+/* 底部一行：状态统计 55 / 监听端口 45 */
+.grid-cell.cell-bottom {
+  grid-area: bottom;
+  display: grid;
+  grid-template-columns: 55% 45%;
+  gap: 16px;
+}
 
 /* ---------- 面板 ---------- */
 .panel {
@@ -1128,7 +1131,7 @@ export default {
       "center center"
       "l1 r1"
       "l2 r2"
-      "l3 r3";
+      "bottom bottom";
   }
   .cell-center { min-height: 400px; }
 }
@@ -1140,12 +1143,12 @@ export default {
       "center"
       "l1"
       "l2"
-      "l3"
       "r1"
       "r2"
-      "r3";
+      "bottom";
   }
   .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-cell.cell-bottom { grid-template-columns: 1fr; }
 }
 </style>
 
