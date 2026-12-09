@@ -10,7 +10,7 @@
         <ThingEditor :product="product" :tabThing="tabThing" @updateThing="updateThing" />
       </el-tab-pane>
       <el-tab-pane label="控制指令" name="controlTab">
-        <ControlEditor table="product" :id="productId" />
+        <ControlEditor table="product" :id="productId" :thing-list="tabThing" />
       </el-tab-pane>
       <el-tab-pane label="Topic 列表" name="topicTab">
         <TopicEditor table="product" :id="productId" />

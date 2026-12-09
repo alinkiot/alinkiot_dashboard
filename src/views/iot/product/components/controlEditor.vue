@@ -53,7 +53,26 @@
           <el-input v-model="controlForm.title" placeholder="请输入功能名称，如：开/关"/>
         </el-form-item>
         <el-form-item label="指令标识(name)" prop="name" v-if="controlIsCreate">
-          <el-input v-model.trim="controlForm.name" placeholder="请输入指令标识"/>
+          <el-select
+            v-model="controlForm.name"
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            placeholder="从功能定义中选择，或手动输入"
+            no-data-text="功能定义中暂无可选的只写/读写字段，可直接输入"
+            style="width:100%;"
+            @change="onNameChange"
+          >
+            <el-option
+              v-for="t in writableThings"
+              :key="t.name"
+              :label="(t.title || t.name) + '(' + t.name + ')' + (t.used ? ' - 已配置' : '')"
+              :value="t.name"
+              :disabled="t.used"
+            />
+          </el-select>
+          <div class="form-tip">下拉列表为功能定义中「只写」或「读写」的字段；也可直接输入自定义标识</div>
         </el-form-item>
         <el-form-item label="指令类型" prop="ctrlType">
           <el-radio-group v-model="controlForm.ctrlType" size="small">
@@ -106,7 +125,7 @@
 import {updateObject, getObject} from "@/api/iot/table";
 
 export default {
-  dicts: ['iot_data_type'],
+  dicts: ['iot_data_type', 'iot_data_access'],
   props: {
     id: {
       type: [Number, String],
@@ -115,9 +134,22 @@ export default {
     table: {
       type: String,
       default: 'product'
+    },
+    // 父页面实时的功能定义；传入后优先使用，避免在功能定义里改动后这里仍是旧数据
+    thingList: {
+      type: Array,
+      default: undefined
     }
   },
   computed: {
+    // 功能定义中可写（只写/读写）的字段；已配置过指令的标记为已配置并禁用
+    writableThings() {
+      const used = this.cmdList.map(c => c.name);
+      const things = this.thingList || this.things;
+      return (things || [])
+        .filter(t => t && t.name && this.isWritable(t.access))
+        .map(t => Object.assign({}, t, { used: used.includes(t.name) }));
+    },
     // 编辑时在标题里带上功能名称和指令标识，如：编辑控制指令 - 报警(alarm)
     controlDialogTitle() {
       if (this.controlIsCreate) return '新增控制指令';
@@ -132,12 +164,13 @@ export default {
       controlIsCreate: true,
       controlForm: { ctrlType: 'btn', format: 'hex', options: [] },
       cmdList: [],       // 控制指令数组
+      things: [],        // 功能定义（物模型）
       controlFormRule: {
         title: [
           {required: true, message: "功能名称不能为空", trigger: "blur"}
         ],
         name: [
-          {required: true, message: "指令标识不能为空", trigger: "blur"}
+          {required: true, message: "指令标识不能为空", trigger: "change"}
         ],
         ctrlType: [
           {required: true, message: "请选择指令类型", trigger: "change"}
@@ -180,12 +213,30 @@ export default {
       getObject(this.table, this.id).then(response => {
         const o = response.data;
         this.cmdList = this.parseControl(o.control);
+        this.things = this.parseControl(o.thing);
         callback && callback();
       });
     },
+    // 判断读写权限是否可写：兼容 write/rw 等取值，以及字典里标签含「写」的取值（如 只写、读写）
+    isWritable(access) {
+      if (access === undefined || access === null || access === '') return false;
+      const v = String(access).toLowerCase();
+      if (['write', 'rw', 'w', 'readwrite', 'read_write', 'wo'].includes(v)) return true;
+      const dict = (this.dict && this.dict.type && this.dict.type.iot_data_access) || [];
+      const hit = dict.find(d => String(d.value) === String(access));
+      return !!(hit && hit.label && hit.label.indexOf('写') !== -1);
+    },
+    // 选中功能定义中的字段时，自动带出功能名称（未填写时）；手动输入则不处理
+    onNameChange(name) {
+      const t = (this.thingList || this.things).find(i => i.name === name);
+      if (!t) return;
+      if (!this.controlForm.title) {
+        this.$set(this.controlForm, 'title', t.title);
+      }
+    },
     openControlDialog() {
       this.controlIsCreate = true;
-      this.controlForm = { ctrlType: 'btn', format: 'hex', options: [] };
+      this.controlForm = { name: '', title: '', ctrlType: 'btn', format: 'hex', options: [] };
       this.openControl = true;
     },
     editControl(row) {
@@ -226,7 +277,7 @@ export default {
     addControlDone() {
       this.$refs["controlForm"].validate((valid) => {
         if (!valid) return;
-        const name = this.controlForm.name;
+        const name = (this.controlForm.name || '').trim();
         if (this.controlIsCreate) {
           const dup = this.cmdList.some(item => item.name === name);
           if (dup) {
