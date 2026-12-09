@@ -119,44 +119,47 @@
           </div>
           <div class="panel-body topology-body">
             <div class="topology">
-              <!-- 连接线层：中心到各节点 -->
-              <svg class="topo-lines" width="480" height="360" viewBox="-240 -180 480 360">
-                <line
-                  v-for="(node, index) in nodes"
-                  :key="'line-' + node.node"
-                  x1="0"
-                  y1="0"
-                  :x2="getLineEnd(index).x"
-                  :y2="getLineEnd(index).y"
-                  :class="['topo-line', { offline: node.node_status !== 'Running' }]"
-                />
-              </svg>
-              <div class="topo-center">
-                <div class="center-ring"></div>
-                <div class="center-icon"><i class="el-icon-s-platform"></i></div>
-                <span class="center-label">Cluster</span>
-              </div>
-              <div
-                class="topo-node"
-                v-for="(node, index) in nodes"
-                :key="node.node"
-                :style="getNodePosition(index)"
-                :class="{ offline: node.node_status !== 'Running' }"
-              >
-                <div class="node-icon">
-                  <svg viewBox="0 0 24 24" class="server-svg" width="22" height="22">
-                    <rect x="3" y="3" width="18" height="7" rx="1.5" />
-                    <rect x="3" y="14" width="18" height="7" rx="1.5" />
-                    <circle class="led" cx="7" cy="6.5" r="1" />
-                    <line x1="10" y1="6.5" x2="18" y2="6.5" />
-                    <circle class="led" cx="7" cy="17.5" r="1" />
-                    <line x1="10" y1="17.5" x2="18" y2="17.5" />
-                  </svg>
-                  <div class="node-pulse" v-if="node.node_status === 'Running'"></div>
+              <!-- 整组（枢纽 + 连线 + 节点）一起纵向平移，让节点环在面板里上下居中 -->
+              <div class="topo-group" :style="{ transform: 'translateY(' + topoShiftY + 'px)' }">
+                <!-- 连接线层：中心到各节点 -->
+                <svg class="topo-lines" width="480" height="360" viewBox="-240 -180 480 360">
+                  <line
+                    v-for="(node, index) in nodes"
+                    :key="'line-' + node.node"
+                    x1="0"
+                    y1="0"
+                    :x2="getLineEnd(index).x"
+                    :y2="getLineEnd(index).y"
+                    :class="['topo-line', { offline: node.node_status !== 'Running' }]"
+                  />
+                </svg>
+                <div class="topo-center">
+                  <div class="center-ring"></div>
+                  <div class="center-icon"><i class="el-icon-s-platform"></i></div>
+                  <span class="center-label">Cluster</span>
                 </div>
-                <div class="node-detail">
-                  <span class="node-name">{{ node.node }}</span>
-                  <span class="node-sub">{{ formatMemory(node.memory_used) }}</span>
+                <div
+                  class="topo-node"
+                  v-for="(node, index) in nodes"
+                  :key="node.node"
+                  :style="getNodePosition(index)"
+                  :class="{ offline: node.node_status !== 'Running' }"
+                >
+                  <div class="node-icon">
+                    <svg viewBox="0 0 24 24" class="server-svg" width="22" height="22">
+                      <rect x="3" y="3" width="18" height="7" rx="1.5" />
+                      <rect x="3" y="14" width="18" height="7" rx="1.5" />
+                      <circle class="led" cx="7" cy="6.5" r="1" />
+                      <line x1="10" y1="6.5" x2="18" y2="6.5" />
+                      <circle class="led" cx="7" cy="17.5" r="1" />
+                      <line x1="10" y1="17.5" x2="18" y2="17.5" />
+                    </svg>
+                    <div class="node-pulse" v-if="node.node_status === 'Running'"></div>
+                  </div>
+                  <div class="node-detail">
+                    <span class="node-name">{{ node.node }}</span>
+                    <span class="node-sub">{{ formatMemory(node.memory_used) }}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -310,6 +313,19 @@ export default {
         { key: 'sessions', label: '会话', value: this.formatNum(totalSessions) },
         { key: 'subscriptions', label: '订阅', value: this.formatNum(totalSubs) }
       ]
+    },
+    /* 节点环的纵向补偿。
+       节点从正上方（-90°）开始均分，节点数不是 2/4/6 时，最下面的节点不会出现在
+       +r 处，环的墨迹中心就比圆心偏高，看起来「贴着头顶上沿、下面一大片空」。
+       这里算出墨迹中心相对圆心的偏移，整组下移同样的距离，让环在面板里上下居中。 */
+    topoShiftY() {
+      const total = this.nodes.length
+      if (total < 2) return 0
+      let maxSin = -1
+      for (let i = 0; i < total; i++) {
+        maxSin = Math.max(maxSin, Math.sin(((360 / total) * i - 90) * Math.PI / 180))
+      }
+      return +(TOPO_RADIUS * (1 - maxSin) / 2).toFixed(1)
     }
   },
   created() {
@@ -793,6 +809,16 @@ export default {
   min-height: 300px;
 }
 
+/* 整组一起平移：枢纽、连线、节点共用同一个坐标系，
+   平移量由 topoShiftY 计算，保证节点环在面板里上下居中。 */
+.topo-group {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
 .topo-lines {
   position: absolute;
   top: 50%;
@@ -818,20 +844,23 @@ export default {
 
 @keyframes dashFlow { to { stroke-dashoffset: -24; } }
 
+/* 枢纽：盒子锁成 56×56（正好是圆的尺寸），圆心就落在轨道圆心上。
+   Cluster 文字改成绝对定位，不参与盒子高度 —— 否则整块垂直居中时
+   会把圆顶高 12px，连线汇聚点跑到圆心的下方。 */
 .topo-center {
   position: absolute;
   top: 50%;
   left: 50%;
+  width: 56px;
+  height: 56px;
   transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   z-index: 2;
 }
 
 .center-ring {
   position: absolute;
   top: -8px;
+  left: -8px;
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -850,7 +879,12 @@ export default {
 }
 
 .center-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   margin-top: 10px;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 500;
   color: var(--nd-text-sub);
