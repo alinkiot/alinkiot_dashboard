@@ -13,18 +13,17 @@ export const appleThemePresets = {
 // 内容区为深色背景的主题：图表文字、地图样式需要切到暗色
 export const DARK_THEMES = ['theme-dark', 'theme-dark-blue', 'theme-green']
 
-// 高德地图样式：与仪表盘保持同一套映射。
-// 科技蓝在大屏里是深色底，但在普通页面里内容区是浅色，所以普通页面用 normal。
+// 高德地图样式：所有地图（仪表盘、设备详情、场景、地图选点）统一通过 amapStyle 取样式。
+// 科技蓝的仪表盘与明亮蓝白样式一致，所以也用 normal。
 const AMAP_STYLES = {
   'theme-light': 'amap://styles/normal',
-  'theme-blue': 'amap://styles/blue',
-  'theme-dark-blue': 'amap://styles/dark',
-  'theme-dark': 'amap://styles/dark',
-  'theme-green': 'amap://styles/dark'
+  'theme-blue': 'amap://styles/normal',
+  'theme-dark-blue': 'amap://styles/darkblue', // 极夜蓝
+  'theme-dark': 'amap://styles/darkblue', // 极夜蓝
+  'theme-green': 'amap://styles/fresh' // 草色青
 }
-export function amapStyle(sideTheme, { screen = false } = {}) {
-  if (!screen && sideTheme === 'theme-blue') return 'amap://styles/normal'
-  return AMAP_STYLES[sideTheme] || (screen ? 'amap://styles/blue' : 'amap://styles/normal')
+export function amapStyle(sideTheme) {
+  return AMAP_STYLES[sideTheme] || 'amap://styles/normal'
 }
 
 export function isDarkTheme(sideTheme) {
@@ -33,11 +32,11 @@ export function isDarkTheme(sideTheme) {
 
 // 内置主题的元信息（id/显示名/sideTheme/缩略图展示色 swatch）
 export const BUILTIN_THEME_META = [
-  { id: 'builtin-theme-light', name: '明亮蓝白', sideTheme: 'theme-light', swatch: '#f2f6fc' },
-  { id: 'builtin-theme-dark', name: '深空蓝', sideTheme: 'theme-dark', swatch: '#050810' },
-  { id: 'builtin-theme-dark-blue', name: '深蓝青光', sideTheme: 'theme-dark-blue', swatch: '#060b1a' },
-  { id: 'builtin-theme-blue', name: '科技蓝', sideTheme: 'theme-blue', swatch: '#2563EB' },
-  { id: 'builtin-theme-green', name: '工业青绿', sideTheme: 'theme-green', swatch: '#091614' }
+  { id: 'builtin-theme-light', name: '明亮白', sideTheme: 'theme-light', swatch: '#f2f6fc' },
+  { id: 'builtin-theme-dark', name: '星空黑', sideTheme: 'theme-dark', swatch: '#050810' },
+  { id: 'builtin-theme-dark-blue', name: '科技蓝', sideTheme: 'theme-dark-blue', swatch: '#060b1a' },
+  { id: 'builtin-theme-blue', name: '明亮蓝', sideTheme: 'theme-blue', swatch: '#2563EB' },
+  { id: 'builtin-theme-green', name: '森林绿', sideTheme: 'theme-green', swatch: '#091614' }
 ]
 
 // 主题风格设置抽屉里的缩略图列表（name/title/color）

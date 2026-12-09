@@ -18,7 +18,7 @@
 </template>
 
 <script>
-import { isDarkTheme } from "@/utils/builtinThemes";
+import { amapStyle } from "@/utils/builtinThemes";
 import { AMapManager } from "vue-amap";
 import {getObject, queryObject} from "@/api/iot/table";
 import { mapInit } from "@/api/iot/system"
@@ -42,12 +42,7 @@ export default {
   },
   computed:{
     styleName() {
-      const sideTheme = this.$store.state.settings.sideTheme;
-      if(isDarkTheme(sideTheme)){
-        return 'amap://styles/blue';
-      }else{
-        return 'amap://styles/normal';
-      }
+      return amapStyle(this.$store.state.settings.sideTheme);
     }
   },
   data() {
