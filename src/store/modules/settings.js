@@ -55,6 +55,25 @@ function migrateMidnightToCyan(themeObj) {
   })
 }
 
+// 已保存的旧明亮白配置里的色值，自动迁移到 highway-command 明亮蓝白预设。
+const OLD_LIGHT_COLORS = {
+  theme: '#0071e3',
+  headerBgColor: '#fbfbfd',
+  bodyBgColor: '#f5f5f7',
+  rightToolbarColor: '#1d1d1f'
+}
+
+function migrateLightToDayBlue(themeObj) {
+  if (!themeObj || themeObj.sideTheme !== 'theme-light') return
+  const preset = appleThemePresets['theme-light']
+  Object.keys(OLD_LIGHT_COLORS).forEach(key => {
+    const value = themeObj[key]
+    if (typeof value === 'string' && value.toLowerCase() === OLD_LIGHT_COLORS[key].toLowerCase()) {
+      themeObj[key] = preset[key]
+    }
+  })
+}
+
 // 旧默认侧栏宽度 260 迁移到对齐参考页后的 228
 function migrateLegacySidebarWidth(themeObj) {
   if (themeObj && Number(themeObj.sidebarWidth) === 260) {
@@ -65,6 +84,7 @@ function migrateLegacySidebarWidth(themeObj) {
 function applyAppleMigration(themeObj) {
   migrateGreenToIndustrial(themeObj)
   migrateMidnightToCyan(themeObj)
+  migrateLightToDayBlue(themeObj)
   migrateLegacySidebarWidth(themeObj)
   const preset = appleThemePresets[themeObj.sideTheme]
   if (!preset) return
@@ -169,6 +189,7 @@ const mutations = {
         if(storageSetting){
           migrateGreenToIndustrial(storageSetting)
           migrateMidnightToCyan(storageSetting)
+          migrateLightToDayBlue(storageSetting)
           migrateLegacySidebarWidth(storageSetting)
           defSetting = storageSetting
         }

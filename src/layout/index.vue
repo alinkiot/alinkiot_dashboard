@@ -205,7 +205,7 @@ export default {
 
 <style lang="scss">
 // App-wrapper background per theme (non-scoped, body class is outside component)
-.theme-light .app-wrapper { background-color: #f5f5f7; }
+.theme-light .app-wrapper { background-color: #f2f6fc; }
 .theme-dark .app-wrapper { background-color: #1d1d1f; }
 .theme-dark-blue .app-wrapper { background-color: #060b1a; }
 .theme-blue .app-wrapper { background-color: #f5f5f7; }

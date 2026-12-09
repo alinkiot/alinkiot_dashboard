@@ -21,7 +21,7 @@ const TABLE_BG = {
 }
 // 表头使用独立的表面色，与表格主体拉开层次，同时沿用各主题的输入框底色。
 const TABLE_HEADER_BG = {
-  'theme-light':     '#f5f7fa',
+  'theme-light':     '#eaf1fb',
   'theme-blue':      '#f5f7fa',
   'theme-dark':      '#2a2a2d',
   'theme-dark-blue': '#16305e',

@@ -916,6 +916,22 @@ export default {
    浅色和科技蓝沿用默认变量；深色主题只替换表面、文字和强调色。
    ============================================================ */
 
+// 明亮蓝白（day-blue）
+.theme-light .node-dashboard {
+  --nd-accent: #2861c4;
+  --nd-accent-rgb: 40, 97, 196;
+  --nd-bg: #f2f6fc;
+  --nd-surface: #ffffff;
+  --nd-surface-border: #cbd9ed;
+  --nd-text: #193351;
+  --nd-text-sub: #516985;
+  --nd-text-soft: rgba(25, 51, 81, 0.84);
+  --nd-row-soft: rgba(40, 97, 196, 0.05);
+  --nd-hover: rgba(40, 97, 196, 0.09);
+  --nd-th-bg: rgba(40, 97, 196, 0.06);
+  --nd-border-soft: #dbe5f2;
+}
+
 .theme-dark .node-dashboard {
   --nd-accent: #2997ff;
   --nd-accent-rgb: 41, 151, 255;

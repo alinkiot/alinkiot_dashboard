@@ -35,7 +35,7 @@
             <span>Header 配色</span>
             <el-color-picker style="float: right;height: 26px;margin: -3px 8px 0 0;"
               v-model="headerBgColor"
-              :predefine="['#fbfbfd', '#1d1d1f', '#060b1a', '#2563EB', '#091614', '#ffffff', '#242426', '#272729']"
+              :predefine="['#e6effc', '#1d1d1f', '#060b1a', '#2563EB', '#091614', '#ffffff', '#242426', '#272729']"
               popper-class="theme-picker-dropdown" class="theme-picker"
             />
           </div>
@@ -43,7 +43,7 @@
             <span>右上角字体色</span>
             <el-color-picker style="float: right;height: 26px;margin: -3px 8px 0 0;"
                v-model="rightToolbarColor"
-               :predefine="['#1d1d1f', '#f5f5f7', '#e8eaf4', '#d8dcea', '#d6f1e7', '#ffffff', '#6e6e73', '#86868b']"
+               :predefine="['#193351', '#f5f5f7', '#e8eaf4', '#516985', '#d6f1e7', '#ffffff', '#6e6e73', '#86868b']"
                popper-class="theme-picker-dropdown" class="theme-picker"
             />
           </div>
@@ -51,7 +51,7 @@
             <span>Body 配色</span>
             <el-color-picker style="float: right;height: 26px;margin: -3px 8px 0 0;"
               v-model="bodyBgColor"
-              :predefine="['#f5f5f7', '#1d1d1f', '#060b1a', '#2563EB', '#0d1b1b', '#ffffff', '#272729', '#fbfbfd']"
+              :predefine="['#f2f6fc', '#1d1d1f', '#060b1a', '#2563EB', '#0d1b1b', '#ffffff', '#272729', '#e6effc']"
               popper-class="theme-picker-dropdown" class="theme-picker"
             />
           </div>

@@ -952,21 +952,21 @@ $text-dim: var(--sc-text-dim-color);
     --sc-bg: #0d1b1b;
   }
 
-  // 明亮白
+  // 明亮蓝白（highway-command / day-blue）
   &.screen-theme-light {
-    --sc-accent: #0071e3;
-    --sc-accent-rgb: 0, 113, 227;
-    --sc-accent-2: #46a0ff;
-    --sc-accent-2-rgb: 70, 160, 255;
-    --sc-text: #1d1d1f;
-    --sc-text-dim-color: rgba(29, 29, 31, 0.56);
-    --sc-title-color: #1d1d1f;
-    --sc-sub-color: rgba(29, 29, 31, 0.56);
+    --sc-accent: #2861c4;
+    --sc-accent-rgb: 40, 97, 196;
+    --sc-accent-2: #086c9c;
+    --sc-accent-2-rgb: 8, 108, 156;
+    --sc-text: #193351;
+    --sc-text-dim-color: #516985;
+    --sc-title-color: #193351;
+    --sc-sub-color: #516985;
     --sc-card-bg: #ffffff;
-    --sc-card-border: rgba(0, 0, 0, 0.08);
-    --sc-bg: #f5f5f7;
-    --sc-item-bg: rgba(0, 0, 0, 0.03);
-    --sc-item-border: rgba(0, 0, 0, 0.06);
+    --sc-card-border: #cbd9ed;
+    --sc-bg: #f2f6fc;
+    --sc-item-bg: rgba(40, 97, 196, 0.06);
+    --sc-item-border: #cbd9ed;
   }
 }
 
@@ -1433,7 +1433,7 @@ $text-dim: var(--sc-text-dim-color);
   &.screen-theme-dark-blue { @include sp-vars(#101e42, #dce6ff, #99acd6, #2bd4ff, '43, 212, 255', #060b1a); }
   &.screen-theme-dark { @include sp-vars(#242426, #f5f5f7, #9a9aa3, #2997ff, '41, 151, 255', #0a0a0c); }
   &.screen-theme-green { @include sp-vars(#0d1b1b, #e9f8f1, #a3c4b8, #6ce9b2, '108, 233, 178', #07120f); }
-  &.screen-theme-light { @include sp-vars(#ffffff, #1d1d1f, #6e6e73, #0071e3, '0, 113, 227', #ffffff, false); }
+  &.screen-theme-light { @include sp-vars(#ffffff, #193351, #516985, #2861c4, '40, 97, 196', #f2f6fc, false); }
 }
 
 /* ---------- 地图标记信息窗 ---------- */
