@@ -550,7 +550,10 @@ export default {
           borderWidth: 1,
           padding: [8, 12],
           textStyle: { color: theme.tooltipText, fontSize: 12 },
-          extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);'
+          // tooltip 挂到 body，避免被 .panel 的 overflow:hidden 裁掉；
+          // z-index 提到最前，盖住相邻卡片。
+          appendToBody: true,
+          extraCssText: 'z-index: 9999; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.22);'
         },
         legend: { show: true, bottom: 0, textStyle: { fontSize: 11, color: legendColor }, itemWidth: 12, itemHeight: 8 },
         grid: { top: 12, right: 16, bottom: 50, left: 40 },
@@ -610,7 +613,10 @@ export default {
           borderWidth: 1,
           padding: [8, 12],
           textStyle: { color: theme.tooltipText, fontSize: 12 },
-          extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);',
+          // tooltip 挂到 body，避免被 .panel 的 overflow:hidden 裁掉；
+          // z-index 提到最前，盖住相邻卡片。
+          appendToBody: true,
+          extraCssText: 'z-index: 9999; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.22);',
           formatter: (params) => {
             const i = params[0].dataIndex
             const item = list[i] || {}
