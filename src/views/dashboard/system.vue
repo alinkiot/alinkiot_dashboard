@@ -588,15 +588,15 @@ export default {
 
       const list = this.listens || []
       const ports = list.map(item => this.portLabel(item))
-      const used = list.map(item => Math.max(0, Number(item.current_conns) || 0))
-      const remain = list.map(item => {
-        const max = Number(item.max_conns) || 0
-        const cur = Math.max(0, Number(item.current_conns) || 0)
-        return Math.max(0, max - cur)
-      })
-      // 所有端口等高：Y 轴取最大的 max_conns。这样柱子总高度一致，
-      // 一眼看出「用了多少 / 还剩多少」，而不是被百分比的小数折磨。
-      const yMax = Math.max(1, ...list.map(item => Number(item.max_conns) || 0))
+      // 真实数值（用于标签 / tooltip）
+      const current = list.map(item => Math.max(0, Number(item.current_conns) || 0))
+      const maximum = list.map(item => Math.max(0, Number(item.max_conns) || 0))
+      // 统一刻度：柱子总高固定 100（百分比），已用段 = 使用率，剩余段 = 100 - 使用率。
+      // 这样无论各端口 max_conns 是多少，柱子都严格等高，段长直接表示使用率。
+      const yMax = 100
+      const rates = list.map((item, i) => maximum[i] > 0 ? (current[i] / maximum[i]) * 100 : 0)
+      const used = rates
+      const remain = list.map((item, i) => 100 - used[i])
 
       const accent = theme.series[0]
       const option = {
@@ -614,11 +614,11 @@ export default {
           formatter: (params) => {
             const i = params[0].dataIndex
             const item = list[i] || {}
-            const max = Number(item.max_conns) || 0
+            const max = maximum[i]
             return `端口 ${this.portLabel(item)}（${item.protocol || '-'}）<br/>`
               + `监听：${item.listen_on || '-'}<br/>`
-              + `已用：${used[i]}　剩余：${remain[i]}<br/>`
-              + `使用率：${this.formatRate(max > 0 ? (used[i] / max) * 100 : 0)}`
+              + `已用：${current[i]}　剩余：${max - current[i]}<br/>`
+              + `使用率：${this.formatRate(max > 0 ? (current[i] / max) * 100 : 0)}`
           }
         },
         xAxis: {
@@ -641,7 +641,7 @@ export default {
           splitNumber: 4,
           axisLine: { show: false },
           splitLine: { lineStyle: { color: theme.split } },
-          axisLabel: { fontSize: 10, color: theme.label, formatter: (v) => this.formatNum(v) }
+          axisLabel: { fontSize: 10, color: theme.label, formatter: (v) => v + '%' }
         },
         series: [
           {
@@ -660,7 +660,7 @@ export default {
               fontSize: 10,
               fontWeight: 500,
               color: theme.isDark ? '#fff' : accent,
-              formatter: (p) => (p.value > 0 ? String(p.value) : '')
+              formatter: (p) => (current[p.dataIndex] > 0 ? String(current[p.dataIndex]) : '')
             }
           },
           {
