@@ -35,8 +35,16 @@ function migrateGreenToIndustrial(themeObj) {
   })
 }
 
+// 旧默认侧栏宽度 260 迁移到对齐参考页后的 228
+function migrateLegacySidebarWidth(themeObj) {
+  if (themeObj && Number(themeObj.sidebarWidth) === 260) {
+    themeObj.sidebarWidth = 228
+  }
+}
+
 function applyAppleMigration(themeObj) {
   migrateGreenToIndustrial(themeObj)
+  migrateLegacySidebarWidth(themeObj)
   const preset = appleThemePresets[themeObj.sideTheme]
   if (!preset) return
   // If header/body/toolbar colors are old values, replace with Apple presets
@@ -139,6 +147,7 @@ const mutations = {
         const storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || undefined
         if(storageSetting){
           migrateGreenToIndustrial(storageSetting)
+          migrateLegacySidebarWidth(storageSetting)
           defSetting = storageSetting
         }
         if(defSetting){

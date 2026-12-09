@@ -44,7 +44,7 @@
 
     &.has-logo {
       .el-scrollbar {
-        height: calc(100% - 52px);
+        height: calc(100% - 80px);
       }
     }
 
@@ -84,7 +84,7 @@
 
     & .nest-menu .el-submenu>.el-submenu__title,
     & .el-submenu .el-menu-item {
-      min-width: 260px !important;
+      min-width: 228px !important;
 
       &:hover {
         background-color: rgba(0, 0, 0, 0.03) !important;
@@ -144,7 +144,7 @@
   }
 
   .el-menu--collapse .el-menu .el-submenu {
-    min-width: 260px !important;
+    min-width: 228px !important;
   }
 
   // mobile responsive

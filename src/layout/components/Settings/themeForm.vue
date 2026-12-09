@@ -24,7 +24,7 @@
           </div>
           <div class="drawer-item" style="padding: 4px 0; overflow: hidden;margin-bottom: 10px;">
             <span>菜单宽度</span>
-            <el-input-number v-model="sidebarWidth" :min="250" style="float: right" />
+            <el-input-number v-model="sidebarWidth" :min="228" style="float: right" />
           </div>
           <el-divider/>
           <div class="drawer-item" style="padding: 4px 0;">

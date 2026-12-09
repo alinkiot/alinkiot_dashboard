@@ -17,7 +17,7 @@
       </template>
       <MsgBox id="header-msgbox" class="right-menu-item" />
       <el-dropdown content="主题切换" class="right-menu-item hover-effect" trigger="click">
-        <div style="font-size: 25px;">
+        <div class="theme-trigger">
           <i class="el-icon-loading" style="color: goldenrod" v-if="changeThemeLoading"/>
           <i class="el-icon-sunny" v-else/>
         </div>
@@ -240,13 +240,13 @@ export default {
 }
 
 .navbar {
-  height: 52px;
+  height: 80px;
   overflow: hidden;
   position: relative;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 
   .hamburger-container {
-    line-height: 48px;
+    line-height: 80px;
     height: 100%;
     float: left;
     cursor: pointer;
@@ -275,19 +275,36 @@ export default {
   .right-menu {
     float: right;
     height: 100%;
-    line-height: 52px;
+    display: flex;
+    align-items: center;
 
     &:focus {
       outline: none;
     }
 
     .right-menu-item {
-      display: inline-block;
+      display: flex;
+      align-items: center;
       padding: 0 12px;
       height: 100%;
       font-size: 17px;
-      vertical-align: text-bottom;
+      line-height: 1;
       color: #6e6e73;
+
+      // 各图标组件自带的 vertical-align 是给旧 line-height 布局的补偿，
+      // flex 居中后会把图标推离水平线，统一归零。
+      ::v-deep .svg-icon,
+      ::v-deep i[class^="el-icon-"] {
+        vertical-align: middle;
+      }
+
+      // 主题按钮：与其余图标统一尺寸，避免 25px 把视觉中心抬高
+      .theme-trigger {
+        display: flex;
+        align-items: center;
+        font-size: 20px;
+        line-height: 1;
+      }
 
       &.hover-effect {
         cursor: pointer;
@@ -303,21 +320,21 @@ export default {
       margin-right: 24px;
 
       .avatar-wrapper {
-        margin-top: 6px;
         position: relative;
+        display: flex;
+        align-items: center;
 
         .user-avatar {
+          display: block;
           cursor: pointer;
-          width: 32px;
-          height: 32px;
+          width: 28px;
+          height: 28px;
           border-radius: 50%;
         }
 
         .el-icon-caret-bottom {
           cursor: pointer;
-          position: absolute;
-          right: -16px;
-          top: 18px;
+          margin-left: 4px;
           font-size: 12px;
           color: #86868b;
         }

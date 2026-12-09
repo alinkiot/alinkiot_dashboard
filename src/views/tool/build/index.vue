@@ -570,7 +570,7 @@ $lighterBlue: #0071e3;
   left: 0;
   top: 0;
   // 52 顶栏 + 38 标签栏：容器在 app-main 内，写 100vh 会被裁掉 90px
-  height: calc(100vh - 90px);
+  height: calc(100vh - 118px);
 }
 .left-scrollbar{
   height: calc(100vh - 132px);
@@ -584,7 +584,7 @@ $lighterBlue: #0071e3;
   box-sizing: border-box;
 }
 .center-board {
-  height: calc(100vh - 90px);
+  height: calc(100vh - 118px);
   width: auto;
   margin: 0 350px 0 260px;
   box-sizing: border-box;

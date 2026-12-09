@@ -364,7 +364,7 @@ export default {
 /* ===== 自适应高度链：让地图/全景图填满可视区，而不是用固定像素 =====
    顶部减去 navbar(52)+tagsView(38)=90（与 app-main 默认一致）。 */
 .app-container {
-  height: calc(100vh - 90px);
+  height: calc(100vh - 118px);
   box-sizing: border-box;
   overflow: hidden;
   // 覆盖全局 .app-container 的 padding/margin，让视图 tab 贴左、上边不再留大空白

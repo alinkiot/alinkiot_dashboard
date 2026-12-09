@@ -1,7 +1,10 @@
 <template>
   <div>
-    <el-form-item label="站点名称:" prop="title">
-      <el-input v-model="site.site_title" placeholder="请输入站点名称" />
+    <el-form-item label="站点名称:" prop="site_name">
+      <el-input v-model="site.site_name" placeholder="请输入站点名称（如 AlinkIoT）" />
+    </el-form-item>
+    <el-form-item label="副标题:" prop="site_subtitle">
+      <el-input v-model="site.site_subtitle" placeholder="请输入副标题（如 智慧物联网平台）" />
     </el-form-item>
     <el-form-item label="Logo:" prop="logo">
       <ImageUpload :limit=1 @input="handleLogoFile" :value="site.logo" />
@@ -105,6 +108,16 @@ export default {
       if(options){
         this.site = options;
       }
+    }
+    // 兼容旧配置：以前只有 site_title（值为"智慧物联网平台"），Logo 主标题写死 AlinkIoT。
+    // 现在拆分出 site_name（站点名称/主标题）与 site_subtitle（副标题）两个可配置项。
+    // 旧配置首次打开时补齐默认值，保证回显与改造前一致；site_title 原样保留，
+    // 因为登录页 / 文档标题 / 数据大屏仍在使用它，避免影响那些地方。
+    if (!this.site.site_name) {
+      this.site.site_name = 'AlinkIoT'
+    }
+    if (!this.site.site_subtitle) {
+      this.site.site_subtitle = this.site.site_title || ''
     }
   },
   methods: {

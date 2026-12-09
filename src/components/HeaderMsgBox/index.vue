@@ -142,14 +142,19 @@ export default {
 
 <style lang="scss" scoped>
 .header-msgbox {
+  display: flex;
+  align-items: center;
+  height: 100%;
+
   .msgbox-icon {
+    display: block;
     cursor: pointer;
     font-size: 23px;
-    vertical-align: top;
     font-weight: 500;
   }
   .badge-item {
-    margin-top: 12px;
+    display: flex;
+    align-items: center;
   }
 }
 ::v-deep .el-table th{

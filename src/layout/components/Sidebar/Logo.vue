@@ -1,19 +1,15 @@
 <template>
   <div class="sidebar-logo-container" :class="{'collapse':collapse}" :style="{ backgroundColor: getStyle('menuBackground') }">
     <transition name="sidebarLogoFade">
-      <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="#">
-        <el-image v-if="site.logo" :src="site.logo" class="sidebar-logo"/>
-        <el-image v-else :src="defLogo" class="sidebar-logo"/>
-        <h1 class="sidebar-title" :style="{ color: getStyle('logoTitleColor') }">
-          <span :style="{  'font-size': titleSize + 'px'  }">{{ title }}</span>
-        </h1>
-      </router-link>
-      <router-link v-else key="expand" class="sidebar-logo-link" to="#">
-        <el-image v-if="site.logo" :src="site.logo" class="sidebar-logo"/>
-        <el-image v-else :src="defLogo" class="sidebar-logo"/>
-        <h1 class="sidebar-title" :style="{ color: getStyle('logoTitleColor') }">
-          <span :style="{  'font-size': titleSize + 'px'  }">{{ title }}</span>
-        </h1>
+      <router-link key="logo" class="sidebar-logo-link" to="#">
+        <div class="brand-mark" :style="{ color: getStyle('logoTitleColor') }">
+          <el-image v-if="site.logo" :src="site.logo" class="sidebar-logo" fit="cover"/>
+          <el-image v-else :src="defLogo" class="sidebar-logo" fit="cover"/>
+        </div>
+        <div class="brand-text" :style="{ color: getStyle('logoTitleColor') }">
+          <span class="brand-name" :style="{ 'font-size': titleSize + 'px' }">{{ siteName }}</span>
+          <small class="brand-subtitle">{{ siteSubtitle }}</small>
+        </div>
       </router-link>
     </transition>
   </div>
@@ -40,6 +36,22 @@ export default {
       const site = this.$store.state.settings.siteInfo
       return site ? site : {}
     },
+    // 主标题：新的 site_name（站点名称）优先；旧配置没有该字段时回退到写死的 AlinkIoT
+    siteName() {
+      const siteInfo = this.getSite().siteInfo;
+      return (siteInfo && siteInfo.site_name) ? siteInfo.site_name : 'AlinkIoT'
+    },
+    // 副标题：新的 site_subtitle 优先；旧配置里 site_title 就是"智慧物联网平台"，回退到它
+    siteSubtitle() {
+      const siteInfo = this.getSite().siteInfo;
+      if (siteInfo && siteInfo.site_subtitle) {
+        return siteInfo.site_subtitle
+      }
+      if (siteInfo && siteInfo.site_title) {
+        return siteInfo.site_title
+      }
+      return process.env.VUE_APP_TITLE
+    },
     title() {
       const siteInfo = this.getSite().siteInfo;
       if(siteInfo && siteInfo.site_title){
@@ -61,7 +73,6 @@ export default {
   },
   data() {
     return {
-      // title: process.env.VUE_APP_TITLE,
       defLogo: logoImg
     }
   },
@@ -91,40 +102,73 @@ export default {
 .sidebar-logo-container {
   position: relative;
   width: 100%;
-  height: 52px;
-  line-height: 52px;
+  height: 80px;
   background: #2b2f3a;
   overflow: hidden;
-  padding-left: 16px;
+  padding-left: 20px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
 
-  & .sidebar-logo-link {
+  .sidebar-logo-link {
+    // sidebar.scss 的 `#app .sidebar-container a { display: inline-block }` 权重 (1,2,1)
+    // 高于 scoped 的 `.sidebar-logo-link[data-v]` (0,2,0)，会把 flex 覆盖成 inline-block，
+    // 导致 logo 方块与文字上下堆叠。必须 !important 才能保证左右分栏。
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
     height: 100%;
     width: 100%;
+    text-decoration: none;
+  }
 
-    & .sidebar-logo {
-      width: 28px;
-      height: 28px;
-      vertical-align: middle;
-    }
+  // 参考页 .brand-mark：38px 方块 + 12px 圆角 + 1px 同色描边
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    overflow: hidden;
 
-    & .sidebar-title {
-      display: inline-block;
-      margin: 0;
-      color: #1d1d1f;
-      font-weight: 500;
-      line-height: 52px;
-      font-size: 17px;
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
-        'Helvetica Neue', 'PingFang SC', sans-serif;
-      vertical-align: middle;
-      letter-spacing: 0;
+    .sidebar-logo {
+      display: block;
+      width: 100%;
+      height: 100%;
     }
   }
 
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .brand-name {
+    font-weight: 500;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .brand-subtitle {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.3px;
+    line-height: 1.3;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   &.collapse {
-    .sidebar-logo {
-      margin-right: 0px;
+    padding-left: 9px;
+
+    .brand-text {
+      display: none;
     }
   }
 }

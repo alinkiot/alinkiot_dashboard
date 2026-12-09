@@ -161,7 +161,7 @@ export default {
     border-bottom-color: rgba(66, 103, 196, 0.12);
   }
   .theme-green .fixed-header {
-    background: rgba(18, 32, 22, 0.72) !important;
+    background: rgba(13, 27, 27, 0.72) !important;
     border-bottom-color: rgba(108, 233, 178, 0.08);
   }
 

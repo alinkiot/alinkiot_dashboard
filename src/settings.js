@@ -4,7 +4,7 @@ module.exports = {
    */
   sideTheme: 'theme-light',
 
-  sidebarWidth: 260,
+  sidebarWidth: 228,
 
   titleSize: 17,
 

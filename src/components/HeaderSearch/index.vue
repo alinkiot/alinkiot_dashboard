@@ -259,9 +259,9 @@ export default {
   font-size: 0 !important;
 
   .search-icon {
+    display: block;
     cursor: pointer;
     font-size: 20px;
-    vertical-align: middle;
     transition: opacity 0.2s ease, transform 0.1s ease;
     opacity: 0.85;
 

@@ -32,7 +32,7 @@ export default {
 
 .app-main {
   /* 52= navbar  52  */
-  min-height: calc(100vh - 52px);
+  min-height: calc(100vh - 80px);
   width: 100%;
   position: relative;
   overflow: hidden;
@@ -42,7 +42,7 @@ export default {
    让其内部固定布局（flex）正常收缩、不塌陷也不溢出。
    独立的 /screen 路由不在 app-main 内，仍使用自身的 100vh。 */
 .app-main ::v-deep .dashboard-screen {
-  height: calc(100vh - 52px);
+  height: calc(100vh - 80px);
   width: 100%;
   margin: 0;
   border-radius: 0;
@@ -50,17 +50,17 @@ export default {
 }
 
 .fixed-header+.app-main {
-  padding-top: 52px;
+  padding-top: 80px;
 }
 
 .hasTagsView {
   .app-main {
-    /* 90 = navbar + tags-view = 52 + 38 */
-    min-height: calc(100vh - 90px);
+    /* 118 = navbar + tags-view = 80 + 38 */
+    min-height: calc(100vh - 118px);
   }
 
   .app-main ::v-deep .dashboard-screen {
-    height: calc(100vh - 90px);
+    height: calc(100vh - 118px);
     width: 100%;
     margin: 0;
     border-radius: 0;
@@ -68,7 +68,7 @@ export default {
   }
 
   .fixed-header+.app-main {
-    padding-top: 90px;
+    padding-top: 118px;
   }
 }
 
