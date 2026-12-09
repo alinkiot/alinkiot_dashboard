@@ -293,7 +293,7 @@ export default {
   position: relative;
   width: 640px;
   max-width: 90vw;
-  background: #ffffff;
+  background: var(--ui-surface-raised, #ffffff);
   border-radius: 14px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
   overflow: hidden;
@@ -305,11 +305,11 @@ export default {
   align-items: center;
   padding: 0 18px;
   height: 60px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
 
   .spotlight-input-icon {
     font-size: 22px;
-    color: #86868b;
+    color: var(--ui-text-tertiary, #86868b);
     flex-shrink: 0;
   }
 
@@ -319,11 +319,11 @@ export default {
     outline: none;
     background: transparent;
     font-size: 22px;
-    color: #1d1d1f;
+    color: var(--ui-text-primary, #1d1d1f);
     margin-left: 12px;
 
     &::placeholder {
-      color: #b0b0b5;
+      color: var(--ui-text-tertiary, #b0b0b5);
     }
   }
 }
@@ -334,7 +334,7 @@ export default {
   right: 12px;
   z-index: 1;
   font-size: 18px;
-  color: #86868b;
+  color: var(--ui-text-tertiary, #86868b);
   cursor: pointer;
   width: 28px;
   height: 28px;
@@ -345,8 +345,8 @@ export default {
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.06);
-    color: #1d1d1f;
+    background: var(--ui-surface-2, rgba(0, 0, 0, 0.06));
+    color: var(--ui-text-primary, #1d1d1f);
   }
 }
 
@@ -357,7 +357,7 @@ export default {
 
   .spotlight-box-title {
     font-size: 12px;
-    color: #86868b;
+    color: var(--ui-text-tertiary, #86868b);
     padding: 6px 10px;
   }
 
@@ -377,20 +377,20 @@ export default {
     text-align: center;
     height: 76px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.03);
-    border: 1px solid rgba(0, 0, 0, 0.05);
+    background: var(--ui-surface, rgba(0, 0, 0, 0.03));
+    border: 1px solid var(--ui-border, rgba(0, 0, 0, 0.05));
     cursor: pointer;
     padding: 6px 4px;
     transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.05);
+      background: var(--ui-surface-2, rgba(0, 0, 0, 0.05));
     }
 
     &.active {
-      background: #2156a4;
-      border-color: #2156a4;
-      box-shadow: 0 6px 18px rgba(33, 86, 164, 0.35);
+      background: var(--current-color, #2156a4);
+      border-color: var(--current-color, #2156a4);
+      box-shadow: 0 6px 18px var(--current-color-ring, rgba(33, 86, 164, 0.35));
 
       .spotlight-cell-icon,
       .spotlight-cell-title {
@@ -402,7 +402,7 @@ export default {
       display: block;
       font-size: 20px;
       line-height: 1;
-      color: #2156a4;
+      color: var(--current-color, #2156a4);
     }
 
     .spotlight-cell-title {
@@ -412,7 +412,7 @@ export default {
       margin-top: 8px;
       font-size: 11px;
       line-height: 1.3;
-      color: #1d1d1f;
+      color: var(--ui-text-primary, #1d1d1f);
       font-weight: 500;
       text-align: center;
       width: 100%;
@@ -423,7 +423,7 @@ export default {
 
   .spotlight-empty {
     text-align: center;
-    color: #b0b0b5;
+    color: var(--ui-text-tertiary, #b0b0b5);
     padding: 24px 0;
   }
 }
@@ -431,99 +431,9 @@ export default {
 .spotlight-footer {
   padding: 10px 18px;
   font-size: 12px;
-  color: #b0b0b5;
+  color: var(--ui-text-tertiary, #b0b0b5);
   text-align: center;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-/* ============================================================
-   深色主题适配（.theme-dark 科技蓝 / .theme-dark-blue 深蓝青光 / .theme-green 工业青绿）
-   面板为 fixed 定位且位于组件内，是 body 的后代，可用祖先选择器命中
-   ============================================================ */
-.theme-dark,
-.theme-dark-blue,
-.theme-green {
-  .spotlight-mask {
-    background: rgba(0, 0, 0, 0.5);
-  }
-
-  .spotlight-panel {
-    background: #28282c;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-  }
-
-  .spotlight-input-wrap {
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-
-    .spotlight-input-icon {
-      color: rgba(255, 255, 255, 0.5);
-    }
-    .spotlight-input {
-      color: #f5f5f7;
-      &::placeholder {
-        color: rgba(255, 255, 255, 0.35);
-      }
-    }
-  }
-
-  .spotlight-close {
-    color: rgba(255, 255, 255, 0.55);
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #f5f5f7;
-    }
-  }
-
-  .spotlight-box {
-    .spotlight-box-title {
-      color: rgba(255, 255, 255, 0.45);
-    }
-    .spotlight-cell {
-      background: rgba(255, 255, 255, 0.04);
-      border-color: rgba(255, 255, 255, 0.06);
-
-      &:not(.active):hover {
-        background: rgba(255, 255, 255, 0.08);
-      }
-      &.active {
-        background: var(--current-color, #3b82f6);
-        border-color: var(--current-color, #3b82f6);
-        box-shadow: 0 6px 18px var(--current-color-ring, rgba(59, 130, 246, 0.4));
-      }
-      .spotlight-cell-icon {
-        color: var(--current-color, #3b82f6);
-      }
-      .spotlight-cell-title {
-        color: #f5f5f7;
-      }
-      &.active .spotlight-cell-icon,
-      &.active .spotlight-cell-title {
-        color: #fff;
-      }
-    }
-    .spotlight-empty {
-      color: rgba(255, 255, 255, 0.35);
-    }
-  }
-}
-
-.theme-dark,
-.theme-dark-blue,
-.theme-green {
-  .spotlight-footer {
-    border-top-color: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.3);
-  }
-}
-
-/* 深蓝青光：面板用主题卡片色 */
-.theme-dark-blue .spotlight-panel {
-  background: #101e42;
-}
-
-/* 工业青绿：面板偏青绿 */
-.theme-green .spotlight-panel {
-  background: #152a29;
+  border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
 }
 
 /* 遮罩淡入淡出 */
