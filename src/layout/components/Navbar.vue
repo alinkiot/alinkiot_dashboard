@@ -289,7 +289,9 @@ export default {
       display: flex;
       align-items: center;
       padding: 0 12px;
-      height: 100%;
+      // 与汉堡按钮一致：hover 背景只覆盖按钮本身，不占满整条顶栏高度
+      height: 40px;
+      border-radius: 8px;
       font-size: 17px;
       line-height: 1;
       color: #6e6e73;
