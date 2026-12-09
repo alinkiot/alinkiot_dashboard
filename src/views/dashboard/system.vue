@@ -230,23 +230,10 @@
         <div class="panel">
           <div class="panel-header">
             <span class="panel-title">监听端口</span>
+            <span class="panel-count">{{ listens.length }} 个端口</span>
           </div>
-          <div class="panel-body">
-            <el-table :data="listens" size="small">
-              <el-table-column label="端口" prop="listen_on" min-width="140">
-                <template slot-scope="{ row }"><code class="port">{{ row.listen_on }}</code></template>
-              </el-table-column>
-              <el-table-column label="协议" width="90" align="center">
-                <template slot-scope="{ row }">
-                  <el-tag size="mini" effect="plain">{{ row.protocol }}</el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="连接" width="100" align="center">
-                <template slot-scope="{ row }">
-                  <span class="val">{{ row.current_conns }}</span><span class="max"> / {{ row.max_conns }}</span>
-                </template>
-              </el-table-column>
-            </el-table>
+          <div class="panel-body chart-body">
+            <div class="chart-container" ref="portChart"></div>
           </div>
         </div>
       </div>
@@ -278,6 +265,7 @@ export default {
       listens: [],
       cpuChart: null,
       memChart: null,
+      portChart: null,
       historyData: { time: [], cpu: {}, mem: {} },
       nodeFields: [
         { key: 'node', label: '名称' },
@@ -342,6 +330,7 @@ export default {
     this.clearTimer()
     if (this.cpuChart) this.cpuChart.dispose()
     if (this.memChart) this.memChart.dispose()
+    if (this.portChart) this.portChart.dispose()
     window.removeEventListener('resize', this.handleResize)
   },
   watch: {
@@ -412,7 +401,11 @@ export default {
       return get_stats().then(res => { this.stats = res.data || [] }).catch(() => {})
     },
     getListens() {
-      return get_listen({ node: this.name }).then(res => { this.listens = res.data || [] }).catch(() => {})
+      return get_listen({ node: this.name }).then(res => {
+        this.listens = res.data || []
+        // 端口数据比其它接口回来得晚，回来后单独补一次渲染，否则首屏柱状图是空的
+        this.$nextTick(() => this.renderPortChart(this.readThemeColors()))
+      }).catch(() => {})
     },
     changeNode() {
       const b = this.brokers.find(item => item.node === this.name)
@@ -470,13 +463,18 @@ export default {
       const opts = { renderer: 'canvas' }
       if (this.$refs.cpuChart) this.cpuChart = echarts.init(this.$refs.cpuChart, null, opts)
       if (this.$refs.memChart) this.memChart = echarts.init(this.$refs.memChart, null, opts)
+      if (this.$refs.portChart) this.portChart = echarts.init(this.$refs.portChart, null, opts)
       if (this.cpuChart) this.cpuChart.setOption({ backgroundColor: 'transparent' })
       if (this.memChart) this.memChart.setOption({ backgroundColor: 'transparent' })
+      if (this.portChart) this.portChart.setOption({ backgroundColor: 'transparent' })
+      // 可能被重复调用（容器尺寸变化后补渲染），先摘再挂，避免监听器叠加
+      window.removeEventListener('resize', this.handleResize)
       window.addEventListener('resize', this.handleResize)
     },
     handleResize() {
       if (this.cpuChart) this.cpuChart.resize()
       if (this.memChart) this.memChart.resize()
+      if (this.portChart) this.portChart.resize()
     },
     recordHistory() {
       if (!this.nodes.length) return
@@ -562,6 +560,107 @@ export default {
 
       this.cpuChart.setOption({ ...baseOption, series: cpuSeries }, true)
       this.memChart.setOption({ ...baseOption, yAxis: { ...baseOption.yAxis, max: 100, axisLabel: { fontSize: 10, color: labelColor, formatter: '{value}%' } }, series: memSeries }, true)
+
+      this.renderPortChart(theme)
+    },
+    /* X 轴标签：优先用接口给的 name；否则从 listen_on（可能是 0.0.0.0:1883）里取纯端口号 */
+    portLabel(item) {
+      if (item.name) return String(item.name)
+      const raw = String(item.listen_on || '')
+      const port = raw.indexOf(':') >= 0 ? raw.split(':').pop() : raw
+      return port || '-'
+    },
+    /* 监听端口：X 轴端口号，Y 轴该端口连接数占全部端口连接数的比例 */
+    renderPortChart(theme) {
+      if (!this.portChart) {
+        this.$nextTick(() => {
+          this.initCharts()
+          this.renderPortChart(theme || this.readThemeColors())
+        })
+        return
+      }
+
+      const list = this.listens || []
+      const total = list.reduce((sum, item) => sum + (Number(item.current_conns) || 0), 0)
+      const ports = list.map(item => this.portLabel(item))
+      const shares = list.map(item => {
+        const cur = Number(item.current_conns) || 0
+        return total > 0 ? +((cur / total) * 100).toFixed(1) : 0
+      })
+
+      const accent = theme.series[0]
+      const option = {
+        backgroundColor: 'transparent',
+        grid: { top: 26, right: 14, bottom: 26, left: 42 },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: theme.tooltipBg,
+          borderColor: theme.tooltipBorder,
+          borderWidth: 1,
+          padding: [8, 12],
+          textStyle: { color: theme.tooltipText, fontSize: 12 },
+          extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);',
+          formatter: (params) => {
+            const item = list[params[0].dataIndex] || {}
+            const share = shares[params[0].dataIndex] || 0
+            return `端口 ${this.portLabel(item)}（${item.protocol || '-'}）<br/>`
+              + `监听：${item.listen_on || '-'}<br/>`
+              + `连接数：${item.current_conns || 0}<br/>`
+              + `占比：${share}%`
+          }
+        },
+        xAxis: {
+          type: 'category',
+          data: ports,
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: theme.axis } },
+          axisLabel: {
+            fontSize: 10,
+            color: theme.label,
+            interval: 0,
+            // 端口多了斜着放，避免挤在一起
+            rotate: ports.length > 6 ? 35 : 0
+          }
+        },
+        yAxis: {
+          type: 'value',
+          max: 100,
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: theme.split } },
+          axisLabel: { fontSize: 10, color: theme.label, formatter: '{value}%' }
+        },
+        series: [{
+          type: 'bar',
+          data: shares,
+          barMaxWidth: 46,
+          itemStyle: {
+            borderRadius: [5, 5, 0, 0],
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: accent },
+              { offset: 1, color: this.colorAlpha(accent, theme.isDark ? 0.35 : 0.45) }
+            ])
+          },
+          label: {
+            show: true,
+            position: 'top',
+            fontSize: 10,
+            color: theme.legend,
+            formatter: (p) => (p.value > 0 ? p.value + '%' : '')
+          }
+        }]
+      }
+
+      if (!list.length) {
+        option.graphic = {
+          type: 'text',
+          left: 'center',
+          top: 'middle',
+          style: { text: '暂无监听端口数据', fill: theme.label, fontSize: 12 }
+        }
+      }
+
+      this.portChart.setOption(option, true)
     },
     // 读取当前主题 CSS 变量，推导图表配色
     readThemeColors() {
@@ -797,6 +896,12 @@ export default {
   width: 100%;
   height: 100%;
   min-height: 120px;
+}
+
+/* 图表型面板：收紧内边距、不滚动，把空间留给绘图区 */
+.chart-body {
+  padding: 8px 10px 6px;
+  overflow: hidden;
 }
 
 /* ---------- 拓扑（占据中间大区，当作地图用） ---------- */
@@ -1095,15 +1200,6 @@ export default {
 
 .val { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--nd-text); }
 .max { color: var(--nd-text-sub); font-size: 12px; }
-
-.port {
-  font-size: 12px;
-  color: var(--nd-text-soft);
-  background: var(--nd-row-soft);
-  border: 1px solid var(--nd-border-soft);
-  padding: 2px 8px;
-  border-radius: 4px;
-}
 
 /* ---------- Element 表格 / 下拉自适应（变量驱动） ---------- */
 .panel ::v-deep .el-table {
