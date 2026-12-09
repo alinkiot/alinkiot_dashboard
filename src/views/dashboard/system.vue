@@ -692,14 +692,16 @@ export default {
   flex: 1;
   display: grid;
   grid-template-columns: 25% 1fr 25%;
-  grid-template-rows: minmax(200px, 1fr) minmax(200px, 1fr) minmax(190px, 0.9fr);
+  // 上两行设上限：视口再高指标卡也不会被无限拉伸；
+  // 最后一行不设上限，由状态统计 / 监听端口两栏吸收剩余高度，页面不留白。
+  grid-template-rows: minmax(200px, 220px) minmax(200px, 220px) minmax(190px, 1fr);
   grid-template-areas:
     "l1 center r1"
     "l2 center r2"
     "bottom bottom bottom";
   gap: 16px;
   margin-top: 16px;
-  min-height: 606px;
+  min-height: 622px;
 }
 
 .grid-cell {
@@ -714,11 +716,11 @@ export default {
 .cell-r2 { grid-area: r2; }
 .cell-center { grid-area: center; }
 
-/* 底部一行：状态统计 55 / 监听端口 45 */
+/* 底部一行：状态统计 / 监听端口 各占一半 */
 .grid-cell.cell-bottom {
   grid-area: bottom;
   display: grid;
-  grid-template-columns: 55% 45%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
