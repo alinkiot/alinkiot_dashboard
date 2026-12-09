@@ -201,8 +201,32 @@
         </div>
       </div>
 
-      <!-- 中间第3行：监听端口 -->
-      <div class="grid-cell cell-center-bottom">
+      <!-- 右1：CPU 负载趋势 -->
+      <div class="grid-cell cell-r1">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">CPU 负载趋势</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-container" ref="cpuChart"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右2：内存使用趋势 -->
+      <div class="grid-cell cell-r2">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">内存使用趋势</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-container" ref="memChart"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右3：监听端口 -->
+      <div class="grid-cell cell-r3">
         <div class="panel">
           <div class="panel-header">
             <span class="panel-title">监听端口</span>
@@ -226,30 +250,6 @@
           </div>
         </div>
       </div>
-      <!-- 右1：CPU 负载趋势 -->
-      <div class="grid-cell cell-r1">
-        <div class="panel">
-          <div class="panel-header">
-            <span class="panel-title">CPU 负载趋势</span>
-          </div>
-          <div class="panel-body">
-            <div class="chart-container" ref="cpuChart"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右2：内存使用趋势（跨第 2-3 行） -->
-      <div class="grid-cell cell-r2">
-        <div class="panel">
-          <div class="panel-header">
-            <span class="panel-title">内存使用趋势</span>
-          </div>
-          <div class="panel-body">
-            <div class="chart-container" ref="memChart"></div>
-          </div>
-        </div>
-      </div>
-
     </div>
   </div>
 </template>
@@ -259,7 +259,7 @@ import { get_nodes, get_brokers, get_stats, get_listen } from "@/api/iot/metrics
 import * as echarts from 'echarts'
 
 // 拓扑图中心到节点的半径（px）。svg 的 viewBox 与之一致，保证连线与节点严格对齐。
-const TOPO_RADIUS = 140
+const TOPO_RADIUS = 165
 
 export default {
   name: "SystemDashboard",
@@ -699,7 +699,7 @@ export default {
   grid-template-areas:
     "l1 center r1"
     "l2 center r2"
-    "l3 cbottom r2";
+    "l3 center r3";
   gap: 16px;
   margin-top: 16px;
   min-height: 632px;
@@ -716,8 +716,8 @@ export default {
 .cell-l3 { grid-area: l3; }
 .cell-r1 { grid-area: r1; }
 .cell-r2 { grid-area: r2; }
+.cell-r3 { grid-area: r3; }
 .cell-center { grid-area: center; }
-.cell-center-bottom { grid-area: cbottom; }
 
 /* ---------- 面板 ---------- */
 .panel {
@@ -1128,10 +1128,9 @@ export default {
       "center center"
       "l1 r1"
       "l2 r2"
-      "l3 r2"
-      "cbottom cbottom";
+      "l3 r3";
   }
-  .cell-center { min-height: 340px; }
+  .cell-center { min-height: 400px; }
 }
 
 @media (max-width: 900px) {
@@ -1144,7 +1143,7 @@ export default {
       "l3"
       "r1"
       "r2"
-      "cbottom";
+      "r3";
   }
   .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
