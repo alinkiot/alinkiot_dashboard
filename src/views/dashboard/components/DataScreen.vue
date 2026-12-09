@@ -21,6 +21,30 @@
         </div>
       </div>
 
+      <!-- 实时告警跑马灯 -->
+      <div v-if="alarmList.length" class="alarm-marquee">
+        <span class="marquee-label"><i class="el-icon-bell" />实时告警</span>
+        <div class="marquee-viewport">
+          <div ref="marqueeTrack" class="marquee-track" :style="{ animationDuration: marqueeDuration + 's' }">
+            <template v-for="n in 2">
+              <span
+                v-for="(alarm, index) in alarmList"
+                :key="n + '-' + index"
+                class="marquee-item"
+                :class="'alarm-level-' + alarm.level"
+                @mouseenter="showAlarmDetail(alarm, $event)"
+                @mouseleave="hideAlarmDetail"
+              >
+                <span class="marquee-tag">{{ alarm.levelText }}</span>
+                <span class="marquee-time">{{ alarm.time }}</span>
+                <span v-if="alarm.device" class="marquee-device">{{ alarm.device }}</span>
+                <span class="marquee-content">{{ alarm.content }}</span>
+              </span>
+            </template>
+          </div>
+        </div>
+      </div>
+
       <!-- 主体内容 -->
       <div class="screen-body">
         <!-- 左列第1格：设备概览（4指标合并一格） -->
@@ -80,7 +104,15 @@
 
         <!-- 中间列：地图（跨3行） -->
         <div class="grid-cell cell-center">
-          <div class="panel-card full-height">
+          <div class="panel-card full-height" :class="{ 'map-expanded': mapExpanded }">
+            <button
+              class="map-zoom-btn"
+              type="button"
+              :title="mapExpanded ? '缩小' : '放大'"
+              @click="toggleMapExpand"
+            >
+              <i :class="mapExpanded ? 'el-icon-close' : 'el-icon-full-screen'" />
+            </button>
             <div class="card-body map-body">
               <div class="amap-wrapper">
                 <el-amap
@@ -120,49 +152,28 @@
           </div>
         </div>
 
-        <!-- 右列第1格：实时告警 -->
+        <!-- 中间列第3行：两个卡片平分 -->
+        <div class="grid-cell cell-center-bottom">
+          <div class="panel-card">
+            <div class="card-title"><span class="title-bar" />每日设备新增(30天)</div>
+            <div class="card-body">
+              <div ref="deviceDailyChart" class="chart-container" />
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="card-title"><span class="title-bar" />设备地区分布</div>
+            <div class="card-body">
+              <div ref="areaChart" class="chart-container" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 右列第1格：消息上报统计 -->
         <div class="grid-cell cell-r1">
           <div class="panel-card">
-            <div class="card-title">
-              <span class="title-bar" />实时告警
-              <span class="alarm-badge">{{ alarmList.length }}</span>
-            </div>
+            <div class="card-title"><span class="title-bar" />消息上报统计(7天)</div>
             <div class="card-body">
-              <div ref="alarmScroll" class="alarm-scroll-wrapper" @mouseenter="pauseScroll" @mouseleave="resumeScroll">
-                <div class="alarm-scroll-content" :style="{ transform: `translateY(${scrollTop}px)` }">
-                  <el-tooltip
-                    v-for="(alarm, index) in alarmList"
-                    :key="index"
-                    placement="left"
-                    effect="dark"
-                    :popper-class="'alarm-tooltip ' + themeClass"
-                    :open-delay="200"
-                  >
-                    <div slot="content" class="alarm-tooltip-content">
-                      <div class="alarm-tip-row"><span class="alarm-tip-label">设备：</span>{{ alarm.device }}</div>
-                      <div class="alarm-tip-row"><span class="alarm-tip-label">位置：</span>{{ alarm.location }}</div>
-                      <div class="alarm-tip-row"><span class="alarm-tip-label">状态：</span>{{ alarm.status }}</div>
-                      <div class="alarm-tip-row"><span class="alarm-tip-label">时间：</span>{{ alarm.createTime }}</div>
-                      <div class="alarm-tip-remark">
-                        <p v-for="(line, i) in alarm.remark" :key="i">{{ line }}</p>
-                      </div>
-                    </div>
-                    <div
-                      class="alarm-item"
-                      :class="['alarm-level-' + alarm.level, { 'alarm-item-hover': hoverIndex === index }]"
-                      @mouseenter="hoverIndex = index"
-                      @mouseleave="hoverIndex = -1"
-                    >
-                      <span class="alarm-left">
-                        <span class="alarm-level-tag">{{ alarm.levelText }}</span>
-                        <span class="alarm-time">{{ alarm.time }}</span>
-                        <span class="alarm-device">{{ alarm.device }}</span>
-                      </span>
-                      <span class="alarm-content">{{ alarm.content }}</span>
-                    </div>
-                  </el-tooltip>
-                </div>
-              </div>
+              <div ref="messageTrendChart" class="chart-container" />
             </div>
           </div>
         </div>
@@ -189,32 +200,21 @@
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- 底部面板 -->
-      <div class="screen-footer">
-        <div class="footer-card">
-          <div class="card-title"><span class="title-bar" />每日设备新增(30天)</div>
-          <div class="card-body">
-            <div ref="deviceDailyChart" class="chart-container" />
-          </div>
-        </div>
-        <div class="footer-card">
-          <div class="card-title"><span class="title-bar" />设备地区分布</div>
-          <div class="card-body">
-            <div ref="areaChart" class="chart-container" />
-          </div>
-        </div>
-        <div class="footer-card">
-          <div class="card-title"><span class="title-bar" />消息上报统计(7天)</div>
-          <div class="card-body">
-            <div ref="messageTrendChart" class="chart-container" />
-          </div>
-        </div>
+    <!-- 实时告警详情：悬停横条中的告警时显示（放在组件内部，全屏下也可见） -->
+    <div v-if="hoverAlarm" class="alarm-detail" :style="hoverPos">
+      <div class="alarm-tip-row"><span class="alarm-tip-label">设备：</span>{{ hoverAlarm.device }}</div>
+      <div class="alarm-tip-row"><span class="alarm-tip-label">位置：</span>{{ hoverAlarm.location }}</div>
+      <div class="alarm-tip-row"><span class="alarm-tip-label">状态：</span>{{ hoverAlarm.status }}</div>
+      <div class="alarm-tip-row"><span class="alarm-tip-label">时间：</span>{{ hoverAlarm.createTime }}</div>
+      <div v-if="hoverAlarm.remark && hoverAlarm.remark.length" class="alarm-tip-remark">
+        <p v-for="(line, i) in hoverAlarm.remark" :key="i">{{ line }}</p>
       </div>
     </div>
 
     <!-- 项目选择弹窗 -->
-    <el-dialog title="选择项目" :visible.sync="openSelector" append-to-body width="700px" :custom-class="'screen-project-dialog ' + themeClass">
+    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="false" :modal-append-to-body="false" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
       <TableSelect table="project" :column="projectColumn" @selectDone="selectProjectDone" />
     </el-dialog>
   </div>
@@ -234,6 +234,7 @@ import { projectColumns } from '@/components/TableSelect/presetColumns'
 import dayjs from 'dayjs'
 import { amapStyle } from '@/utils/builtinThemes'
 
+const MARQUEE_SPEED = 30 // 跑马灯速度：像素/秒
 const amapManager = new AMapManager()
 
 export default {
@@ -264,24 +265,27 @@ export default {
       refreshTimer: null,
       deviceMarkers: [],
       alarmList: [],
-      scrollTop: 0,
-      scrollTimer: null,
       chartInstances: [],
       mapReady: false,
+      mapExpanded: false,
+      hoverAlarm: null,
+      marqueeDuration: 60,
+      hoverPos: {},
       hoverMarker: null,
       showInfoWindow: false,
-      hoverIndex: -1,
       infoWindowEvents: {}
     }
   },
   computed: {
     themeClass() {
       const t = this.$store.state.settings.sideTheme
-      return t ? `screen-${t}` : 'screen-theme-blue'
+      // 科技蓝的仪表盘与明亮蓝白使用同一套样式
+      if (!t || t === 'theme-blue') return 'screen-theme-light'
+      return `screen-${t}`
     },
     // 地图样式跟随主题：明亮白用亮色地图，其余用深色地图（均为高德官方内置样式）
     mapStyle() {
-      return amapStyle(this.$store.state.settings.sideTheme, { screen: true })
+      return amapStyle(this.$store.state.settings.sideTheme)
     },
     projectTitle() {
       if (this.project) return this.project.title
@@ -321,7 +325,6 @@ export default {
       screenfull.off('change', this.fullscreenChange)
     }
     clearInterval(this.clockTimer)
-    clearInterval(this.scrollTimer)
     clearInterval(this.refreshTimer)
     this.chartInstances.forEach((c) => c && c.dispose())
   },
@@ -406,6 +409,44 @@ export default {
       }
     },
 
+    // 跑马灯按像素速度计算时长（每秒 MARQUEE_SPEED 像素），不受文字多少影响
+    updateMarquee() {
+      this.$nextTick(() => {
+        const track = this.$refs.marqueeTrack
+        if (!track) return
+        const oneRound = track.scrollWidth / 2
+        this.marqueeDuration = Math.max(20, Math.round(oneRound / MARQUEE_SPEED))
+      })
+    },
+
+    showAlarmDetail(alarm, e) {
+      const root = this.$el.getBoundingClientRect()
+      const rect = e.currentTarget.getBoundingClientRect()
+      const width = 320
+      const left = Math.min(Math.max(rect.left - root.left, 16), root.width - width - 16)
+      this.hoverPos = { left: left + 'px', top: rect.bottom - root.top + 8 + 'px' }
+      this.hoverAlarm = alarm
+    },
+
+    hideAlarmDetail() {
+      this.hoverAlarm = null
+    },
+
+    toggleMapExpand() {
+      this.mapExpanded = !this.mapExpanded
+      if (this.mapExpanded) {
+        const c = this.$el.querySelector('.screen-container')
+        if (c) c.scrollTop = 0
+      }
+      // 等容器尺寸变化后通知地图重新计算大小
+      this.$nextTick(() => {
+        setTimeout(() => {
+          const map = amapManager.getMap && amapManager.getMap()
+          if (map && map.resize) map.resize()
+        }, 50)
+      })
+    },
+
     handleResize() {
       this.chartInstances.forEach((c) => c && c.resize())
     },
@@ -485,9 +526,7 @@ export default {
                 remark
               }
             })
-            this.scrollTop = 0
-            clearInterval(this.scrollTimer)
-            this.startAlarmScroll()
+            this.updateMarquee()
           }
           // 设备地图
           if (data.deviceMap) {
@@ -537,28 +576,6 @@ export default {
       else if (maxDiff > 0.5) this.zoom = 10
       else if (maxDiff > 0.1) this.zoom = 12
       else this.zoom = 14
-    },
-
-    startAlarmScroll() {
-      if (!this.alarmList.length) return
-      const itemHeight = 36
-      const totalHeight = this.alarmList.length * itemHeight
-      if (totalHeight <= 0) return
-      this.scrollTimer = setInterval(() => {
-        this.scrollTop -= 1
-        if (Math.abs(this.scrollTop) >= totalHeight / 2) {
-          this.scrollTop = 0
-        }
-      }, 50)
-    },
-
-    pauseScroll() {
-      clearInterval(this.scrollTimer)
-    },
-
-    resumeScroll() {
-      this.hoverIndex = -1
-      this.startAlarmScroll()
     },
 
     // 读取当前主题的 CSS 变量，供 ECharts 使用（跟随主题切换）
@@ -682,24 +699,9 @@ export default {
       const chart = this.mountChart('alarm', 'alarmChart')
       if (!chart) return
       const p = this.themePalette()
-      chart.setOption({
-        tooltip: { trigger: 'item' },
-        legend: { bottom: 0, textStyle: { color: p.dim, fontSize: 10 }},
-        series: [{
-          type: 'pie',
-          radius: ['42%', '66%'],
-          center: ['50%', '45%'],
-          avoidLabelOverlap: true,
-          itemStyle: { borderColor: 'rgba(0,0,0,0.25)', borderWidth: 2 },
-          label: { show: false },
-          emphasis: {
-            scale: true,
-            scaleSize: 6,
-            itemStyle: {}
-          },
-          data: []
-        }]
-      })
+      const opt = this.axisChartOption(p, { left: 38 })
+      opt.series = [{ name: '告警数', type: 'bar', barWidth: '40%', data: [] }]
+      chart.setOption(opt)
     },
 
     initProductChart() {
@@ -799,10 +801,10 @@ export default {
       const accent = this.themePalette().accent
       const colorMap = { '1': '#ff3b30', '2': '#ff9f0a', '3': accent }
       chart.setOption({
+        xAxis: { data: detail.map((item) => nameMap[item.level] || item.level) },
         series: [{
           data: detail.map((item) => ({
             value: item.count,
-            name: nameMap[item.level] || item.level,
             itemStyle: { color: colorMap[item.level] || accent }
           }))
         }]
@@ -1076,13 +1078,14 @@ $text-dim: var(--sc-text-dim-color);
 /* ===================== 主体 ===================== */
 .screen-body {
   flex: 1;
+  position: relative; // 放大的地图以此为定位基准，保留顶部 header
   display: grid;
   grid-template-columns: 25% 1fr 25%;
   grid-template-rows: repeat(3, minmax(168px, 1fr));
   grid-template-areas:
     "l1 center r1"
     "l2 center r2"
-    "l3 center r3";
+    "l3 cbottom r3";
   gap: 16px;
   margin-top: 16px;
   min-height: 536px;
@@ -1102,6 +1105,10 @@ $text-dim: var(--sc-text-dim-color);
 .cell-r2 { grid-area: r2; }
 .cell-r3 { grid-area: r3; }
 .cell-center { grid-area: center; }
+.cell-center-bottom {
+  grid-area: cbottom;
+  gap: 16px;
+}
 
 /* 格子内卡片铺满整个格子 */
 .grid-cell > .panel-card {
@@ -1280,100 +1287,165 @@ $text-dim: var(--sc-text-dim-color);
   border-radius: 0 0 10px 10px;
 }
 
+.map-zoom-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sc-card-border);
+  border-radius: 6px;
+  background: var(--sc-card-bg);
+  color: var(--sc-title-color);
+  cursor: pointer;
+  opacity: 0.85;
+
+  &:hover {
+    opacity: 1;
+    color: var(--sc-accent);
+  }
+
+  i {
+    color: inherit;
+  }
+}
+
+.panel-card.map-expanded {
+  // 相对 .screen-body 定位：覆盖主体区域，保留顶部 header
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+}
+
 .amap-wrapper {
   width: 100%;
   height: 100%;
   min-height: 200px;
 }
 
-/* ===================== 告警滚动列表 ===================== */
-.alarm-scroll-wrapper {
-  height: 100%;
-  overflow: hidden;
-}
-
-.alarm-scroll-content {
-  transition: transform 0.1s linear;
-}
-
-.alarm-item {
+/* ===================== 实时告警跑马灯 ===================== */
+.alarm-marquee {
   display: flex;
   align-items: center;
-  padding: 6px 10px;
-  margin-bottom: 2px;
-  border-radius: 6px;
-  font-size: 12px;
   height: 36px;
-  box-sizing: border-box;
-  transition: background 0.2s;
+  margin-top: 12px;
+  flex-shrink: 0;
+  background: var(--sc-card-bg);
+  border: 1px solid var(--sc-card-border);
+  border-radius: 8px;
+  overflow: hidden;
 
-  .alarm-left {
+  .marquee-label {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
-    flex-shrink: 0;
+    height: 100%;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $accent;
+    background: rgba(var(--sc-accent-rgb), 0.16);
+    border-right: 1px solid rgba(var(--sc-accent-rgb), 0.35);
+    i { margin-right: 6px; }
   }
 
-  .alarm-time {
-    color: $text-dim;
+  .marquee-viewport {
+    flex: 1;
+    min-width: 0;
+    margin: 0 14px;
+    overflow: hidden;
+    // 两端渐隐，文字进出时不会生硬贴边
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  }
+
+  .marquee-track {
+    display: inline-flex;
+    white-space: nowrap;
+    // 向左滚动
+    animation: marquee-left linear infinite;
+    &:hover { animation-play-state: paused; }
+  }
+
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    padding-right: 40px;
+    font-size: 12px;
+  }
+
+  .marquee-tag {
+    padding: 0 6px;
     margin-right: 8px;
-    flex-shrink: 0;
-    width: 75px;
-    font-size: 13px;
+    border-radius: 3px;
+    font-size: 10px;
+    line-height: 16px;
   }
 
-  .alarm-device {
+  .marquee-time { color: $text-dim; margin-right: 8px; }
+  .marquee-device {
     color: $accent;
     margin-right: 8px;
-    flex-shrink: 0;
-    width: 80px;
+    max-width: 10em;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
-
-  .alarm-level-tag {
-    padding: 1px 6px;
-    border-radius: 3px;
-    margin-right: 8px;
-    flex-shrink: 0;
-    font-size: 11px;
-  }
-
-  .alarm-content {
-    color: #c0d8ef;
-    flex: 1;
+  // 每条内容最多约 30 个字，超出显示省略号（完整内容见悬停详情）
+  .marquee-content {
+    color: var(--sc-text);
+    max-width: 30em;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  &.alarm-level-high {
-    .alarm-level-tag {
-      background: rgba(245, 108, 108, 0.2);
-      color: #ff8a8a;
-      border: 1px solid rgba(245, 108, 108, 0.4);
-    }
-  }
+  .alarm-level-high .marquee-tag { background: rgba(245, 108, 108, 0.2); color: #ff8a8a; border: 1px solid rgba(245, 108, 108, 0.4); }
+  .alarm-level-medium .marquee-tag { background: rgba(230, 162, 60, 0.2); color: #ffcc7a; border: 1px solid rgba(230, 162, 60, 0.4); }
+  .alarm-level-low .marquee-tag { background: rgba(64, 158, 255, 0.2); color: #7cc0ff; border: 1px solid rgba(64, 158, 255, 0.4); }
 
-  &.alarm-level-medium {
-    .alarm-level-tag {
-      background: rgba(230, 162, 60, 0.2);
-      color: #ffcc7a;
-      border: 1px solid rgba(230, 162, 60, 0.4);
-    }
+  // 明亮主题：浅色标签文字在白底上不清晰，换深色
+  .screen-theme-light & {
+    .alarm-level-high .marquee-tag { color: #c4281c; }
+    .alarm-level-medium .marquee-tag { color: #a85f00; }
+    .alarm-level-low .marquee-tag { color: #1d5fc4; }
   }
+}
 
-  &.alarm-level-low {
-    .alarm-level-tag {
-      background: rgba(64, 158, 255, 0.2);
-      color: #7cc0ff;
-      border: 1px solid rgba(64, 158, 255, 0.4);
-    }
-  }
+@keyframes marquee-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
 
-  &.alarm-item-hover {
-    background: rgba(var(--sc-accent-rgb), 0.1);
+.alarm-detail {
+  position: absolute;
+  z-index: 40;
+  width: 320px;
+  padding: 10px 14px;
+  background: var(--sp-bg);
+  color: var(--sp-text);
+  border: 1px solid var(--sp-border);
+  border-radius: 8px;
+  box-shadow: var(--sp-shadow);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  pointer-events: none;
+
+  .alarm-tip-row {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--sp-line);
   }
+  .alarm-tip-label { font-weight: 500; color: var(--sp-dim); }
+  .alarm-tip-remark { color: var(--sp-dim); p { margin: 0; padding: 2px 0; } }
 }
 
 /* ===================== 底部 ===================== */
@@ -1431,7 +1503,6 @@ $text-dim: var(--sc-text-dim-color);
 }
 
 .dashboard-screen,
-.alarm-tooltip,
 .screen-project-dialog {
   &.screen-theme-blue { @include sp-vars(#0f3268, #e6f3ff, #8bb4d8, #22d3ee, '34, 211, 238', #04121f); }
   &.screen-theme-dark-blue { @include sp-vars(#101e42, #dce6ff, #99acd6, #2bd4ff, '43, 212, 255', #060b1a); }
@@ -1465,62 +1536,6 @@ $text-dim: var(--sc-text-dim-color);
 
   .status-online { color: #34c759; }
   .status-offline { color: #ff3b30; }
-}
-
-/* ---------- 实时告警悬浮提示 ---------- */
-.alarm-tooltip.el-tooltip__popper {
-  background: var(--sp-bg) !important;
-  border: 1px solid var(--sp-border) !important;
-  border-radius: 8px;
-  box-shadow: var(--sp-shadow);
-  max-width: 320px;
-  width: 320px;
-
-  &[x-placement^=left] .popper__arrow {
-    border-left-color: var(--sp-border) !important;
-    &::after { border-left-color: var(--sp-bg) !important; }
-  }
-  &[x-placement^=right] .popper__arrow {
-    border-right-color: var(--sp-border) !important;
-    &::after { border-right-color: var(--sp-bg) !important; }
-  }
-  &[x-placement^=top] .popper__arrow {
-    border-top-color: var(--sp-border) !important;
-    &::after { border-top-color: var(--sp-bg) !important; }
-  }
-  &[x-placement^=bottom] .popper__arrow {
-    border-bottom-color: var(--sp-border) !important;
-    &::after { border-bottom-color: var(--sp-bg) !important; }
-  }
-
-  .alarm-tooltip-content {
-    white-space: pre-wrap;
-    word-break: break-all;
-    line-height: 20px;
-    color: var(--sp-text);
-    font-size: 12px;
-    padding: 4px;
-
-    .alarm-tip-row {
-      margin-bottom: 8px;
-      border-bottom: 1px solid var(--sp-line);
-      padding-bottom: 4px;
-    }
-
-    .alarm-tip-label {
-      font-weight: 500;
-      color: var(--sp-dim);
-    }
-
-    .alarm-tip-remark {
-      padding: 4px 0;
-      color: var(--sp-dim);
-      p {
-        margin: 0;
-        padding: 2px 0;
-      }
-    }
-  }
 }
 
 /* ---------- 「选择项目」弹窗（custom-class 隔离，全部走 --sp-* 变量） ---------- */
