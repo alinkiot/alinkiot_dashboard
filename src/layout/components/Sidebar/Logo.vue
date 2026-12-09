@@ -1,5 +1,5 @@
 <template>
-  <div class="sidebar-logo-container" :class="{'collapse':collapse}" :style="{ backgroundColor: getStyle('menuBackground') }">
+  <div class="sidebar-logo-container" :class="{'collapse':collapse, 'is-light': sideTheme === 'theme-light'}" :style="{ backgroundColor: getStyle('menuBackground') }">
     <transition name="sidebarLogoFade">
       <router-link key="logo" class="sidebar-logo-link" to="#">
         <div class="brand-mark" :style="{ color: getStyle('logoTitleColor') }">
@@ -131,6 +131,11 @@ export default {
     border-radius: 12px;
     overflow: hidden;
 
+    // 明亮主题不描边（.is-light 在容器自身上，所以用 & 的父级写法）
+    @at-root .sidebar-logo-container.is-light .brand-mark {
+      border: none;
+    }
+
     .sidebar-logo {
       display: block;
       width: 100%;
@@ -165,7 +170,8 @@ export default {
   }
 
   &.collapse {
-    padding-left: 9px;
+    // 收起宽 90px，方块 38px -> (90 - 38) / 2 = 26px，让 logo 方块水平居中
+    padding-left: 26px;
 
     .brand-text {
       display: none;

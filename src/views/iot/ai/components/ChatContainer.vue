@@ -93,7 +93,7 @@ $--color-white: #ffffff;
   transition: margin-left 0.3s ease;
 
   @media (min-width: 768px) {
-    margin-left: 228px;
+    margin-left: 220px;
 
     &.collapsed {
       margin-left: 60px;

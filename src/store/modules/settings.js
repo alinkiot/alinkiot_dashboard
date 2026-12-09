@@ -74,10 +74,12 @@ function migrateLightToDayBlue(themeObj) {
   })
 }
 
-// 旧默认侧栏宽度 260 迁移到对齐参考页后的 228
+// 旧默认侧栏宽度迁移：260（最初） / 228（上一版）统一对齐到参考主题的 220
 function migrateLegacySidebarWidth(themeObj) {
-  if (themeObj && Number(themeObj.sidebarWidth) === 260) {
-    themeObj.sidebarWidth = 228
+  if (!themeObj) return
+  const w = Number(themeObj.sidebarWidth)
+  if (w === 260 || w === 228) {
+    themeObj.sidebarWidth = 220
   }
 }
 
