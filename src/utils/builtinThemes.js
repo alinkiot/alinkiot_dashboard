@@ -7,7 +7,7 @@ export const appleThemePresets = {
   'theme-dark': { headerBgColor: '#1d1d1f', bodyBgColor: '#1d1d1f', rightToolbarColor: '#f5f5f7', theme: '#2997ff' },
   'theme-dark-blue': { headerBgColor: '#111D42', bodyBgColor: '#0C1535', rightToolbarColor: '#dce4f8', theme: '#4267c4' },
   'theme-blue': { headerBgColor: '#0a2a5e', bodyBgColor: '#f5f5f7', rightToolbarColor: '#eaf3ff', theme: '#0071e3' },
-  'theme-green': { headerBgColor: '#1a2a1e', bodyBgColor: '#121e15', rightToolbarColor: '#dceadc', theme: '#34c759' }
+  'theme-green': { headerBgColor: '#091614', bodyBgColor: '#0d1b1b', rightToolbarColor: '#d6f1e7', theme: '#6ce9b2' }
 }
 
 // 内容区为深色背景的主题：图表文字、地图样式需要切到暗色
@@ -20,7 +20,7 @@ const AMAP_STYLES = {
   'theme-blue': 'amap://styles/blue',
   'theme-dark-blue': 'amap://styles/blue',
   'theme-dark': 'amap://styles/dark',
-  'theme-green': 'amap://styles/fresh'
+  'theme-green': 'amap://styles/dark'
 }
 export function amapStyle(sideTheme, { screen = false } = {}) {
   if (!screen && sideTheme === 'theme-blue') return 'amap://styles/normal'
@@ -37,7 +37,7 @@ export const BUILTIN_THEME_META = [
   { id: 'builtin-theme-dark', name: '深空黑', sideTheme: 'theme-dark', swatch: '#1d1d1f' },
   { id: 'builtin-theme-dark-blue', name: '午夜蓝', sideTheme: 'theme-dark-blue', swatch: '#111D42' },
   { id: 'builtin-theme-blue', name: '科技蓝', sideTheme: 'theme-blue', swatch: '#2563EB' },
-  { id: 'builtin-theme-green', name: '森林绿', sideTheme: 'theme-green', swatch: '#1a2a1e' }
+  { id: 'builtin-theme-green', name: '工业青绿', sideTheme: 'theme-green', swatch: '#091614' }
 ]
 
 // 主题风格设置抽屉里的缩略图列表（name/title/color）

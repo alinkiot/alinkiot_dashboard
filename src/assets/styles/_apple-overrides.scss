@@ -99,7 +99,7 @@
 // --- Input Fields ---
 // 焦点态只保留「1px 主题色描边 + 3px 半透明光晕」这一套。
 // 光晕颜色跟随主题（--current-color-ring 由 layout 按明/暗主题算好），
-// 不再写死蓝色，否则森林绿主题聚焦时会冒出一圈蓝。
+// 不再写死蓝色，否则工业青绿主题聚焦时会冒出一圈蓝。
 .el-input__inner {
   border-radius: 8px;
   border-color: rgba(0, 0, 0, 0.1);

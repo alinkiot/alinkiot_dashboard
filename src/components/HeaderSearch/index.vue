@@ -437,7 +437,7 @@ export default {
 }
 
 /* ============================================================
-   深色主题适配（.theme-dark 深空黑 / .theme-dark-blue 午夜蓝 / .theme-green 森林）
+   深色主题适配（.theme-dark 深空黑 / .theme-dark-blue 午夜蓝 / .theme-green 工业青绿）
    面板为 fixed 定位且位于组件内，是 body 的后代，可用祖先选择器命中
    ============================================================ */
 .theme-dark,
@@ -521,9 +521,9 @@ export default {
   background: #111d42;
 }
 
-/* 森林：面板偏绿 */
+/* 工业青绿：面板偏青绿 */
 .theme-green .spotlight-panel {
-  background: #1a2a1e;
+  background: #152a29;
 }
 
 /* 遮罩淡入淡出 */

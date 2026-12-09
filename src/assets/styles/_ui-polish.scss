@@ -47,7 +47,7 @@ body.theme-green {
 }
 body.theme-dark { --ui-surface-raised: #2a2a2d; }
 body.theme-dark-blue { --ui-surface-raised: #1e2d68; }
-body.theme-green { --ui-surface-raised: #223026; }
+body.theme-green { --ui-surface-raised: #1d3935; }
 body.theme-dark-blue {
   --ui-code-bg: #08102b;
   --ui-code-hd-bg: #17245a;
@@ -55,10 +55,10 @@ body.theme-dark-blue {
   --ui-code-text: #dce4fa;
 }
 body.theme-green {
-  --ui-code-bg: #0b140e;
-  --ui-code-hd-bg: #1a2b1f;
-  --ui-code-border: rgba(52, 199, 89, 0.3);
-  --ui-code-text: #dcf2e1;
+  --ui-code-bg: #0a1918;
+  --ui-code-hd-bg: #173330;
+  --ui-code-border: rgba(108, 233, 178, 0.32);
+  --ui-code-text: #d6f1e7;
 }
 
 // ------------------------------------------------------------------
@@ -339,7 +339,7 @@ body.theme-green {
 // ------------------------------------------------------------------
 // 6. 承载白字的强调色填充块
 //    theme-dark.scss 里对激活标签 / 分页当前页用了 `$accent !important`，
-//    内联样式和普通规则都盖不住。森林绿的 #34c759 配白字只有 2.2:1，
+//    内联样式和普通规则都盖不住。工业青绿的 #6ce9b2 配白字对比度不足，
 //    这里统一改用 layout 计算出的 --current-color-strong（已压暗到 ≥4.5:1）。
 // ------------------------------------------------------------------
 body.theme-light,

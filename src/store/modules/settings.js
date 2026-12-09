@@ -15,7 +15,28 @@ const oldColors = new Set([
   '#3a5ba0', '#1e3468', '#1e3a5f'
 ])
 
+// 已保存的森林绿配置（后端 config 表或 localStorage）里的旧色值，
+// 自动迁移到工业青绿预设，避免主题背景已换、强调色仍是旧绿的情况。
+const OLD_GREEN_COLORS = {
+  theme: '#34c759',
+  headerBgColor: '#1a2a1e',
+  bodyBgColor: '#121e15',
+  rightToolbarColor: '#dceadc'
+}
+
+function migrateGreenToIndustrial(themeObj) {
+  if (!themeObj || themeObj.sideTheme !== 'theme-green') return
+  const preset = appleThemePresets['theme-green']
+  Object.keys(OLD_GREEN_COLORS).forEach(key => {
+    const value = themeObj[key]
+    if (typeof value === 'string' && value.toLowerCase() === OLD_GREEN_COLORS[key]) {
+      themeObj[key] = preset[key]
+    }
+  })
+}
+
 function applyAppleMigration(themeObj) {
+  migrateGreenToIndustrial(themeObj)
   const preset = appleThemePresets[themeObj.sideTheme]
   if (!preset) return
   // If header/body/toolbar colors are old values, replace with Apple presets
@@ -117,6 +138,7 @@ const mutations = {
         defSetting = !defSetting && merged.length > 0 ? merged[0] : defSetting;
         const storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || undefined
         if(storageSetting){
+          migrateGreenToIndustrial(storageSetting)
           defSetting = storageSetting
         }
         if(defSetting){

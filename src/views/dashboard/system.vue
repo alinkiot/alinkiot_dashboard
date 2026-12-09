@@ -949,18 +949,18 @@ export default {
 }
 
 .theme-green .node-dashboard {
-  --nd-accent: #34c759;
-  --nd-accent-rgb: 52, 199, 89;
-  --nd-bg: #121e15;
-  --nd-surface: #19281d;
-  --nd-surface-border: rgba(180, 230, 195, 0.12);
-  --nd-text: #e9f7ec;
-  --nd-text-sub: rgba(220, 242, 226, 0.56);
-  --nd-text-soft: rgba(233, 247, 236, 0.85);
+  --nd-accent: #6ce9b2;
+  --nd-accent-rgb: 108, 233, 178;
+  --nd-bg: #0d1b1b;
+  --nd-surface: #152a29;
+  --nd-surface-border: rgba(54, 86, 76, 0.55);
+  --nd-text: #e9f8f1;
+  --nd-text-sub: rgba(163, 196, 184, 0.62);
+  --nd-text-soft: rgba(214, 241, 231, 0.85);
   --nd-row-soft: rgba(255, 255, 255, 0.04);
   --nd-hover: rgba(255, 255, 255, 0.07);
   --nd-th-bg: rgba(255, 255, 255, 0.04);
-  --nd-border-soft: rgba(180, 230, 195, 0.1);
+  --nd-border-soft: rgba(54, 86, 76, 0.4);
   --nd-danger: #ff453a;
 }
 </style>

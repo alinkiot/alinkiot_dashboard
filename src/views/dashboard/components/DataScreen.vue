@@ -928,17 +928,17 @@ $text-dim: var(--sc-text-dim-color);
     --sc-bg: #1d1d1f;
   }
 
-  // 森林绿
+  // 工业青绿
   &.screen-theme-green {
-    --sc-accent: #34c759;
-    --sc-accent-rgb: 52, 199, 89;
-    --sc-accent-2: #5fe07e;
-    --sc-accent-2-rgb: 95, 224, 126;
-    --sc-text: #e9f7ec;
-    --sc-text-dim-color: #a2cbb0;
-    --sc-sub-color: rgba(233, 247, 236, 0.5);
-    --sc-card-bg: #19281d;
-    --sc-bg: #121e15;
+    --sc-accent: #6ce9b2;
+    --sc-accent-rgb: 108, 233, 178;
+    --sc-accent-2: #80c9ff;
+    --sc-accent-2-rgb: 128, 201, 255;
+    --sc-text: #e9f8f1;
+    --sc-text-dim-color: #a3c4b8;
+    --sc-sub-color: rgba(163, 196, 184, 0.55);
+    --sc-card-bg: #152a29;
+    --sc-bg: #0d1b1b;
   }
 
   // 明亮白
@@ -1421,7 +1421,7 @@ $text-dim: var(--sc-text-dim-color);
   &.screen-theme-blue { @include sp-vars(#0f3268, #e6f3ff, #8bb4d8, #22d3ee, '34, 211, 238', #04121f); }
   &.screen-theme-dark-blue { @include sp-vars(#131e48, #e6ecfb, #9fb0dc, #22d3ee, '34, 211, 238', #04121f); }
   &.screen-theme-dark { @include sp-vars(#242426, #f5f5f7, #9a9aa3, #2997ff, '41, 151, 255', #0a0a0c); }
-  &.screen-theme-green { @include sp-vars(#19281d, #e9f7ec, #a2cbb0, #34c759, '52, 199, 89', #04120a); }
+  &.screen-theme-green { @include sp-vars(#0d1b1b, #e9f8f1, #a3c4b8, #6ce9b2, '108, 233, 178', #07120f); }
   &.screen-theme-light { @include sp-vars(#ffffff, #1d1d1f, #6e6e73, #0071e3, '0, 113, 227', #ffffff, false); }
 }
 

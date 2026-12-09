@@ -18,7 +18,7 @@
     border-color: rgba(255, 255, 255, 0.1) !important;
     color: #f5f5f7 !important;
     &:focus {
-      // 原来写死 #2997ff（苹果深色蓝）：森林绿主题聚焦时会冒出一圈蓝框，
+      // 原来写死 #2997ff（苹果深色蓝）：工业青绿主题聚焦时会冒出一圈蓝框，
       // 和主题色对不上。改为跟随主题提亮后的 --current-color-focus。
       border-color: var(--current-color-focus, #2997ff) !important;
       box-shadow: 0 0 0 3px var(--current-color-ring, rgba(41, 151, 255, 0.15)) !important;
@@ -383,7 +383,7 @@
 // Per-theme body backgrounds
 .theme-dark body { background-color: #1d1d1f; }
 .theme-dark-blue body { background-color: #0C1535; }
-.theme-green body { background-color: #121e15; }
+.theme-green body { background-color: #0d1b1b; }
 
 // ============================================================
 // theme-dark (深空黑) — Pure Apple dark, #af52de accent
@@ -810,28 +810,29 @@
 }
 
 // ============================================================
-// theme-green (森林绿) — Green-tinted dark, #34c759 accent
+// theme-green (工业青绿) — Dark teal, #6ce9b2 accent / #80c9ff secondary
+
 // ============================================================
 .theme-green {
-  $card-bg: #1a2a1e;
-  $input-bg: #223026;
-  $surface-bg: #121e15;
-  $hover: rgba(52, 199, 89, 0.1);
-  $select-hover: rgba(52, 199, 89, 0.15);
-  $accent: #34c759;
+  $card-bg: #152a29;
+  $input-bg: #1d3935;
+  $surface-bg: #0d1b1b;
+  $hover: rgba(108, 233, 178, 0.1);
+  $select-hover: rgba(108, 233, 178, 0.15);
+  $accent: #6ce9b2;
 
   .register-form,
   .app-container,
   .el-card {
     background-color: $card-bg !important;
-    color: #dceadc !important;
+    color: #e9f8f1 !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
   }
 
   // 登录卡片：用主题色但保留毛玻璃半透明
   .login-page {
-    background-color: rgba(26, 42, 30, 0.85) !important;
-    color: #dceadc !important;
+    background-color: rgba(21, 42, 41, 0.85) !important;
+    color: #e9f8f1 !important;
   }
 
   .pagination-container { background-color: transparent !important; }
@@ -852,9 +853,9 @@
 
   .el-table {
     background-color: $card-bg !important;
-    th, td { background-color: $card-bg !important; color: #dceadc !important; }
-    th.el-table__cell { background-color: $input-bg !important; color: rgba(255,255,255,0.55) !important; }
-    &__empty-block { background-color: $card-bg !important; color: rgba(255,255,255,0.55) !important; }
+    th, td { background-color: $card-bg !important; color: #e9f8f1 !important; }
+    th.el-table__cell { background-color: $input-bg !important; color: #a3c4b8 !important; }
+    &__empty-block { background-color: $card-bg !important; color: #a3c4b8 !important; }
     .el-table__body tr:hover > td.el-table__cell,
     .el-table__body tr.hover-row > td.el-table__cell,
     .el-table__body tr.current-row > td.el-table__cell { background-color: $hover !important; }
@@ -865,64 +866,64 @@
   .el-dialog, .el-dialog__body,
   .el-drawer, .el-drawer__header,
   .el-message-box, .el-message-box__content, .el-message-box__title {
-    background-color: $card-bg !important; color: #dceadc !important;
+    background-color: $card-bg !important; color: #e9f8f1 !important;
   }
   .el-message-box { border-color: rgba(255,255,255,0.08) !important;
   }
-  .el-dialog__title { color: #dceadc !important; }
+  .el-dialog__title { color: #e9f8f1 !important; }
 
   .el-upload--picture-card { background-color: $input-bg !important; border-color: rgba(255,255,255,0.1) !important; }
 
   .el-collapse-item__header, .el-collapse-item__wrap { background-color: $card-bg !important; }
-  .el-collapse-item__content { background-color: $surface-bg !important; color: #dceadc !important; padding-bottom: 0px; }
+  .el-collapse-item__content { background-color: $surface-bg !important; color: #e9f8f1 !important; padding-bottom: 0px; }
 
   .el-tabs__header { border-color: rgba(255,255,255,0.08) !important; }
   .el-tabs--border-card { background-color: $input-bg !important; border-color: rgba(255,255,255,0.08) !important; }
   .el-tabs--border-card > .el-tabs__header { background-color: $surface-bg !important; border-bottom-color: rgba(255,255,255,0.08) !important; }
   .el-tabs--border-card > .el-tabs__header .el-tabs__item {
-    color: rgba(255,255,255,0.55) !important;
-    &.is-active { background-color: rgba(52, 199, 89, 0.15) !important; color: #dceadc !important; border-right-color: rgba(255,255,255,0.08); border-left-color: rgba(255,255,255,0.08); border-bottom-color: $input-bg !important; }
+    color: #a3c4b8 !important;
+    &.is-active { background-color: rgba(108, 233, 178, 0.15) !important; color: #e9f8f1 !important; border-right-color: rgba(255,255,255,0.08); border-left-color: rgba(255,255,255,0.08); border-bottom-color: $input-bg !important; }
   }
 
-  .el-tree { background-color: $card-bg !important; color: #dceadc !important; }
+  .el-tree { background-color: $card-bg !important; color: #e9f8f1 !important; }
   .el-tree-node__content:hover { background-color: $select-hover !important; }
-  .el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content { background-color: rgba(52, 199, 89, 0.18) !important; }
+  .el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content { background-color: rgba(108, 233, 178, 0.18) !important; }
 
   .el-popper, .el-dropdown-menu__item, .el-select-dropdown__item,
   .el-dropdown-menu__item--divided::before, .el-autocomplete-suggestion li {
-    background-color: $input-bg !important; color: #dceadc !important; border-color: rgba(255,255,255,0.08) !important;
+    background-color: $input-bg !important; color: #e9f8f1 !important; border-color: rgba(255,255,255,0.08) !important;
   }
   .popper__arrow::after { border-bottom-color: $input-bg !important; top: 0 !important; }
   .popper__arrow { border-bottom-color: rgba(255,255,255,0.08) !important; }
   .el-dropdown-menu, .el-select-dropdown { background-color: $input-bg !important; border: none !important; }
   .el-select-dropdown__item { &.hover, &:hover { background-color: $select-hover !important; } }
 
-  .el-select__tags .el-tag.el-tag--info { background-color: rgba(52, 199, 89, 0.2) !important; color: #dceadc !important; }
+  .el-select__tags .el-tag.el-tag--info { background-color: rgba(108, 233, 178, 0.2) !important; color: #e9f8f1 !important; }
 
   .el-button--default {
-    background-color: $input-bg !important; border-color: rgba(255,255,255,0.12) !important; color: #dceadc !important;
-    &:hover, &:focus { color: $accent !important; border-color: $accent !important; background-color: rgba(52, 199, 89, 0.08) !important; }
+    background-color: $input-bg !important; border-color: rgba(255,255,255,0.12) !important; color: #e9f8f1 !important;
+    &:hover, &:focus { color: $accent !important; border-color: $accent !important; background-color: rgba(108, 233, 178, 0.08) !important; }
   }
-  .top-right-btn .el-button { background-color: unset !important; color: rgba(255,255,255,0.55) !important; &:hover { color: $accent !important; } }
+  .top-right-btn .el-button { background-color: unset !important; color: #a3c4b8 !important; &:hover { color: $accent !important; } }
 
   .el-pagination .el-pager li {
-    background: $input-bg !important; color: rgba(255,255,255,0.55) !important;
+    background: $input-bg !important; color: #a3c4b8 !important;
     &.active { background-color: $accent !important; color: #fff !important; }
   }
-  .btn-prev, .btn-next { background-color: $input-bg !important; color: rgba(255,255,255,0.55) !important; }
+  .btn-prev, .btn-next { background-color: $input-bg !important; color: #a3c4b8 !important; }
 
   .tags-view-container .tags-view-wrapper .tags-view-item {
-    background-color: rgba(255,255,255,0.06) !important; color: rgba(255,255,255,0.55) !important;
-    &:hover:not(.active) { background-color: rgba(255,255,255,0.12) !important; color: #dceadc !important; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    background-color: rgba(255,255,255,0.06) !important; color: #a3c4b8 !important;
+    &:hover:not(.active) { background-color: rgba(255,255,255,0.12) !important; color: #e9f8f1 !important; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
     &.active { background-color: $accent !important; color: #fff !important;
       &:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
     }
   }
 
-  .el-aside { background-color: $card-bg !important; color: #dceadc !important; }
+  .el-aside { background-color: $card-bg !important; color: #e9f8f1 !important; }
 
-  .vue-treeselect__control { background-color: $input-bg !important; border-color: rgba(255,255,255,0.1) !important; color: #dceadc !important; }
-  .vue-treeselect__menu { background-color: $input-bg !important; color: #dceadc !important; border-color: rgba(255,255,255,0.08) !important; }
+  .vue-treeselect__control { background-color: $input-bg !important; border-color: rgba(255,255,255,0.1) !important; color: #e9f8f1 !important; }
+  .vue-treeselect__menu { background-color: $input-bg !important; color: #e9f8f1 !important; border-color: rgba(255,255,255,0.08) !important; }
   .vue-treeselect__option--hover,
   .vue-treeselect__option--highlight,
   .vue-treeselect__label-container:hover { background-color: $select-hover !important; }
@@ -933,22 +934,22 @@
   .vue-treeselect__option--selected { background-color: $select-hover !important; color: $accent !important; }
   .vue-treeselect__checkbox--unchecked { background: transparent !important; }
 
-  .el-picker-panel__sidebar, .el-picker-panel__shortcut, .el-picker-panel__footer { background-color: $input-bg !important; color: #dceadc !important; }
-  .el-date-table td.in-range div { background-color: rgba(52, 199, 89, 0.12) !important; }
+  .el-picker-panel__sidebar, .el-picker-panel__shortcut, .el-picker-panel__footer { background-color: $input-bg !important; color: #e9f8f1 !important; }
+  .el-date-table td.in-range div { background-color: rgba(108, 233, 178, 0.12) !important; }
 
   .list-group-item { background-color: $card-bg !important; border-color: rgba(255,255,255,0.06) !important; }
   .pull-right { color: $accent !important; }
-  .el-popover__title { background-color: $input-bg !important; color: #dceadc !important; }
+  .el-popover__title { background-color: $input-bg !important; color: #e9f8f1 !important; }
 
-  .amap-info-content { background-color: $card-bg !important; color: #dceadc !important; }
+  .amap-info-content { background-color: $card-bg !important; color: #e9f8f1 !important; }
   .amap-wrapper { border-color: rgba(255,255,255,0.08) !important; padding: 0px !important; }
-  .amap-search-box, .amap-search-box input { background-color: $input-bg !important; color: #dceadc !important; border-color: rgba(255,255,255,0.1) !important; }
-  .el-vue-search-box-container .search-tips { background-color: $input-bg !important; color: #dceadc !important; ul li.autocomplete-selected { background-color: $select-hover !important; } }
+  .amap-search-box, .amap-search-box input { background-color: $input-bg !important; color: #e9f8f1 !important; border-color: rgba(255,255,255,0.1) !important; }
+  .el-vue-search-box-container .search-tips { background-color: $input-bg !important; color: #e9f8f1 !important; ul li.autocomplete-selected { background-color: $select-hover !important; } }
 
   .chart-box { background-color: $surface-bg !important; }
   .rules-box .loop-child::before { background-color: $card-bg !important; }
-  .app-container .el-menu, .app-container .el-submenu__title { background-color: $card-bg !important; color: #dceadc !important; }
-  .app-container .el-menu-item { color: #dceadc !important; }
+  .app-container .el-menu, .app-container .el-submenu__title { background-color: $card-bg !important; color: #e9f8f1 !important; }
+  .app-container .el-menu-item { color: #e9f8f1 !important; }
   .app-container .el-menu-item:hover, .app-container .el-menu-item:focus { background-color: $select-hover !important; }
   .config-menu { border-color: rgba(255,255,255,0.1) !important; }
   .ql-toolbar.ql-snow { background-color: $input-bg !important; border-color: rgba(255,255,255,0.08) !important; }
@@ -956,55 +957,55 @@
   // --- Project Card ---
   .project-card {
     background-color: $card-bg !important;
-    border-color: rgba(52, 199, 89, 0.12) !important;
+    border-color: rgba(108, 233, 178, 0.12) !important;
 
     &--active {
       border-color: $accent !important;
     }
 
     &:hover {
-      border-color: rgba(52, 199, 89, 0.25) !important;
+      border-color: rgba(108, 233, 178, 0.25) !important;
     }
 
     .card-header-title {
-      color: #dceadc !important;
+      color: #e9f8f1 !important;
       &:hover { color: $accent !important; }
     }
 
     .card-header-name {
-      color: rgba(220, 234, 220, 0.45) !important;
+      color: rgba(233, 248, 241, 0.45) !important;
     }
 
     .card-header-logo--placeholder {
-      background: rgba(52, 199, 89, 0.16) !important;
+      background: rgba(108, 233, 178, 0.16) !important;
       color: $accent !important;
     }
 
     .card-info-label {
-      color: rgba(220, 234, 220, 0.45) !important;
+      color: rgba(233, 248, 241, 0.45) !important;
     }
 
     .card-info-value {
-      color: #dceadc !important;
+      color: #e9f8f1 !important;
     }
 
     .card-footer {
       background: $input-bg !important;
-      border-top-color: rgba(52, 199, 89, 0.08) !important;
+      border-top-color: rgba(108, 233, 178, 0.08) !important;
     }
 
     .el-card__header {
-      border-bottom-color: rgba(52, 199, 89, 0.08) !important;
+      border-bottom-color: rgba(108, 233, 178, 0.08) !important;
     }
   }
 
   // --- Device Card ---
   .device-card {
-    background-color: rgba(52, 199, 89, 0.06) !important;
-    border-color: rgba(52, 199, 89, 0.12) !important;
+    background-color: rgba(108, 233, 178, 0.06) !important;
+    border-color: rgba(108, 233, 178, 0.12) !important;
 
     &:hover {
-      border-color: rgba(52, 199, 89, 0.25) !important;
+      border-color: rgba(108, 233, 178, 0.25) !important;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
     }
 
@@ -1015,24 +1016,24 @@
   }
 
   .device-card__name {
-    color: #dceadc !important;
+    color: #e9f8f1 !important;
   }
 
   .device-card__image {
-    background-color: rgba(52, 199, 89, 0.08) !important;
+    background-color: rgba(108, 233, 178, 0.08) !important;
   }
 
   .device-card__img-placeholder {
-    color: rgba(220, 234, 220, 0.3) !important;
+    color: rgba(233, 248, 241, 0.3) !important;
   }
 
   .device-card__meta-item {
-    color: rgba(220, 234, 220, 0.65) !important;
-    i { color: rgba(220, 234, 220, 0.35) !important; }
+    color: rgba(233, 248, 241, 0.65) !important;
+    i { color: rgba(233, 248, 241, 0.35) !important; }
   }
 
   .device-card__footer {
-    border-top-color: rgba(52, 199, 89, 0.08) !important;
-    background-color: rgba(52, 199, 89, 0.04) !important;
+    border-top-color: rgba(108, 233, 178, 0.08) !important;
+    background-color: rgba(108, 233, 178, 0.04) !important;
   }
 }

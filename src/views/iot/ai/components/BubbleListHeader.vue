@@ -673,8 +673,8 @@
         border-left-color: #0071e3;
       }
       &.node-completed .el-collapse-item__header {
-        background: rgba(52, 199, 89, 0.1);
-        border-left-color: #34c759;
+        background: rgba(108, 233, 178, 0.1);
+        border-left-color: #6ce9b2;
       }
       &.node-failed .el-collapse-item__header {
         background: rgba(255, 59, 48, 0.1);
@@ -731,7 +731,7 @@
     }
   }
   .workflow-panel .workflow-title .workflow-node-count {
-    background: rgba(52, 199, 89, 0.15);
+    background: rgba(108, 233, 178, 0.15);
     color: #5dd882;
   }
   .workflow-empty {

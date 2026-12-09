@@ -64,7 +64,7 @@ export default {
         return this.sidebarWidth + 'px'
       }
     },
-    // 承载白字的填充色：主题色若过亮（如森林绿 #34c759）会被压暗到达标，
+    // 承载白字的填充色：主题色若过亮（如工业青绿 #6ce9b2）会被压暗到达标，
     // 避免主按钮 / 激活标签出现「白字压浅底」读不清的问题
     accentStrong() {
       return ensureContrastWithWhite(this.theme || '#0071e3')
@@ -162,7 +162,7 @@ export default {
   }
   .theme-green .fixed-header {
     background: rgba(18, 32, 22, 0.72) !important;
-    border-bottom-color: rgba(52, 199, 89, 0.08);
+    border-bottom-color: rgba(108, 233, 178, 0.08);
   }
 
   .drawer-bg {
@@ -209,5 +209,5 @@ export default {
 .theme-dark .app-wrapper { background-color: #1d1d1f; }
 .theme-dark-blue .app-wrapper { background-color: #0C1535; }
 .theme-blue .app-wrapper { background-color: #f5f5f7; }
-.theme-green .app-wrapper { background-color: #121e15; }
+.theme-green .app-wrapper { background-color: #0d1b1b; }
 </style>
