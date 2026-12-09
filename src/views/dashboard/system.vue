@@ -229,7 +229,7 @@
         </div>
         <div class="panel">
           <div class="panel-header">
-            <span class="panel-title">监听端口</span>
+            <span class="panel-title">监听端口 <small class="panel-sub">使用率</small></span>
             <span class="panel-count">{{ listens.length }} 个端口</span>
           </div>
           <div class="panel-body chart-body">
@@ -563,6 +563,12 @@ export default {
 
       this.renderPortChart(theme)
     },
+    /* 使用率格式化：数值很小，保留 4 位小数并去掉尾部的 0 */
+    formatRate(v) {
+      const n = Number(v) || 0
+      if (n === 0) return '0%'
+      return parseFloat(n.toFixed(4)) + '%'
+    },
     /* X 轴标签：优先用接口给的 name；否则从 listen_on（可能是 0.0.0.0:1883）里取纯端口号 */
     portLabel(item) {
       if (item.name) return String(item.name)
@@ -581,12 +587,25 @@ export default {
       }
 
       const list = this.listens || []
-      const total = list.reduce((sum, item) => sum + (Number(item.current_conns) || 0), 0)
       const ports = list.map(item => this.portLabel(item))
-      const shares = list.map(item => {
+      // 使用率 = 当前连接 / 最大连接。max_conns 缺失或为 0 时记 0。
+      const rates = list.map(item => {
         const cur = Number(item.current_conns) || 0
-        return total > 0 ? +((cur / total) * 100).toFixed(1) : 0
+        const max = Number(item.max_conns) || 0
+        return max > 0 ? +((cur / max) * 100).toFixed(4) : 0
       })
+      // Y 轴按数据自适应：像 0.13% 这种量级固定 100% 会让柱子贴地，
+      // 取一个 1/2/5×10^n 的整齐上界，让最高的柱子占到 50%~100% 高度。
+      const top = Math.max(0, ...rates)
+      let yMax
+      if (top <= 0) {
+        yMax = 1
+      } else {
+        const magnitude = Math.pow(10, Math.floor(Math.log10(top)))
+        const normalized = top / magnitude
+        const step = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10
+        yMax = step * magnitude
+      }
 
       const accent = theme.series[0]
       const option = {
@@ -603,11 +622,11 @@ export default {
           extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);',
           formatter: (params) => {
             const item = list[params[0].dataIndex] || {}
-            const share = shares[params[0].dataIndex] || 0
+            const rate = rates[params[0].dataIndex] || 0
             return `端口 ${this.portLabel(item)}（${item.protocol || '-'}）<br/>`
               + `监听：${item.listen_on || '-'}<br/>`
-              + `连接数：${item.current_conns || 0}<br/>`
-              + `占比：${share}%`
+              + `连接数：${item.current_conns || 0} / ${item.max_conns || 0}<br/>`
+              + `使用率：${this.formatRate(rate)}`
           }
         },
         xAxis: {
@@ -625,14 +644,16 @@ export default {
         },
         yAxis: {
           type: 'value',
-          max: 100,
+          min: 0,
+          max: yMax,
+          splitNumber: 4,
           axisLine: { show: false },
           splitLine: { lineStyle: { color: theme.split } },
-          axisLabel: { fontSize: 10, color: theme.label, formatter: '{value}%' }
+          axisLabel: { fontSize: 10, color: theme.label, formatter: (v) => this.formatRate(v) }
         },
         series: [{
           type: 'bar',
-          data: shares,
+          data: rates,
           barMaxWidth: 46,
           itemStyle: {
             borderRadius: [5, 5, 0, 0],
@@ -646,7 +667,7 @@ export default {
             position: 'top',
             fontSize: 10,
             color: theme.legend,
-            formatter: (p) => (p.value > 0 ? p.value + '%' : '')
+            formatter: (p) => (p.value > 0 ? this.formatRate(p.value) : '')
           }
         }]
       }
@@ -859,6 +880,13 @@ export default {
   justify-content: space-between;
   padding: 10px 16px;
   border-bottom: 1px solid var(--nd-border-soft);
+}
+
+.panel-sub {
+  margin-left: 4px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--nd-text-sub);
 }
 
 .panel-title {
