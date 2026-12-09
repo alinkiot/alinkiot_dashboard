@@ -229,7 +229,7 @@
         </div>
         <div class="panel">
           <div class="panel-header">
-            <span class="panel-title">监听端口 <small class="panel-sub">使用率</small></span>
+            <span class="panel-title">监听端口 <small class="panel-sub">已用 / 剩余</small></span>
             <span class="panel-count">{{ listens.length }} 个端口</span>
           </div>
           <div class="panel-body chart-body">
@@ -576,7 +576,7 @@ export default {
       const port = raw.indexOf(':') >= 0 ? raw.split(':').pop() : raw
       return port || '-'
     },
-    /* 监听端口：X 轴端口号，Y 轴该端口连接数占全部端口连接数的比例 */
+    /* 监听端口：等高堆叠柱。整根代表 max_conns，底部一段是已用连接，上方是剩余连接。 */
     renderPortChart(theme) {
       if (!this.portChart) {
         this.$nextTick(() => {
@@ -588,24 +588,15 @@ export default {
 
       const list = this.listens || []
       const ports = list.map(item => this.portLabel(item))
-      // 使用率 = 当前连接 / 最大连接。max_conns 缺失或为 0 时记 0。
-      const rates = list.map(item => {
-        const cur = Number(item.current_conns) || 0
+      const used = list.map(item => Math.max(0, Number(item.current_conns) || 0))
+      const remain = list.map(item => {
         const max = Number(item.max_conns) || 0
-        return max > 0 ? +((cur / max) * 100).toFixed(4) : 0
+        const cur = Math.max(0, Number(item.current_conns) || 0)
+        return Math.max(0, max - cur)
       })
-      // Y 轴按数据自适应：像 0.13% 这种量级固定 100% 会让柱子贴地，
-      // 取一个 1/2/5×10^n 的整齐上界，让最高的柱子占到 50%~100% 高度。
-      const top = Math.max(0, ...rates)
-      let yMax
-      if (top <= 0) {
-        yMax = 1
-      } else {
-        const magnitude = Math.pow(10, Math.floor(Math.log10(top)))
-        const normalized = top / magnitude
-        const step = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10
-        yMax = step * magnitude
-      }
+      // 所有端口等高：Y 轴取最大的 max_conns。这样柱子总高度一致，
+      // 一眼看出「用了多少 / 还剩多少」，而不是被百分比的小数折磨。
+      const yMax = Math.max(1, ...list.map(item => Number(item.max_conns) || 0))
 
       const accent = theme.series[0]
       const option = {
@@ -621,12 +612,13 @@ export default {
           textStyle: { color: theme.tooltipText, fontSize: 12 },
           extraCssText: 'border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);',
           formatter: (params) => {
-            const item = list[params[0].dataIndex] || {}
-            const rate = rates[params[0].dataIndex] || 0
+            const i = params[0].dataIndex
+            const item = list[i] || {}
+            const max = Number(item.max_conns) || 0
             return `端口 ${this.portLabel(item)}（${item.protocol || '-'}）<br/>`
               + `监听：${item.listen_on || '-'}<br/>`
-              + `连接数：${item.current_conns || 0} / ${item.max_conns || 0}<br/>`
-              + `使用率：${this.formatRate(rate)}`
+              + `已用：${used[i]}　剩余：${remain[i]}<br/>`
+              + `使用率：${this.formatRate(max > 0 ? (used[i] / max) * 100 : 0)}`
           }
         },
         xAxis: {
@@ -649,27 +641,42 @@ export default {
           splitNumber: 4,
           axisLine: { show: false },
           splitLine: { lineStyle: { color: theme.split } },
-          axisLabel: { fontSize: 10, color: theme.label, formatter: (v) => this.formatRate(v) }
+          axisLabel: { fontSize: 10, color: theme.label, formatter: (v) => this.formatNum(v) }
         },
-        series: [{
-          type: 'bar',
-          data: rates,
-          barMaxWidth: 46,
-          itemStyle: {
-            borderRadius: [5, 5, 0, 0],
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: accent },
-              { offset: 1, color: this.colorAlpha(accent, theme.isDark ? 0.35 : 0.45) }
-            ])
+        series: [
+          {
+            // 底部：已用连接。实际占比往往极小，给个最小可视高度并把标签压在最上层
+            name: '已用',
+            type: 'bar',
+            stack: 'usage',
+            data: used,
+            barMaxWidth: 46,
+            barMinHeight: 3,
+            itemStyle: { color: accent },
+            label: {
+              show: true,
+              position: 'top',
+              z: 10,
+              fontSize: 10,
+              fontWeight: 500,
+              color: theme.isDark ? '#fff' : accent,
+              formatter: (p) => (p.value > 0 ? String(p.value) : '')
+            }
           },
-          label: {
-            show: true,
-            position: 'top',
-            fontSize: 10,
-            color: theme.legend,
-            formatter: (p) => (p.value > 0 ? this.formatRate(p.value) : '')
+          {
+            // 上方：剩余连接，浅色填充，圆角只在整根柱子的顶端
+            name: '剩余',
+            type: 'bar',
+            stack: 'usage',
+            data: remain,
+            barMaxWidth: 46,
+            itemStyle: {
+              borderRadius: [5, 5, 0, 0],
+              color: this.colorAlpha(accent, theme.isDark ? 0.16 : 0.14)
+            },
+            label: { show: false }
           }
-        }]
+        ]
       }
 
       if (!list.length) {
