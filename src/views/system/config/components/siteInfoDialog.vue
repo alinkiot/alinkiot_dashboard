@@ -6,6 +6,12 @@
     <el-form-item label="副标题:" prop="site_subtitle">
       <el-input v-model="site.site_subtitle" placeholder="请输入副标题（如 智慧物联网平台）" />
     </el-form-item>
+    <el-form-item label="菜单样式:" prop="menuStyle">
+      <el-radio-group v-model="site.menuStyle">
+        <el-radio label="collapse">折叠式</el-radio>
+        <el-radio label="expand">展开式（全部展示）</el-radio>
+      </el-radio-group>
+    </el-form-item>
     <el-form-item label="Logo:" prop="logo">
       <ImageUpload :limit=1 @input="handleLogoFile" :value="site.logo" />
     </el-form-item>
@@ -98,7 +104,10 @@ export default {
         isRegister: false,
         captchaEnabled: false,
         copyright: '',
-        background: ''
+        background: '',
+        site_name: '',
+        site_subtitle: '',
+        menuStyle: 'collapse'
       }
     };
   },
@@ -106,7 +115,10 @@ export default {
     if(this.form.configValue!== undefined && this.form.configValue !== ''){
       const options = JSON.parse(this.form.configValue);
       if(options){
-        this.site = options;
+        // 用 Object.assign 合并到 data 里已声明的响应式对象，不要整体替换。
+        // 否则 menuStyle / site_name / site_subtitle 这些后加属性在 Vue2 下不是响应式的，
+        // 单选框会出现「点了选不上」的现象。
+        Object.assign(this.site, options);
       }
     }
     // 兼容旧配置：以前只有 site_title（值为"智慧物联网平台"），Logo 主标题写死 AlinkIoT。
@@ -118,6 +130,10 @@ export default {
     }
     if (!this.site.site_subtitle) {
       this.site.site_subtitle = this.site.site_title || ''
+    }
+    // 菜单样式缺省为折叠式；旧配置没有该字段时按折叠式处理
+    if (!this.site.menuStyle) {
+      this.site.menuStyle = 'collapse'
     }
   },
   methods: {

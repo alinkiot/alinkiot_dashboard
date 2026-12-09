@@ -211,6 +211,49 @@
   }
 }
 
+// === 展开式菜单（nav-group 纯标题 + 子项平铺，对齐 alink-console 参考页）===
+// 仅展开式会渲染 .nav-group，故不会影响折叠式菜单
+#app .sidebar-container {
+  .nav-group {
+    margin: 0 0 14px;
+
+    .nav-group-title {
+      margin: 0 14px 8px;
+      // 用侧栏当前主题的 menuColor（由 Sidebar/index.vue 通过 --nav-group-title-color 传入）。
+      // 该色已自带主题透明度（如深色 rgba(255,255,255,.85)、浅色 rgba(0,0,0,.55)），
+      // 所以这里不再叠 opacity，避免双重变暗；各主题自动显示对应亮/暗字色。
+      color: var(--nav-group-title-color, inherit);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      line-height: 1.4;
+    }
+
+    .nav-group-items {
+      display: grid;
+      gap: 5px;
+    }
+
+    // 侧栏收起时隐藏分组标题（普通 div 不会随 el-menu collapse 自动隐藏）
+    .el-menu--collapse & .nav-group-title {
+      display: none;
+    }
+
+    // 平铺的菜单项：圆角小块、统一左右内边距，去掉折叠层级的深缩进
+    .el-menu-item {
+      height: 40px;
+      line-height: 40px;
+      margin: 0 8px;
+      padding-left: 14px !important;
+      border-radius: 8px;
+
+      &.submenu-title-noDropdown {
+        padding-left: 14px !important;
+      }
+    }
+  }
+}
+
 // === Dark theme sidebar hover overrides ===
 .theme-light {
   #app .sidebar-container .el-menu--inline,

@@ -3,7 +3,7 @@
         <logo v-if="showLogo" :collapse="isCollapse" />
         <el-scrollbar
             :class="settings.sideTheme"
-            :style="{ '--submenu-background': getStyle('subMenuBackground') }"
+            :style="{ '--submenu-background': getStyle('subMenuBackground'), '--nav-group-title-color': getStyle('menuColor') }"
             wrap-class="scrollbar-wrapper"
         >
             <el-menu
