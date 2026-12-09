@@ -1022,11 +1022,19 @@ export default {
   &:hover { background: var(--nd-hover); }
 }
 
-.info-label { font-size: 11px; color: var(--nd-text-sub); }
+/* 标签不允许换行、也不参与压缩：数值再长也只压缩数值那一侧，
+   否则「运行时间」这类四字标签会被挤成两行。 */
+.info-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--nd-text-sub);
+}
 
 .info-value {
+  flex: 0 1 auto;
   min-width: 0;
-  margin-left: 12px;
+  margin-left: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
