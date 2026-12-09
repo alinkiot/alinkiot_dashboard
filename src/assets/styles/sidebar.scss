@@ -217,8 +217,13 @@
   .nav-group {
     margin: 0 0 14px;
 
+    // 左侧统一基线 20px：
+    //  - 子项：margin 8px + padding-left 12px = 20px
+    //  - 标题：margin-left 20px
+    //  - 分组外的独立菜单项走 Element 默认 padding 0 20px，也是 20px
+    // 三者左边缘严格对齐，标题不再比子项缩进少 8px。
     .nav-group-title {
-      margin: 0 14px 8px;
+      margin: 0 20px 8px;
       // 用侧栏当前主题的 menuColor（由 Sidebar/index.vue 通过 --nav-group-title-color 传入）。
       // 该色已自带主题透明度（如深色 rgba(255,255,255,.85)、浅色 rgba(0,0,0,.55)），
       // 所以这里不再叠 opacity，避免双重变暗；各主题自动显示对应亮/暗字色。
@@ -239,11 +244,11 @@
       height: 40px;
       line-height: 40px;
       margin: 0 8px;
-      padding-left: 14px !important;
+      padding-left: 12px !important;
       border-radius: 8px;
 
       &.submenu-title-noDropdown {
-        padding-left: 14px !important;
+        padding-left: 12px !important;
       }
     }
   }
