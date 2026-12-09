@@ -254,6 +254,20 @@
   }
 }
 
+// 展开式下，不在 nav-group 里的顶级单项（如「仪表盘」）与分组内的子项保持同样的
+// 圆角小块外观，否则 hover 背景会铺满整个侧栏宽度。
+// 结构：el-menu > div(wrapper) > a > li.el-menu-item
+#app .sidebar-container .el-menu.menu-expand > div > a > .el-menu-item {
+  height: 40px;
+  line-height: 40px;
+  margin: 0 8px 5px;
+  border-radius: 8px;
+}
+
+#app .sidebar-container .el-menu.menu-expand:not(.el-menu--collapse) > div > a > .el-menu-item {
+  padding-left: 14px !important;
+}
+
 // 侧栏收起时（el-menu--collapse）的图标居中修正。
 // 注意选择器必须以 #app 开头：.el-menu--collapse 是 #app 的后代，
 // 写成 `.el-menu--collapse &`（& 含 #app）会变成 .el-menu--collapse #app，永远匹配不到。

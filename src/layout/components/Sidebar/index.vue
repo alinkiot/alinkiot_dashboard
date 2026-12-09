@@ -15,6 +15,7 @@
                 :active-text-color="activeTextColor"
                 :collapse-transition="false"
                 mode="vertical"
+                :class="{ 'menu-expand': isExpandMenu }"
             >
                 <sidebar-item
                     v-for="(route, index) in sidebarRouters"
@@ -106,6 +107,11 @@ export default {
         },
         variables() {
             return variables;
+        },
+        // 与 SidebarItem 的 isExpand 保持一致：站点配置 menuStyle === 'expand'
+        isExpandMenu() {
+            const siteInfo = this.$store.state.settings.siteInfo;
+            return !!siteInfo && siteInfo.menuStyle === 'expand';
         },
         isCollapse() {
             return !this.sidebar.opened;
