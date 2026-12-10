@@ -91,17 +91,28 @@
       <el-table-column label="创建者" align="center" prop="createBy" width="100" />
       <el-table-column label="状态" align="center" prop="status" width="100">
         <template slot-scope="scope">
-          <dict-tag :options="dict.type.sys_notice_status" :value="scope.row.status"/>
+          <el-tag :type="isPublished(scope.row.status) ? 'success' : 'info'" size="small">
+            {{ isPublished(scope.row.status) ? "已发布" : "待发布" }}
+          </el-tag>
         </template>
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template slot-scope="scope">
           <el-button
+            v-if="!isPublished(scope.row.status)"
             size="mini"
             type="text"
-            icon="el-icon-info"
+            icon="el-icon-upload2"
+            @click="handlePublish(scope.row)"
+            v-hasPermi="['system:notice:edit']"
+          >发布</el-button>
+          <el-button
+            size="mini"
+            type="text"
+            icon="el-icon-edit"
             @click="handleUpdate(scope.row)"
-          >详情</el-button>
+            v-hasPermi="['system:notice:edit']"
+          >编辑</el-button>
           <el-button
             size="mini"
             type="text"
@@ -146,11 +157,8 @@
           <el-col :span="24" v-if="form.noticeId">
             <el-form-item label="状态">
               <el-radio-group v-model="form.status">
-                <el-radio
-                  v-for="dict in dict.type.sys_notice_status"
-                  :key="dict.value"
-                  :label="dict.value"
-                >{{dict.label}}</el-radio>
+                <el-radio label="0">待发布</el-radio>
+                <el-radio label="1">已发布</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -174,7 +182,7 @@ import { listNotice, getNotice, delNotice, addNotice, updateNotice } from "@/api
 
 export default {
   name: "Notice",
-  dicts: ['sys_notice_status', 'sys_notice_type'],
+  dicts: ['sys_notice_type'],
   data() {
     return {
       // 遮罩层
@@ -267,15 +275,43 @@ export default {
       this.open = true;
       this.title = "添加公告";
     },
-    /** 修改按钮操作 */
+    /** 是否已发布（0 待发布，1 已发布） */
+    isPublished(status) {
+      return String(status) === "1";
+    },
+    /** 修改按钮操作：列表已带正文，直接回填，避免调用详情接口产生副作用 */
     handleUpdate(row) {
       this.reset();
-      const noticeId = row.noticeId || this.ids
+      const noticeId = (row && row.noticeId) || this.ids[0];
+      const target = (row && row.noticeId)
+        ? row
+        : this.noticeList.find(item => String(item.noticeId) === String(noticeId));
+      if (target) {
+        this.form = {
+          ...target,
+          status: target.status == null ? "0" : String(target.status)
+        };
+        this.open = true;
+        this.title = "修改公告";
+        return;
+      }
       getNotice(noticeId).then(response => {
-        this.form = response.data;
+        this.form = {
+          ...response.data,
+          status: response.data.status == null ? "0" : String(response.data.status)
+        };
         this.open = true;
         this.title = "修改公告";
       });
+    },
+    /** 发布公告：把待发布状态改为已发布 */
+    handlePublish(row) {
+      this.$modal.confirm('是否确认发布公告"' + row.noticeTitle + '"？').then(() => {
+        return updateNotice({ noticeId: row.noticeId, status: "1" });
+      }).then(() => {
+        this.$modal.msgSuccess("发布成功");
+        this.getList();
+      }).catch(() => {});
     },
     /** 提交按钮 */
     submitForm: function() {
