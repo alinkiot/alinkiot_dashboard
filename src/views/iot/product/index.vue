@@ -1,6 +1,12 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
+      <el-form-item label="查看范围" prop="scope">
+        <el-select v-model="queryParams.scope" @change="handleQuery">
+          <el-option label="只看我的" value="mine" />
+          <el-option label="所有的" value="all" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="产品名称" prop="name">
         <el-input
             v-model="queryParams.name"
@@ -13,16 +19,6 @@
         <el-select v-model="queryParams.protocol" placeholder="请选择协议" clearable filterable>
           <el-option
               v-for="dict in dict.type.iot_protocol_id"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="禁用状态" prop="status">
-        <el-select v-model="queryParams.status" placeholder="状态" clearable>
-          <el-option
-              v-for="dict in dict.type.sys_normal_disable"
               :key="dict.value"
               :label="dict.label"
               :value="dict.value"
@@ -171,8 +167,9 @@ export default {
       queryParams: {
         pageNum: 1,
         pageSize: 10,
-        status: "0",
-        protocol: undefined
+        protocol: undefined,
+        // 查看范围：all 所有的，mine 只看我的（按产品 owner 过滤）
+        scope: "mine"
       },
       // 表单参数
       form: {}
@@ -193,14 +190,16 @@ export default {
       this.loading = true;
       const queryParams = {
         pageNum: this.queryParams.pageNum,
-        pageSize: this.queryParams.pageSize,
-        status: this.queryParams.status
+        pageSize: this.queryParams.pageSize
       }
       if(this.queryParams.name) {
         queryParams['name[like]'] = this.queryParams.name;
       }
       if(this.queryParams.protocol) {
         queryParams.protocol = this.queryParams.protocol;
+      }
+      if(this.queryParams.scope === 'mine' && this.$store.state.user.id !== undefined) {
+        queryParams.owner = this.$store.state.user.id;
       }
       queryObject(this.table, queryParams).then(response => {
         const rows = response.rows;
