@@ -396,14 +396,18 @@ export default {
     },
     submitAssign() {
       const project = this.assignProject;
-      if (this.assignOwner === undefined || this.assignOwner === project.owner) {
-        this.$modal.msgWarning("请选择与当前不同的管理员");
+      if (this.assignOwner === undefined) {
+        this.$modal.msgWarning("请选择管理员");
         return;
       }
+      // 允许分配给当前管理员：项目后来新增的设备、应用、场景可能不属于他，再分配一次会把它们补迁过去
+      const same = this.assignOwner === project.owner;
       const mode = this.assignProductMode;
-      const productText = mode === 'move' ? '设备用到的产品直接迁移给新管理员' : '设备用到的产品复制一份给新管理员';
-      this.$modal.confirm('确认将项目「' + project.title + '」分配给「' + this.assignOwnerName
-        + '」？项目下的设备、应用、场景会一并迁移，' + productText + '。').then(() => {
+      const productText = mode === 'move' ? '设备用到的产品直接迁移给该管理员' : '设备用到的产品复制一份给该管理员';
+      const head = same
+        ? '「' + this.assignOwnerName + '」已是项目「' + project.title + '」的管理员，确认重新分配？项目下还不属于他的设备、应用、场景会迁移给他，'
+        : '确认将项目「' + project.title + '」分配给「' + this.assignOwnerName + '」？项目下的设备、应用、场景会一并迁移，';
+      this.$modal.confirm(head + productText + '（已属于该管理员的产品不处理）。').then(() => {
         this.assigning = true;
         return transferProject({ id: project.id, owner: this.assignOwner, productMode: mode }).then(res => {
           const r = (res && res.data) || {};
