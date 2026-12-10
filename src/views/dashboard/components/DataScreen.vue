@@ -135,15 +135,32 @@
                     v-if="hoverMarker"
                     :position="hoverMarker.position"
                     :visible="showInfoWindow"
-                    :offset="[0, -30]"
+                    :offset="[0, -40]"
                     :close-when-click-map="true"
                     :is-custom="true"
+                    :auto-move="false"
                     :events="infoWindowEvents"
                   >
-                    <div class="marker-tip">
-                      <div class="marker-tip-name">{{ hoverMarker.name }}</div>
-                      <div class="marker-tip-info" v-if="hoverMarker.location">位置: {{ hoverMarker.location }}</div>
-                      <div class="marker-tip-info">状态: <span :class="hoverMarker.online === 1 ? 'status-online' : 'status-offline'">{{ hoverMarker.online === 1 ? '在线' : hoverMarker.online === 0 ? '离线' : '查询中...' }}</span></div>
+                    <div class="map-pin-card">
+                      <div class="pin-body">
+                        <div class="pin-head">
+                          <span class="pin-name">{{ hoverMarker.name || '设备位置' }}</span>
+                          <i class="el-icon-close pin-close" title="关闭" @click="showInfoWindow = false" />
+                        </div>
+                        <div class="pin-address">{{ hoverMarker.location || '未填写地址' }}</div>
+                        <div class="pin-status">
+                          状态：
+                          <span :class="hoverMarker.online === 1 ? 'status-online' : hoverMarker.online === 0 ? 'status-offline' : 'status-unknown'">
+                            {{ hoverMarker.online === 1 ? '在线' : hoverMarker.online === 0 ? '离线' : '查询中...' }}
+                          </span>
+                        </div>
+                        <div class="pin-coords" v-if="hoverMarker.position">{{ formatCoords(hoverMarker.position) }}</div>
+                        <div class="pin-actions" v-if="hoverMarker.deviceId">
+                          <el-button type="text" class="pin-detail-btn" @click="goDeviceDetail(hoverMarker)">详情</el-button>
+                          <el-button type="text" class="pin-detail-btn" @click="openDeviceStatus(hoverMarker)">实时状态</el-button>
+                        </div>
+                      </div>
+                      <span class="pin-arrow" />
                     </div>
                   </el-amap-info-window>
                 </el-amap>
@@ -217,6 +234,19 @@
     <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="false" :modal-append-to-body="false" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
       <TableSelect table="project" :column="projectColumn" @selectDone="selectProjectDone" />
     </el-dialog>
+
+    <!-- 设备实时状态弹窗 -->
+    <el-dialog
+      :title="statusDeviceName ? (statusDeviceName + ' - 实时状态') : '实时状态'"
+      :visible.sync="statusVisible"
+      :append-to-body="false"
+      :modal-append-to-body="false"
+      width="980px"
+      :custom-class="'screen-project-dialog ' + themeClass"
+      @closed="statusDeviceId = null; statusDeviceName = ''"
+    >
+      <DeviceBoard v-if="statusVisible && statusDeviceId" :devId="statusDeviceId" />
+    </el-dialog>
   </div>
 </template>
 
@@ -231,6 +261,7 @@ import { getObject, queryDevStatus } from '@/api/iot/table'
 import { mapInit } from '@/api/iot/system'
 import TableSelect from '@/components/TableSelect/index.vue'
 import { projectColumns } from '@/components/TableSelect/presetColumns'
+import DeviceBoard from '@/views/iot/device/components/deviceBoard.vue'
 import dayjs from 'dayjs'
 import { amapStyle } from '@/utils/builtinThemes'
 
@@ -239,7 +270,7 @@ const amapManager = new AMapManager()
 
 export default {
   name: 'DashboardScreen',
-  components: { TableSelect },
+  components: { TableSelect, DeviceBoard },
   data() {
     return {
       amapManager,
@@ -273,7 +304,10 @@ export default {
       hoverPos: {},
       hoverMarker: null,
       showInfoWindow: false,
-      infoWindowEvents: {}
+      infoWindowEvents: {},
+      statusVisible: false,
+      statusDeviceId: null,
+      statusDeviceName: ''
     }
   },
   computed: {
@@ -759,6 +793,25 @@ export default {
       return v && v.length > 4 ? v.slice(0, 4) + '…' : v
     },
 
+    formatCoords(position) {
+      if (!Array.isArray(position) || position.length < 2) return ''
+      const [lng, lat] = position
+      if (lng == null || lat == null || lng === '' || lat === '') return ''
+      return `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`
+    },
+
+    goDeviceDetail(marker) {
+      if (!marker || !marker.deviceId) return
+      this.$router.push({ path: '/device/deviceEdit', query: { id: marker.deviceId } })
+    },
+
+    openDeviceStatus(marker) {
+      if (!marker || !marker.deviceId) return
+      this.statusDeviceId = marker.deviceId
+      this.statusDeviceName = marker.name || marker.addr || ''
+      this.statusVisible = true
+    },
+
     // 近 n 天（含今天），元素为 dayjs 对象
     lastDays(n) {
       return Array.from({ length: n }, (_, i) => dayjs().subtract(n - 1 - i, 'day'))
@@ -1104,7 +1157,7 @@ $text-dim: var(--sc-text-dim-color);
 .cell-r1 { grid-area: r1; }
 .cell-r2 { grid-area: r2; }
 .cell-r3 { grid-area: r3; }
-.cell-center { grid-area: center; }
+.cell-center { grid-area: center; position: relative; z-index: 10; }
 .cell-center-bottom {
   grid-area: cbottom;
   gap: 16px;
@@ -1283,8 +1336,14 @@ $text-dim: var(--sc-text-dim-color);
 
 .map-body {
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 0 0 10px 10px;
+}
+
+/* 地图卡片允许信息窗超出卡片边界显示，避免被裁剪 */
+.cell-center > .panel-card {
+  overflow: visible;
+  z-index: 5;
 }
 
 .map-zoom-btn {
@@ -1550,31 +1609,104 @@ $text-dim: var(--sc-text-dim-color);
   &.screen-theme-light { @include sp-vars(#ffffff, #193351, #516985, #2861c4, '40, 97, 196', #f2f6fc, false); }
 }
 
-/* ---------- 地图标记信息窗 ---------- */
-.marker-tip {
-  background: var(--sp-bg, #0f3268);
-  border: 1px solid var(--sp-border, rgba(255, 255, 255, 0.14));
-  border-radius: 8px;
-  padding: 8px 12px;
-  color: var(--sp-text, #fff);
+/* ---------- 地图标记信息窗（与设备详情页设备地图弹窗一致） ---------- */
+.dashboard-screen .map-pin-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 200px;
+  max-width: 320px;
+  padding: 12px;
+  background: var(--ui-surface-raised);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  color: var(--ui-text-primary);
   font-size: 12px;
-  white-space: nowrap;
-  box-shadow: var(--sp-shadow, 0 8px 32px rgba(0, 0, 0, 0.5));
+  line-height: 18px;
+  white-space: normal;
 
-  .marker-tip-name {
+  .pin-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pin-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .pin-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 13px;
     font-weight: 500;
-    margin-bottom: 4px;
-    color: var(--sp-accent, #22d3ee);
   }
 
-  .marker-tip-info {
-    color: var(--sp-dim, rgba(255, 255, 255, 0.8));
-    line-height: 20px;
+  .pin-close {
+    flex: none;
+    padding: 2px;
+    border-radius: 4px;
+    color: var(--ui-text-tertiary);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+      color: var(--ui-text-primary);
+      background: var(--ui-surface-2);
+    }
   }
 
-  .status-online { color: #34c759; }
-  .status-offline { color: #ff3b30; }
+  .pin-address {
+    color: var(--ui-text-secondary);
+    white-space: normal;
+    word-break: break-all;
+  }
+
+  .pin-status {
+    margin-top: 4px;
+    color: var(--ui-text-secondary);
+
+    .status-online { color: #34c759; }
+    .status-offline { color: #ff3b30; }
+    .status-unknown { color: var(--ui-text-tertiary); }
+  }
+
+  .pin-coords {
+    margin-top: 4px;
+    color: var(--ui-text-tertiary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pin-actions {
+    margin-top: 8px;
+  }
+
+  .pin-detail-btn {
+    padding: 0;
+    font-size: 12px;
+  }
+
+  .pin-arrow {
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    background: var(--ui-surface-raised);
+    border-right: 1px solid var(--ui-border);
+    border-bottom: 1px solid var(--ui-border);
+    transform: rotate(45deg);
+  }
 }
 
 /* ---------- 「选择项目」弹窗（custom-class 隔离，全部走 --sp-* 变量） ---------- */
