@@ -18,24 +18,6 @@
           </el-select>
         </el-input>
       </el-form-item>
-      <el-form-item label="禁用状态" prop="status">
-        <el-select v-model="queryParams.status" disabled placeholder="是否禁用" v-if="isRead('status')">
-          <el-option
-            v-for="dict in dict.type.sys_normal_disable"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-        <el-select v-model="queryParams.status" placeholder="是否禁用" clearable v-else>
-          <el-option
-              v-for="dict in dict.type.sys_normal_disable"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
