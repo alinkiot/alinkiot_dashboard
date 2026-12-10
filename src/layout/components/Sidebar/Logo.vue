@@ -3,7 +3,10 @@
     <transition name="sidebarLogoFade">
       <router-link key="logo" class="sidebar-logo-link" to="#">
         <div class="brand-mark" :style="{ color: getStyle('logoTitleColor') }">
-          <el-image v-if="site.logo" :src="site.logo" class="sidebar-logo" fit="cover"/>
+          <el-image v-if="site.logo" :src="site.logo" class="sidebar-logo" fit="cover">
+            <!-- 配置的 logo 加载失败时显示默认 logo -->
+            <img slot="error" :src="defLogo" class="sidebar-logo-fallback"/>
+          </el-image>
           <el-image v-else :src="defLogo" class="sidebar-logo" fit="cover"/>
         </div>
         <div class="brand-text" :style="{ color: getStyle('logoTitleColor') }">
@@ -151,6 +154,12 @@ export default {
       display: block;
       width: 100%;
       height: 100%;
+    }
+    .sidebar-logo-fallback {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
   }
 
