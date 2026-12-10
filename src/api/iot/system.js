@@ -17,6 +17,15 @@ export function toProject(project){
   return 'p-' + project;
 }
 
+// 迁移项目管理员：项目及其设备、应用、场景改归新管理员，设备用到的产品复制一份给新管理员
+export function transferProject(data) {
+  return request({
+    url: '/system/project/transfer',
+    method: 'post',
+    data: data
+  })
+}
+
 export function get_permission() {
     return request({
         url: '/permission',

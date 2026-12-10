@@ -80,6 +80,12 @@
                 @click="handleUpdate(project)"
               >编辑</el-button>
               <el-button
+                size="mini"
+                icon="el-icon-s-custom"
+                v-hasPermi="['system:project:transfer']"
+                @click="handleAssign(project)"
+              >分配</el-button>
+              <el-button
                 v-if="currProject!==project.name"
                 size="mini"
                 type="primary"
@@ -139,6 +145,16 @@
             inactive-value="1"
           ></el-switch>
         </el-form-item>
+        <InputTableSelect
+          v-if="form.id !== undefined && canTransfer"
+          formLabel="管理员"
+          label="管理员"
+          table="user"
+          showColumn="nickName"
+          prop="owner"
+          :queryId="originalOwner"
+          @selectDone="selectOwnerDone"
+        />
         <el-form-item label="访问域名" prop="domain">
           <el-input v-model="form.domain" placeholder="访问域名" />
         </el-form-item>
@@ -151,20 +167,64 @@
         </el-form-item>
       </el-form>
     </el-drawer>
+
+    <el-dialog title="分配管理员" :visible.sync="assignOpen" width="460px" append-to-body>
+      <el-form label-width="80px">
+        <el-form-item label="项目">{{ assignProject && assignProject.title }}</el-form-item>
+        <InputTableSelect
+          v-if="assignOpen"
+          formLabel="管理员"
+          label="管理员"
+          table="user"
+          showColumn="nickName"
+          :queryId="assignProject && assignProject.owner"
+          @selectDone="selectAssignOwnerDone"
+        />
+        <el-form-item label="产品">
+          <el-radio-group v-model="assignProductMode">
+            <el-radio label="copy">复制</el-radio>
+            <el-radio label="move">迁移</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <div class="assign-tip">
+        项目下的设备、应用、场景会一并迁移。
+        <template v-if="assignProductMode === 'copy'">设备用到的产品复制一份给新管理员（不含产品密钥，需自行重新生成），设备改用复制出的产品，原产品保留给原管理员。</template>
+        <template v-else>设备用到的产品直接改归新管理员，产品密钥不变；其他项目的设备如果也用这些产品，产品同样会归新管理员。</template>
+      </div>
+      <div slot="footer">
+        <el-button size="mini" type="primary" :loading="assigning" @click="submitAssign">确 定</el-button>
+        <el-button size="mini" @click="assignOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import { checkPermi } from "@/utils/permission";
-import {toProject, getProject} from "@/api/iot/system";
+import {toProject, getProject, transferProject} from "@/api/iot/system";
+import InputTableSelect from "@/components/InputTableSelect";
 import {validate2Check} from "@/assets/js/iot";
 export default {
   name: "Project",
+  components: { InputTableSelect },
   dicts: ['sys_normal_disable', 'iot_category'],
   data() {
     return {
       table: 'project',
+      // 编辑时项目原来的管理员（owner）和当前选中的管理员名称
+      originalOwner: undefined,
+      // 「分配」弹窗：被分配的项目、选中的新管理员
+      assignOpen: false,
+      assigning: false,
+      assignProject: null,
+      assignOwner: undefined,
+      assignOwnerName: '',
+      assignProductMode: 'copy',
+      // 是否有项目迁移权限（改管理员）
+      canTransfer: checkPermi(['system:project:transfer']),
+      newOwnerName: '',
       desc: '项目',
       // 遮罩层
       loading: true,
@@ -307,6 +367,8 @@ export default {
       this.loading = true;
       getObject(this.table, id).then(response => {
         this.form = response.data;
+        this.originalOwner = response.data.owner;
+        this.newOwnerName = '';
         this.loading = false;
         this.open = true;
         this.title = "修改" + this.desc;
@@ -320,11 +382,31 @@ export default {
       this.$refs["queryForm"].validate(valid => {
         if (valid) {
           if (this.form.id !== undefined) {
-            updateObject(this.table, this.form).then(response => {
-              this.$modal.msgSuccess("修改成功");
+            const ownerChanged = this.form.owner !== undefined && this.form.owner !== this.originalOwner;
+            // 管理员变更只能走迁移接口（同时迁移设备、应用、场景），普通更新里保持原值
+            const payload = Object.assign({}, this.form, { owner: this.originalOwner });
+            const save = () => updateObject(this.table, payload).then(() => {
+              if (!ownerChanged) {
+                return;
+              }
+              return transferProject({ id: this.form.id, owner: this.form.owner }).then(res => {
+                const r = (res && res.data) || {};
+                this.$modal.msgSuccess("已迁移：设备 " + (r.devices || 0) + " 台，应用 " + (r.apps || 0)
+                  + " 个，场景 " + (r.scenes || 0) + " 个，复制产品 " + (r.products || 0) + " 个");
+              });
+            }).then(() => {
+              if (!ownerChanged) {
+                this.$modal.msgSuccess("修改成功");
+              }
               this.open = false;
               this.getList();
             });
+            if (ownerChanged) {
+              this.$modal.confirm('确认将项目「' + this.form.title + '」的管理员改为「' + (this.newOwnerName || this.form.owner)
+                + '」？项目下的设备、应用、场景会一并迁移；设备用到的产品会复制一份给新管理员（不含产品密钥，需自行重新生成），设备改用复制出的产品。').then(save).catch(() => {});
+            } else {
+              save();
+            }
           } else {
             createObject(this.table, this.form).then(response => {
               this.$modal.msgSuccess("新增成功");
@@ -334,6 +416,47 @@ export default {
           }
         }
       });
+    },
+    /** 分配按钮：只改管理员，不打开编辑抽屉 */
+    handleAssign(project) {
+      this.assignProject = project;
+      this.assignOwner = undefined;
+      this.assignOwnerName = '';
+      this.assignProductMode = 'copy';
+      this.assignOpen = true;
+    },
+    selectAssignOwnerDone(row) {
+      if (row && row.userId !== undefined) {
+        this.assignOwner = row.userId;
+        this.assignOwnerName = row.nickName || row.userName;
+      }
+    },
+    submitAssign() {
+      const project = this.assignProject;
+      if (this.assignOwner === undefined || this.assignOwner === project.owner) {
+        this.$modal.msgWarning("请选择与当前不同的管理员");
+        return;
+      }
+      const mode = this.assignProductMode;
+      const productText = mode === 'move' ? '设备用到的产品直接迁移给新管理员' : '设备用到的产品复制一份给新管理员';
+      this.$modal.confirm('确认将项目「' + project.title + '」分配给「' + this.assignOwnerName
+        + '」？项目下的设备、应用、场景会一并迁移，' + productText + '。').then(() => {
+        this.assigning = true;
+        return transferProject({ id: project.id, owner: this.assignOwner, productMode: mode }).then(res => {
+          const r = (res && res.data) || {};
+          this.$modal.msgSuccess("已迁移：设备 " + (r.devices || 0) + " 台，应用 " + (r.apps || 0)
+            + " 个，场景 " + (r.scenes || 0) + " 个，" + (mode === 'move' ? '迁移' : '复制') + "产品 " + (r.products || 0) + " 个");
+          this.assignOpen = false;
+          this.getList();
+        });
+      }).catch(() => {}).then(() => { this.assigning = false; });
+    },
+    /** 选择管理员 */
+    selectOwnerDone(row) {
+      if (row && row.userId !== undefined) {
+        this.form.owner = row.userId;
+        this.newOwnerName = row.nickName || row.userName;
+      }
     },
     handleConfig(row) {
       const project = this.$route.params.project;
@@ -552,4 +675,10 @@ export default {
   gap: 4px;
 }
 
+.assign-tip {
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 20px;
+  color: #909399;
+}
 </style>
