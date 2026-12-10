@@ -695,6 +695,26 @@ body.theme-green {
   .el-icon-info { color: var(--ui-info-text); }
 }
 
+// 亮色主题（明亮白/明亮蓝）：语义底是半透明 rgba，叠在浅色页面上会发灰、
+// 显得过透。这里用 color-mix 把语义色与白底混成不透明实色，保留色相去掉透明感。
+body.theme-light,
+body.theme-blue {
+  .el-message {
+    &.el-message--success {
+      background-color: color-mix(in srgb, var(--ui-success-text) 12%, #ffffff);
+    }
+    &.el-message--warning {
+      background-color: color-mix(in srgb, var(--ui-warning-text) 12%, #ffffff);
+    }
+    &.el-message--error {
+      background-color: color-mix(in srgb, var(--ui-danger-text) 12%, #ffffff);
+    }
+    &.el-message--info {
+      background-color: color-mix(in srgb, var(--ui-info-text) 8%, #ffffff);
+    }
+  }
+}
+
 .el-notification {
   background-color: var(--ui-surface-raised);
   border-color: var(--ui-border);
