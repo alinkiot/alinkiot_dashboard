@@ -48,31 +48,31 @@
     </el-row>
 
     <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column type="selection" width="50" align="center" />
       <el-table-column align="center" v-for="item in column" :key="item.key" :label="item.label" :prop="item.key" :width="item.width" :min-width="item.minWidth" show-overflow-tooltip />
-      <el-table-column label="设备" align="center" prop="device" :formatter="formatRow" width="120" show-overflow-tooltip />
-      <el-table-column label="类型" align="center" prop="type" width="80">
+      <el-table-column label="设备" align="center" prop="device" :formatter="formatRow" width="140" show-overflow-tooltip />
+      <el-table-column label="类型" align="center" prop="type" width="90">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_rule_type" :value="scope.row.type"/>
         </template>
       </el-table-column>
-      <el-table-column label="等级" align="center" prop="level" width="100">
+      <el-table-column label="等级" align="center" prop="level" width="110">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_level" :value="scope.row.level"/>
         </template>
       </el-table-column>
-      <el-table-column label="内容" align="center" header-align="center" prop="content" :formatter="formatRow" min-width="220" show-overflow-tooltip />
-      <el-table-column label="创建时间" align="center" prop="createTime" width="165">
+      <el-table-column label="内容" align="center" header-align="center" prop="content" :formatter="formatRow" min-width="280" show-overflow-tooltip />
+      <el-table-column label="创建时间" align="center" prop="createTime" width="170">
         <template slot-scope="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="处理状态" align="center" prop="status" width="90">
+      <el-table-column label="处理状态" align="center" prop="status" width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.sys_handle_status" :value="scope.row.status"/>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width table-op-col" width="100">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width table-op-col" width="90">
         <template slot-scope="scope">
           <el-button
               size="mini"
@@ -157,7 +157,7 @@ export default {
   created() {
     this.column = [
       // {label:'ID', key:'id', width:70},
-      {label:'告警名称', key:'title', isSearch: true, minWidth: 140},
+      {label:'告警名称', key:'title', isSearch: true, width: 180},
     ];
     const status = this.$route.query.status;
     if(status !== undefined){
