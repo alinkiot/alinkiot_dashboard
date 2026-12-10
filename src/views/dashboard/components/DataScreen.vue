@@ -1469,6 +1469,45 @@ $text-dim: var(--sc-text-dim-color);
     }
   }
 }
+
+/* ===================== 小屏适配：字体相应缩小 ===================== */
+@media (max-width: 1600px), (max-height: 860px) {
+  .screen-header {
+    .header-left .datetime,
+    .header-left .clock-icon { font-size: 16px; }
+    .header-center .main-title { font-size: 24px; }
+    .header-center .main-title .title-caret { font-size: 16px; }
+    .header-right .fullscreen-btn { font-size: 13px; padding: 5px 12px; }
+  }
+  .card-title { font-size: 14px; padding: 6px 14px; }
+  .stat-label { font-size: 11px; }
+  .alarm-marquee {
+    .marquee-item { font-size: 11px; }
+    .marquee-label { font-size: 11px; }
+  }
+}
+
+@media (max-width: 1280px), (max-height: 700px) {
+  .screen-container { padding: 10px; }
+  .screen-header {
+    .header-left .datetime,
+    .header-left .clock-icon { font-size: 14px; }
+    .header-center .main-title { font-size: 20px; }
+    .header-center .main-title .title-caret { font-size: 14px; }
+    .header-right .fullscreen-btn { font-size: 12px; padding: 4px 10px; }
+  }
+  .card-title { font-size: 13px; padding: 5px 12px; }
+  .stat-value { font-size: 18px; }
+  .stat-grid-4 .stat-item .stat-value { font-size: 16px; }
+  .stat-label,
+  .stat-grid-4 .stat-item .stat-label { font-size: 10px; }
+  .alarm-marquee {
+    height: 30px;
+    .marquee-item { font-size: 10px; }
+    .marquee-label { font-size: 10px; }
+    .marquee-tag { font-size: 9px; }
+  }
+}
 </style>
 
 <style lang="scss">
