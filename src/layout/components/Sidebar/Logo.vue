@@ -41,11 +41,16 @@ export default {
       const siteInfo = this.getSite().siteInfo;
       return (siteInfo && siteInfo.site_name) ? siteInfo.site_name : 'AlinkIoT'
     },
-    // 副标题：新的 site_subtitle 优先；旧配置里 site_title 就是"智慧物联网平台"，回退到它
+    // 副标题：新的 site_subtitle 优先；从项目访问（URL 带项目）且没配置副标题时用项目名称；
+    // 再回退到旧配置里的 site_title（"智慧物联网平台"）
     siteSubtitle() {
       const siteInfo = this.getSite().siteInfo;
       if (siteInfo && siteInfo.site_subtitle) {
         return siteInfo.site_subtitle
+      }
+      const projectInfo = this.$store.state.settings.projectInfo;
+      if (this.$store.state.settings.project && projectInfo && projectInfo.title) {
+        return projectInfo.title
       }
       if (siteInfo && siteInfo.site_title) {
         return siteInfo.site_title
@@ -74,6 +79,12 @@ export default {
   data() {
     return {
       defLogo: logoImg
+    }
+  },
+  created() {
+    // 从项目访问时查出项目记录（含项目名称），供副标题兜底使用
+    if (this.$store.state.settings.project) {
+      this.$store.dispatch('settings/ResolveProject')
     }
   },
   methods:{
