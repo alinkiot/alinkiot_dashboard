@@ -145,16 +145,6 @@
             inactive-value="1"
           ></el-switch>
         </el-form-item>
-        <InputTableSelect
-          v-if="form.id !== undefined && canTransfer"
-          formLabel="管理员"
-          label="管理员"
-          table="user"
-          showColumn="nickName"
-          prop="owner"
-          :queryId="originalOwner"
-          @selectDone="selectOwnerDone"
-        />
         <el-form-item label="访问域名" prop="domain">
           <el-input v-model="form.domain" placeholder="访问域名" />
         </el-form-item>
@@ -213,8 +203,6 @@ export default {
   data() {
     return {
       table: 'project',
-      // 编辑时项目原来的管理员（owner）和当前选中的管理员名称
-      originalOwner: undefined,
       // 「分配」弹窗：被分配的项目、选中的新管理员
       assignOpen: false,
       assigning: false,
@@ -222,9 +210,6 @@ export default {
       assignOwner: undefined,
       assignOwnerName: '',
       assignProductMode: 'copy',
-      // 是否有项目迁移权限（改管理员）
-      canTransfer: checkPermi(['system:project:transfer']),
-      newOwnerName: '',
       desc: '项目',
       // 遮罩层
       loading: true,
@@ -367,8 +352,6 @@ export default {
       this.loading = true;
       getObject(this.table, id).then(response => {
         this.form = response.data;
-        this.originalOwner = response.data.owner;
-        this.newOwnerName = '';
         this.loading = false;
         this.open = true;
         this.title = "修改" + this.desc;
@@ -382,31 +365,11 @@ export default {
       this.$refs["queryForm"].validate(valid => {
         if (valid) {
           if (this.form.id !== undefined) {
-            const ownerChanged = this.form.owner !== undefined && this.form.owner !== this.originalOwner;
-            // 管理员变更只能走迁移接口（同时迁移设备、应用、场景），普通更新里保持原值
-            const payload = Object.assign({}, this.form, { owner: this.originalOwner });
-            const save = () => updateObject(this.table, payload).then(() => {
-              if (!ownerChanged) {
-                return;
-              }
-              return transferProject({ id: this.form.id, owner: this.form.owner }).then(res => {
-                const r = (res && res.data) || {};
-                this.$modal.msgSuccess("已迁移：设备 " + (r.devices || 0) + " 台，应用 " + (r.apps || 0)
-                  + " 个，场景 " + (r.scenes || 0) + " 个，复制产品 " + (r.products || 0) + " 个");
-              });
-            }).then(() => {
-              if (!ownerChanged) {
-                this.$modal.msgSuccess("修改成功");
-              }
+            updateObject(this.table, this.form).then(response => {
+              this.$modal.msgSuccess("修改成功");
               this.open = false;
               this.getList();
             });
-            if (ownerChanged) {
-              this.$modal.confirm('确认将项目「' + this.form.title + '」的管理员改为「' + (this.newOwnerName || this.form.owner)
-                + '」？项目下的设备、应用、场景会一并迁移；设备用到的产品会复制一份给新管理员（不含产品密钥，需自行重新生成），设备改用复制出的产品。').then(save).catch(() => {});
-            } else {
-              save();
-            }
           } else {
             createObject(this.table, this.form).then(response => {
               this.$modal.msgSuccess("新增成功");
@@ -451,13 +414,7 @@ export default {
         });
       }).catch(() => {}).then(() => { this.assigning = false; });
     },
-    /** 选择管理员 */
-    selectOwnerDone(row) {
-      if (row && row.userId !== undefined) {
-        this.form.owner = row.userId;
-        this.newOwnerName = row.nickName || row.userName;
-      }
-    },
+
     handleConfig(row) {
       const project = this.$route.params.project;
       if(project){
