@@ -24,9 +24,11 @@
   --ui-warning-text: #a65d00;
   --ui-danger-text: #c02d26;
   --ui-success-text: #248a3d;
+  --ui-info-text: #1d1d1f;
   --ui-warning-bg: rgba(255, 159, 10, 0.14);
   --ui-danger-bg: rgba(255, 59, 48, 0.1);
   --ui-success-bg: rgba(52, 199, 89, 0.14);
+  --ui-info-bg: rgba(0, 113, 227, 0.1);
 }
 
 body.theme-dark,
@@ -41,9 +43,11 @@ body.theme-green {
   --ui-warning-text: #ffb340;
   --ui-danger-text: #ff6961;
   --ui-success-text: #5fe07e;
+  --ui-info-text: #f5f5f7;
   --ui-warning-bg: rgba(255, 159, 10, 0.18);
   --ui-danger-bg: rgba(255, 59, 48, 0.18);
   --ui-success-bg: rgba(52, 199, 89, 0.18);
+  --ui-info-bg: rgba(255, 255, 255, 0.1);
 }
 // theme-dark = 科技蓝（letu-smart）：文字/边框走蓝灰调，不是纯白 alpha
 body.theme-dark {
@@ -643,4 +647,74 @@ body.theme-green {
 // ------------------------------------------------------------------
 .el-select .el-input__inner[readonly] {
   caret-color: transparent;
+}
+
+// ------------------------------------------------------------------
+// 13. 轻提示 / 通知（Element Message / Notification）
+//     Message 直接挂在 body 下、不经过 .app-container，Element 默认的浅黄底
+//     在暗色主题里非常突兀。这里把四种类型与图标接到已有的 --ui-* 语义色：
+//     亮色主题沿用项目统一色，暗色主题自动切成半透明深底 + 提亮文字。
+// ------------------------------------------------------------------
+.el-message {
+  background-color: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+
+  .el-message__content {
+    color: var(--ui-text-secondary);
+  }
+
+  .el-message__closeBtn {
+    color: var(--ui-text-tertiary);
+
+    &:hover {
+      color: var(--ui-text-primary);
+    }
+  }
+
+  &.el-message--success {
+    background-color: var(--ui-success-bg);
+    .el-message__content { color: var(--ui-success-text); }
+  }
+  &.el-message--warning {
+    background-color: var(--ui-warning-bg);
+    .el-message__content { color: var(--ui-warning-text); }
+  }
+  &.el-message--error {
+    background-color: var(--ui-danger-bg);
+    .el-message__content { color: var(--ui-danger-text); }
+  }
+  &.el-message--info {
+    background-color: var(--ui-info-bg);
+    .el-message__content { color: var(--ui-info-text); }
+  }
+
+  .el-icon-success { color: var(--ui-success-text); }
+  .el-icon-warning { color: var(--ui-warning-text); }
+  .el-icon-error { color: var(--ui-danger-text); }
+  .el-icon-info { color: var(--ui-info-text); }
+}
+
+.el-notification {
+  background-color: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+
+  .el-notification__title {
+    color: var(--ui-text-primary);
+  }
+  .el-notification__content {
+    color: var(--ui-text-secondary);
+  }
+  .el-notification__closeBtn {
+    color: var(--ui-text-tertiary);
+
+    &:hover {
+      color: var(--ui-text-primary);
+    }
+  }
+
+  .el-icon-success { color: var(--ui-success-text); }
+  .el-icon-warning { color: var(--ui-warning-text); }
+  .el-icon-error { color: var(--ui-danger-text); }
+  .el-icon-info { color: var(--ui-info-text); }
 }
