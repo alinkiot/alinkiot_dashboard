@@ -738,3 +738,34 @@ body.theme-blue {
   .el-icon-error { color: var(--ui-danger-text); }
   .el-icon-info { color: var(--ui-info-text); }
 }
+
+// 切换主题时的 loading：遮罩是黑色半透明（rgba(0,0,0,.7)），
+// 这里只改这一处——白字 + 一个普通太阳图标匀速旋转（spinner 传的是 el-icon-sunny）。
+// 去掉了之前那颗金色放射太阳的自定义效果。
+// 其它 $modal.loading 调用（上传、保存等）不传 customClass，保持原样。
+.theme-switch-loading {
+  .el-loading-spinner {
+    margin-top: -22px;
+
+    .el-icon-sunny {
+      color: #ffffff;
+      font-size: 32px;
+      animation: themeSunSpin 1.2s linear infinite;
+    }
+  }
+
+  .el-loading-text {
+    color: #ffffff !important;
+  }
+}
+
+// 太阳图标匀速旋转
+@keyframes themeSunSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch-loading .el-loading-spinner .el-icon-sunny {
+    animation: none;
+  }
+}

@@ -67,14 +67,15 @@ export default {
       type: "warning",
     })
   },
-  // 打开遮罩层
-  loading(content, spinner) {
+  // 打开遮罩层（customClass 可选：给特定场景的 loading 加专属样式，不影响其它调用）
+  loading(content, spinner, customClass) {
     const spinner2 = spinner ? spinner : "el-icon-loading"
     loadingInstance = Loading.service({
       lock: true,
       text: content,
       spinner: spinner2,
       background: "rgba(0, 0, 0, 0.7)",
+      customClass: customClass || "",
     })
   },
   // 关闭遮罩层

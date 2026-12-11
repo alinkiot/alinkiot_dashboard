@@ -125,7 +125,7 @@ export default {
         this.$cache.local.remove("layout-setting");
         setTimeout("window.location.reload()", 1000)
       }else{
-        this.$modal.loading("正在切换主题，请稍候...");
+        this.$modal.loading("正在切换主题，请稍候...", "el-icon-sunny", "theme-switch-loading");
         for(let key in theme){
           const value = theme[key]
           if(key === 'topNav' && !value){
@@ -303,11 +303,12 @@ export default {
         vertical-align: middle;
       }
 
-      // 主题按钮：与其余图标统一尺寸，避免 25px 把视觉中心抬高
+      // 主题按钮：el-icon 是字体图标，20px 字号视觉上比 20px 的 SVG 图标显小，
+      // 放大到 24px 与其余图标观感一致；flex 居中保证放大后不偏离水平线。
       .theme-trigger {
         display: flex;
         align-items: center;
-        font-size: 20px;
+        font-size: 24px;
         line-height: 1;
       }
 

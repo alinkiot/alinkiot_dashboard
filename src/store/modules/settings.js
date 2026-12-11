@@ -149,11 +149,15 @@ const state = {
   // 当前项目的完整记录（含 id、title），从项目进入时由 ResolveProject 填充
   projectInfo: undefined,
   siteInfo: undefined,
-  currentTheme: undefined
+  currentTheme: undefined,
+  // 仅由「用户主动切换主题」递增；初始化/站点信息恢复主题不递增。
+  // App.vue 监听此值播放主题切换光晕，保证动画不会在其它主题赋值场景误触发。
+  themeSwitchSeq: 0
 }
 const mutations = {
   CHANGE_THEME: (state, theme) => {
     state.currentTheme = theme.id
+    state.themeSwitchSeq += 1
     localStorage.setItem("layout-setting", JSON.stringify(theme));
     for(let key in defaultSettings){
       const value = theme[key]
@@ -237,6 +241,10 @@ const mutations = {
   },
   CHANGE_SETTING: (state, { key, value }) => {
     console.log('change_setting', {key, value});
+    // 设置抽屉里点主题卡片走的是 changeSetting('sideTheme')，同样算主动切换
+    if (key === 'sideTheme' && value !== state.sideTheme) {
+      state.themeSwitchSeq += 1
+    }
     if (state.hasOwnProperty(key)) {
       state[key] = value
     }

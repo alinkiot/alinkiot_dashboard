@@ -1,6 +1,8 @@
 <template>
   <div id="app">
     <router-view v-if="isRouterAlive" />
+    <!-- 主题切换：一层柔和的主题色光晕短暂淡入淡出，不遮挡内容 -->
+    <div v-if="themeRevealing" class="theme-reveal" aria-hidden="true"></div>
   </div>
 </template>
 
@@ -65,12 +67,18 @@ export default  {
     },
     data() {
       return {
-        isRouterAlive: true
+        isRouterAlive: true,
+        // 主题切换柔和光晕过渡（只由 settings/themeSwitchSeq 触发）
+        themeRevealing: false,
+        _themeRevealTimer: null
       }
     },
     computed: {
       sideTheme() {
         return this.$store.state.settings.sideTheme
+      },
+      themeSwitchSeq() {
+        return this.$store.state.settings.themeSwitchSeq || 0
       }
     },
     watch: {
@@ -80,6 +88,11 @@ export default  {
           this.applyThemeClass(val)
           this.applyDarkTableStyle(val)
         }
+      },
+      // 只在用户主动切换主题（导航栏主题菜单 / 设置抽屉主题卡片）时播放光晕。
+      // 初始化时 SET_SITE 恢复主题不会递增这个计数，避免非切换场景误触发。
+      themeSwitchSeq() {
+        this.playThemeReveal()
       }
     },
     methods: {
@@ -106,6 +119,17 @@ export default  {
         }
         el.textContent = buildTableStyle(val)
       },
+      // 主题切换：播放一层柔和光晕过渡（淡入淡出，不遮挡内容）
+      playThemeReveal() {
+        this.themeRevealing = false
+        this.$nextTick(() => {
+          this.themeRevealing = true
+          clearTimeout(this._themeRevealTimer)
+          this._themeRevealTimer = setTimeout(() => {
+            this.themeRevealing = false
+          }, 450)
+        })
+      },
       reload() {
         this.isRouterAlive = false;
         this.$nextTick(function() {
@@ -125,3 +149,28 @@ export default  {
     }
 }
 </script>
+
+<style lang="scss">
+/* 主题切换：一层柔和的主题色光晕短暂淡入淡出，动静小、不遮挡内容。 */
+.theme-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 3001;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%,
+    var(--current-color-ring, rgba(40, 97, 196, 0.18)) 0%,
+    transparent 60%);
+  animation: themeSoftGlow 0.45s ease-in-out both;
+}
+
+@keyframes themeSoftGlow {
+  0%   { opacity: 0; }
+  45%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 尊重减少动态效果的系统偏好 */
+@media (prefers-reduced-motion: reduce) {
+  .theme-reveal { animation-duration: 0.01ms; }
+}
+</style>
