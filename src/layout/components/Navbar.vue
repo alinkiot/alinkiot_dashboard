@@ -150,10 +150,11 @@ export default {
       this.$store.dispatch('app/toggleSideBar')
     },
     goProfile() {
-      this.$router.push({
-        path : this.getPath("/userCenter/profile")
-      });
+      // 前缀由 permission.js 全局守卫统一补全，这里只写干净路径。
+      // 平台视角跳 /userCenter/profile，项目视角守卫自动补成 /p-xxx/userCenter/profile。
+      this.$router.push({ path: "/userCenter/profile" });
     },
+    // 仅用于 location.href 硬跳转（不走 vue-router 守卫，需手动拼前缀）
     getPath(path) {
       if(this.$route.params.project){
         return '/' + this.$route.params.project +  path

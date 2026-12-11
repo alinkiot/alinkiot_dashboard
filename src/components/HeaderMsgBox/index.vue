@@ -166,16 +166,11 @@ export default {
       this.showBox = true;
     },
     // 告警：直接跳转到告警历史页，并带上未处理状态
-    getPath(path) {
-      if(this.$route.params.project){
-        return '/' + this.$route.params.project +  path
-      }
-      return path;
-    },
+    // 前缀由 permission.js 全局守卫统一补全，这里只写干净路径
     handleAlarmJump() {
       this.showBox = false;
       this.$router.push({
-        path: this.getPath('/alarm/alarmHistory'),
+        path: '/alarm/alarmHistory',
         query: { status: 0 }
       }).catch(() => {});
     },

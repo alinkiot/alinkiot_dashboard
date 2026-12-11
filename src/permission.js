@@ -11,7 +11,30 @@ NProgress.configure({ showSpinner: false })
 
 const whiteList = ['/login', '/auth-redirect', '/bind', '/register']
 
+// 全局路由：不属于任何项目，跳转时一律不补项目前缀。
+// 用前缀匹配（含子路径），如 /redirect/xxx、/board/xxx 也算全局路由。
+const projectFreePaths = ['/login', '/register', '/auth-redirect', '/bind', '/404', '/401', '/redirect', '/board', '/screen']
+const isProjectFree = (path) => projectFreePaths.some(p => path === p || path.startsWith(p + '/'))
+// 目标路径是否已带项目前缀，如 /p-abc/device/deviceIndex
+// 正则与 api/iot/system.js 的 getProject 一致：p- + 字母数字
+const hasProjectPrefix = (path) => /^\/p-[a-zA-Z0-9]+(\/|$)/.test(path)
+
 router.beforeEach((to, from, next) => {
+  // 从项目进入后，所有站内跳转自动补上当前项目前缀。
+  // 依据取 from.params.project（地址栏上的真实前缀，如 p-abc），语义即"当前正在项目里"；
+  // 不读 store，避免首次进入时 store 尚未异步填充导致误补。
+  // 业务代码因此只需写干净路径（如 /userCenter/profile），不必各自 getPath 拼前缀。
+  // 补前缀后 replace 重进守卫：新导航的 to 已带前缀，hasProjectPrefix 命中，不会二次补、不成环。
+  const currentProject = from.params.project
+  if (currentProject && !hasProjectPrefix(to.path) && !isProjectFree(to.path)) {
+    return next({
+      path: '/' + currentProject + to.path,
+      query: to.query,
+      hash: to.hash,
+      replace: true
+    })
+  }
+
   let project = undefined;
   if(to.params.project){
     project = getProject(to.params.project);
