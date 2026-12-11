@@ -104,6 +104,15 @@ function changePath(routes, project) {
   }
 }
 
+// 判断路由 query 是否携带场景 ids（后端 query 可能是 JSON 字符串或对象）
+function hasSceneIds(query) {
+  if (!query) return false
+  if (typeof query === 'string') {
+    try { query = JSON.parse(query) } catch (e) { return false }
+  }
+  return !!(query && query.ids)
+}
+
 // 遍历后台传来的路由字符串，转换为组件对象
 function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
   return asyncRouterMap.filter(route => {
@@ -115,6 +124,12 @@ function filterAsyncRouter(asyncRouterMap, lastRouter = false, type = false) {
       if (typeof route.component === 'string' && !['Layout', 'ParentView', 'InnerLink'].includes(route.component)) {
         route.meta = route.meta || {}
         route.meta.component = route.component
+      }
+      // 场景快捷菜单：后端配置为「场景详情 iot/scene/edit」且带 ids 参数。
+      // 改为直接渲染场景列表页（iot/scene/index），由列表页按 ids 定位并预览对应场景，
+      // 与其它页面保持一致的现代展示风格。meta.component 保留原值供菜单高亮使用。
+      if (route.component === 'iot/scene/edit' && hasSceneIds(route.query)) {
+        route.component = 'iot/scene/index'
       }
       // Layout ParentView 组件特殊处理
       if (route.component === 'Layout') {

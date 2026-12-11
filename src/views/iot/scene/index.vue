@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
+    <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch && !quickMenuMode" class="search-form">
       <el-form-item label="所属项目">
         <el-select
           v-model="filterProjectId"
@@ -25,7 +25,7 @@
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
       </el-form-item>
     </el-form>
-    <el-row :gutter="10" class="mb8">
+    <el-row :gutter="10" class="mb8" v-if="!quickMenuMode">
       <el-col :span="1.5">
         <el-button
           type="primary"
@@ -119,6 +119,7 @@
             <div style="display:flex;align-items:center;gap:10px;">
               <h2>{{ selectedScene.title }}</h2>
               <el-button
+                v-if="!quickMenuMode"
                 type="text"
                 :icon="scenePreviewEdit ? 'el-icon-unlock' : 'el-icon-lock'"
                 :style="scenePreviewEdit ? '' : 'color: silver'"
@@ -198,6 +199,7 @@
                   <div class="scene-card-actions">
                     <el-button size="mini" type="text" icon="el-icon-info" @click="openScenePreview(sceneItem)">查看</el-button>
                     <el-button
+                      v-if="!quickMenuMode"
                       size="mini"
                       type="text"
                       icon="el-icon-edit-outline"
@@ -299,7 +301,7 @@
 
 <script>
 import InputTableSelect from "@/components/InputTableSelect";
-import { queryObject, delObject, createObject, updateObject } from "@/api/iot/table";
+import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import {validateCheck} from "@/assets/js/iot";
 import IconSelect from "@/components/IconSelect/index.vue";
 import ScenePreview from "./edit.vue";
@@ -323,6 +325,8 @@ export default {
       loading: true,
       // 选中数组
       ids: [],
+      // 场景快捷菜单进入（URL 带 ids）：纯查看模式，隐藏搜索栏与增删改工具栏
+      quickMenuMode: false,
       selectionMode: false,
       // 非多个禁用
       multiple: true,
@@ -401,6 +405,15 @@ export default {
     }
   },
   async created() {
+    // 场景快捷菜单进入：URL 带 ids（如 ?ids=21,22,23,24），直接定位并预览这几个场景，
+    // 复用场景列表页的现代展示风格，与其它页面保持一致。
+    const quickIds = this.$route.query.ids;
+    if (quickIds) {
+      this.quickMenuMode = true;
+      this.showSearch = false;
+      await this.initFromQuickMenu(quickIds);
+      return;
+    }
     // 从项目进入时，默认按当前项目过滤，并选中、展开该项目
     const current = await this.$store.dispatch('settings/ResolveProject');
     if (current) {
@@ -441,9 +454,58 @@ export default {
           this.getList(); // getList 成功后会同步 scenesMap，第一个项目不需要额外加载
         }
       });
-      loadPage(1).catch(() => {
+      return loadPage(1).catch(() => {
         this.$modal.msgError('项目列表加载失败');
       });
+    },
+    // 场景快捷菜单进入：按 ids 定位场景——加载所有项目构建左侧树，
+    // 切到目标场景所属项目并预览第一个场景；ids 无匹配时回退正常列表。
+    async initFromQuickMenu(ids) {
+      this.loading = true;
+      let scenes = [];
+      try {
+        const res = await getObject('scene', ids);
+        const data = res && res.data;
+        scenes = Array.isArray(data) ? data.filter(Boolean) : (data ? [data] : []);
+      } catch (e) {
+        scenes = [];
+      }
+      if (!scenes.length) {
+        this.loading = false;
+        this.$modal.msgError('快捷菜单中的场景不存在');
+        // 回退正常列表
+        const current = await this.$store.dispatch('settings/ResolveProject');
+        if (current) {
+          this.project = current;
+          this.filterProjectId = current.id;
+        }
+        this.getProjects();
+        this.getList();
+        return;
+      }
+      // 解析场景的 viewType（与正常列表一致，供预览 tab 使用）
+      scenes.forEach(item => {
+        if (item.viewType && typeof item.viewType === 'string') {
+          try { item.viewType = JSON.parse(item.viewType); } catch (e) { item.viewType = []; }
+        } else if (!Array.isArray(item.viewType)) {
+          item.viewType = [];
+        }
+      });
+      // 定位到第一个场景所属项目：先占位，避免 getProjects 内部以默认项目抢先 getList
+      const targetProjectId = scenes[0].project;
+      if (targetProjectId !== undefined && targetProjectId !== null) {
+        this.project = { id: targetProjectId };
+        this.filterProjectId = targetProjectId;
+        this.projectLocked = true;
+      }
+      await this.getProjects();
+      if (targetProjectId !== undefined && targetProjectId !== null) {
+        const target = this.projectList.find(item => String(item.id) === String(targetProjectId));
+        if (target) this.project = target;
+      }
+      // 用 queryObjectProjectScenes 加载项目完整列表并预览目标场景；
+      // 若该项目场景接口失败，仍用 ids 查到的场景直接预览。
+      this.queryObjectProjectScenes(this.project.id, scenes[0]);
     },
     /** 查询列表 */
     getList() {
