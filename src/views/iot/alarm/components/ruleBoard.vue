@@ -273,7 +273,7 @@ export default {
 
   ::v-deep {
     .el-card__body {
-      padding: 0 1em;
+      padding: 12px 1em;
     }
   }
 
@@ -286,7 +286,7 @@ export default {
   .loop-child {
     width: 100%;
     position: relative;
-    border: 1px solid #1682e6;
+    border: 1px solid var(--current-color, #1682e6);
     border-style: none none none solid;
     padding: 10px 0 10px 12px;
     line-height: 1;
@@ -301,7 +301,7 @@ export default {
       display: block;
       content: '';
       position: absolute;
-      background-color: white;
+      background-color: var(--ui-surface, #fff);
       width: 1px;
       height: 50%;
     }
@@ -321,46 +321,56 @@ export default {
       display: block;
       width: 1px;
       height: 1px;
-      border: 1px solid #d9d9d9;
+      border: 1px solid var(--ui-text-tertiary, #d9d9d9);
       border-style: solid none none none;
     }
     .relations-box {
       margin-right: 0.5em;
     }
-    .delete-child {
+    // 操作图标：统一圆形底 + hover 反馈，点击区更适合鼠标操作
+    .delete-child,
+    .delete-condition,
+    .add-child,
+    .add-sibling {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
       cursor: pointer;
-      padding: 0.28em;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+      user-select: none;
+      &:hover {
+        transform: translateY(-1px);
+      }
+      &:active {
+        transform: translateY(0);
+      }
+    }
+    .delete-child,
+    .delete-condition {
       margin-right: 0.5em;
       i {
-        color: #ff3b30;
+        color: var(--ui-danger-text, #ff3b30);
+        font-size: 16px;
+      }
+      &:hover {
+        background-color: var(--ui-danger-bg, rgba(255, 59, 48, 0.1));
       }
     }
     .delete-condition {
-      cursor: pointer;
-      padding: 0.28em;
       margin: 0 0 0 0.5em;
-      i {
-        color:#ff3b30;
-      }
     }
-    .add-child {
-      cursor: pointer;
-      padding: 0.28em;
-      margin-right: 0.5em;
-
-      i {
-        font-size: 18px;
-        color:#46a6ff;
-      }
-    }
+    .add-child,
     .add-sibling {
-      cursor: pointer;
-      padding: 0.28em;
       margin-right: 0.5em;
-
       i {
         font-size: 18px;
-        color:#46a6ff;
+        color: var(--current-color, #46a6ff);
+      }
+      &:hover {
+        background-color: var(--ui-surface-2, rgba(255, 255, 255, 0.06));
       }
     }
     .condition-name {
