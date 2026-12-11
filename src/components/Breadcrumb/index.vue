@@ -35,7 +35,10 @@ export default {
       const first = matched[0]
 
       if (!this.isDashboard(first)) {
-        matched = [{ path: '/index', meta: { title: '首页' }}].concat(matched)
+        // 项目内路由带 :project 前缀，首页链接也要带上，否则跳到无前缀的 /index 会 404
+        const project = this.$route.params.project
+        const indexPath = project ? '/' + project + '/index' : '/index'
+        matched = [{ path: indexPath, meta: { title: '首页' }}].concat(matched)
       }
 
       this.levelList = matched.filter(item => item.meta && item.meta.title && item.meta.breadcrumb !== false)
