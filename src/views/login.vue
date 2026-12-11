@@ -377,12 +377,20 @@ export default {
 <style rel="stylesheet/scss" lang="scss">
 
 .logo-img{
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
   flex: 0 0 auto;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.3));
+  animation: logoRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+@keyframes logoRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .login {
+  position: relative;
   background-color: #000000;
   background-position: center center;
   display: flex;
@@ -390,6 +398,50 @@ export default {
   align-items: center;
   height: 100%;
   background-size: cover;
+  // 窄屏留边距，避免登录卡贴到屏幕两侧
+  padding: 20px;
+  overflow: hidden;
+
+  // 氛围光晕：两团主题色柔光缓慢漂移，替代原来死板的纯黑遮罩观感
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(80px);
+    opacity: 0.5;
+  }
+  &::before {
+    width: 46vw;
+    height: 46vw;
+    max-width: 640px;
+    max-height: 640px;
+    top: -12%;
+    left: -8%;
+    background: radial-gradient(circle, var(--current-color, #3b82f6), transparent 70%);
+    animation: floatGlowA 18s ease-in-out infinite alternate;
+  }
+  &::after {
+    width: 40vw;
+    height: 40vw;
+    max-width: 560px;
+    max-height: 560px;
+    bottom: -14%;
+    right: -6%;
+    background: radial-gradient(circle, var(--login-accent, #0071e3), transparent 70%);
+    animation: floatGlowB 22s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes floatGlowA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(8%, 10%, 0) scale(1.15); }
+}
+@keyframes floatGlowB {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to   { transform: translate3d(-10%, -8%, 0) scale(1); }
 }
 
 // 品牌区：logo 与标题基线对齐，替代原先 20% / 80% 的硬分栏
@@ -409,19 +461,46 @@ export default {
 }
 
 .login-page {
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--login-panel, #1d1d1f) 85%, transparent);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  padding: 48px 44px 24px 44px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 5px 30px rgba(0, 0, 0, 0.5);
-  animation: fadeSlideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+  // 大屏固定 460px；窄屏占满可用宽度（受 .login 的 20px 边距约束），方便输入
+  position: relative;
+  z-index: 1;
+  width: 460px;
+  max-width: 100%;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--login-panel, #1d1d1f) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  padding: 52px 44px 28px 44px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 20px 60px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.3);
+  animation: cardEnter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  overflow: hidden;
+
+  // 顶部一条主题色渐变高光，给卡片一个精致的"收口"
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--login-accent, #0071e3), var(--current-color, #3b82f6), transparent);
+    opacity: 0.9;
+  }
 }
 
-@media screen and (min-width: 768px) {
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+// 窄屏适当收紧内边距，把空间让给输入框
+@media screen and (max-width: 480px) {
   .login-page {
-    width: 460px;
+    padding: 36px 24px 20px;
   }
 }
 
@@ -607,7 +686,10 @@ export default {
   .login-page {
     background: rgba(255, 255, 255, 0.9);
     border-color: rgba(0, 0, 0, 0.08);
-    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.15);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.7) inset,
+      0 20px 60px rgba(0, 0, 0, 0.18),
+      0 8px 24px rgba(0, 0, 0, 0.1);
     // 浅底卡片强制深色文字，盖过内联的浅色 hdColor（标题继承此色）
     color: #1d1d1f !important;
   }

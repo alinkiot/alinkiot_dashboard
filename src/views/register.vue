@@ -1,5 +1,5 @@
 <template>
-  <div :class="'register ' + sideTheme" :style="bgCss">
+  <div :class="'register ' + sideTheme" :style="rootCss">
     <theme-picker style="visibility: hidden; width: 0px;" />
     <el-form ref="registerForm" :style="'background-color:'+bgColor+';color:'+hdColor" :model="registerForm" :rules="registerRules" class="register-form" v-loading="loadInfo">
       <div style="margin-bottom: 10px;">
@@ -96,6 +96,13 @@ export default {
     },
     hdColor() {
       return this.$store.state.settings.rightToolbarColor;
+    },
+    // 把当前项目的主题色注入为 CSS 变量，供光晕/顶部高光条跟随项目主题变化
+    rootCss() {
+      const accent = this.theme || '#0071e3';
+      return this.bgCss +
+        ';--current-color:' + accent +
+        ';--reg-accent:' + accent + ';';
     }
   },
   data() {
@@ -198,10 +205,15 @@ export default {
 
 <style rel="stylesheet/scss" lang="scss">
 .logo-img{
-  width: 60px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
   vertical-align: middle;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.3));
+  animation: regLogoRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 .register {
+  position: relative;
   background-color: #000000;
   background-position: center center;
   display: flex;
@@ -209,6 +221,50 @@ export default {
   align-items: center;
   height: 100%;
   background-size: cover;
+  // 窄屏留边距，避免注册卡贴到屏幕两侧
+  padding: 20px;
+  overflow: hidden;
+
+  // 氛围光晕：与登录页一致，主题色柔光缓慢漂移
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(80px);
+    opacity: 0.5;
+  }
+  &::before {
+    width: 46vw;
+    height: 46vw;
+    max-width: 640px;
+    max-height: 640px;
+    top: -12%;
+    left: -8%;
+    background: radial-gradient(circle, var(--current-color, #3b82f6), transparent 70%);
+    animation: regFloatGlowA 18s ease-in-out infinite alternate;
+  }
+  &::after {
+    width: 40vw;
+    height: 40vw;
+    max-width: 560px;
+    max-height: 560px;
+    bottom: -14%;
+    right: -6%;
+    background: radial-gradient(circle, var(--reg-accent, #0071e3), transparent 70%);
+    animation: regFloatGlowB 22s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes regFloatGlowA {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(8%, 10%, 0) scale(1.15); }
+}
+@keyframes regFloatGlowB {
+  from { transform: translate3d(0, 0, 0) scale(1.1); }
+  to   { transform: translate3d(-10%, -8%, 0) scale(1); }
 }
 .title {
   display: inline-block;
@@ -220,14 +276,35 @@ export default {
 }
 
 .register-form {
-  border-radius: 16px;
-  background: rgba(29, 29, 31, 0.85);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  padding: 48px 44px 24px 44px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 5px 30px rgba(0, 0, 0, 0.5);
-  animation: fadeSlideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+  // 大屏固定 460px；窄屏占满可用宽度（受 .register 的 20px 边距约束），方便输入
+  position: relative;
+  z-index: 1;
+  width: 460px;
+  max-width: 100%;
+  border-radius: 20px;
+  background: rgba(29, 29, 31, 0.82);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  padding: 52px 44px 28px 44px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 20px 60px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.3);
+  animation: regCardEnter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  overflow: hidden;
+
+  // 顶部一条品牌色渐变高光，与登录页呼应
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--current-color, #2997ff), var(--reg-accent, #0071e3), transparent);
+    opacity: 0.9;
+  }
   .el-input {
     height: 48px;
     input {
@@ -273,21 +350,21 @@ export default {
   }
 }
 
-@media screen and (min-width: 768px) {
+// 窄屏适当收紧内边距，把空间让给输入框
+@media screen and (max-width: 480px) {
   .register-form {
-    width: 460px;
+    padding: 36px 24px 20px;
   }
 }
 
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@keyframes regCardEnter {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes regLogoRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 
@@ -325,7 +402,10 @@ export default {
 .register.theme-blue {
   .register-form {
     border-color: rgba(0, 0, 0, 0.08);
-    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.15);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.7) inset,
+      0 20px 60px rgba(0, 0, 0, 0.18),
+      0 8px 24px rgba(0, 0, 0, 0.1);
     .el-input input {
       background: rgba(0, 0, 0, 0.03);
       border-color: rgba(0, 0, 0, 0.1);
