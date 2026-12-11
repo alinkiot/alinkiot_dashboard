@@ -52,6 +52,22 @@ export const constantRoutes = [
     hidden: true,
   },
   {
+    // 个人中心是顶栏头像菜单里的硬编码入口，任何账号（含项目账号）都应可访问。
+    // 它原先只来自后端动态菜单，项目账号菜单未下发该项时，从项目进入点击会 404。
+    // 这里注册为常量路由，:project 可选，同时覆盖 /userCenter/profile 与 /p-xxx/userCenter/profile。
+    path: "/:project?/userCenter/profile",
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: "",
+        component: () => import("@/views/system/user/profile/index"),
+        name: "Profile",
+        meta: { title: "个人中心" },
+      },
+    ],
+  },
+  {
     path: "/404",
     component: () => import("@/views/error/404"),
     hidden: true,
