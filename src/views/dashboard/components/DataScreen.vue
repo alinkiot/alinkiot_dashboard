@@ -123,6 +123,7 @@
                   :center="mapCenter"
                   :map-style="mapStyle"
                   :plugin="mapPlugins"
+                  :events="mapEvents"
                 >
                   <el-amap-marker
                     v-for="marker in deviceMarkers"
@@ -131,38 +132,19 @@
                     :icon="marker.icon"
                     :events="markerEvents(marker)"
                   />
-                  <el-amap-info-window
-                    v-if="hoverMarker"
-                    :position="hoverMarker.position"
-                    :visible="showInfoWindow"
-                    :offset="[0, -40]"
-                    :close-when-click-map="true"
-                    :is-custom="true"
-                    :auto-move="false"
-                    :events="infoWindowEvents"
-                  >
-                    <div class="map-pin-card">
-                      <div class="pin-body">
-                        <div class="pin-head">
-                          <span class="pin-name">{{ hoverMarker.name || '设备位置' }}</span>
-                          <i class="el-icon-close pin-close" title="关闭" @click="showInfoWindow = false" />
-                        </div>
-                        <div class="pin-address">{{ hoverMarker.location || '未填写地址' }}</div>
-                        <div class="pin-status">
-                          状态：
-                          <span :class="hoverMarker.online === 1 ? 'status-online' : hoverMarker.online === 0 ? 'status-offline' : 'status-unknown'">
-                            {{ hoverMarker.online === 1 ? '在线' : hoverMarker.online === 0 ? '离线' : '查询中...' }}
-                          </span>
-                        </div>
-                        <div class="pin-coords" v-if="hoverMarker.position">{{ formatCoords(hoverMarker.position) }}</div>
-                        <div class="pin-actions" v-if="hoverMarker.deviceId">
-                          <el-button type="text" class="pin-detail-btn" @click="goDeviceDetail(hoverMarker)">详情</el-button>
-                          <el-button type="text" class="pin-detail-btn" @click="openDeviceStatus(hoverMarker)">实时状态</el-button>
-                        </div>
-                      </div>
-                      <span class="pin-arrow" />
-                    </div>
-                  </el-amap-info-window>
+                  <!-- 设备名称标注：固定在设备点上方，不参与点击 -->
+                  <el-amap-text
+                    v-for="marker in deviceMarkers"
+                    :key="'label-' + marker.id"
+                    :text="marker.name || '设备'"
+                    :position="marker.position"
+                    :offset="[0, -38]"
+                    :text-align="'center'"
+                    :vertical-align="'bottom'"
+                    :clickable="false"
+                    :z-index="110"
+                    :events="labelEvents"
+                  />
                 </el-amap>
               </div>
             </div>
@@ -227,6 +209,35 @@
       <div class="alarm-tip-row"><span class="alarm-tip-label">时间：</span>{{ hoverAlarm.createTime }}</div>
       <div v-if="hoverAlarm.remark && hoverAlarm.remark.length" class="alarm-tip-remark">
         <p v-for="(line, i) in hoverAlarm.remark" :key="i">{{ line }}</p>
+      </div>
+    </div>
+
+    <!-- 设备详情卡片：不用高德 InfoWindow，改用视口级浮层，彻底避开地图内外的层级/裁剪 -->
+    <div
+      v-if="hoverMarker && showInfoWindow"
+      class="map-pin-float"
+      :style="pinFloatStyle"
+    >
+      <div class="map-pin-card">
+        <div class="pin-body">
+          <div class="pin-head">
+            <span class="pin-name">{{ hoverMarker.name || '设备位置' }}</span>
+            <i class="el-icon-close pin-close" title="关闭" @click="showInfoWindow = false" />
+          </div>
+          <div class="pin-address">{{ hoverMarker.location || '未填写地址' }}</div>
+          <div class="pin-status">
+            状态：
+            <span :class="hoverMarker.online === 1 ? 'status-online' : hoverMarker.online === 0 ? 'status-offline' : 'status-unknown'">
+              {{ hoverMarker.online === 1 ? '在线' : hoverMarker.online === 0 ? '离线' : '查询中...' }}
+            </span>
+          </div>
+          <div class="pin-coords" v-if="hoverMarker.position">{{ formatCoords(hoverMarker.position) }}</div>
+          <div class="pin-actions" v-if="hoverMarker.deviceId">
+            <el-button type="text" class="pin-detail-btn" @click="goDeviceDetail(hoverMarker)">详情</el-button>
+            <el-button type="text" class="pin-detail-btn" @click="openDeviceStatus(hoverMarker)">实时状态</el-button>
+          </div>
+        </div>
+        <span class="pin-arrow" />
       </div>
     </div>
 
@@ -304,7 +315,30 @@ export default {
       hoverPos: {},
       hoverMarker: null,
       showInfoWindow: false,
-      infoWindowEvents: {},
+      pinScreenPos: { x: 0, y: 0 },
+      mapEvents: {
+        complete: () => { this.bindPinPositionEvents() },
+        click: () => {
+          // 点击地图空白处关闭；点设备标记时会有短暂保护窗口，避免刚打开就被关掉
+          if (Date.now() - (this._lastMarkerClickAt || 0) > 100) this.showInfoWindow = false
+        }
+      },
+      // AMap.Text 的 setStyle 接受 CSS 风格对象，统一深色底白字，明暗地图都能看清
+      labelEvents: {
+        init: (instance) => {
+          if (!instance || !instance.setStyle) return
+          instance.setStyle({
+            'background-color': 'rgba(15, 50, 104, 0.85)',
+            'border': '1px solid rgba(255, 255, 255, 0.25)',
+            'border-radius': '4px',
+            'color': '#ffffff',
+            'font-size': '12px',
+            'font-weight': '500',
+            'padding': '2px 6px',
+            'white-space': 'nowrap'
+          })
+        }
+      },
       statusVisible: false,
       statusDeviceId: null,
       statusDeviceName: ''
@@ -325,15 +359,13 @@ export default {
       if (this.project) return this.project.title
       const siteInfo = this.$store.state.settings.siteInfo
       return (siteInfo && siteInfo.site_title) || 'IoT 数据监控平台'
+    },
+    pinFloatStyle() {
+      return { left: this.pinScreenPos.x + 'px', top: this.pinScreenPos.y + 'px' }
     }
   },
   created() {
     this.startClock()
-    this.infoWindowEvents = {
-      close: () => {
-        this.showInfoWindow = false
-      }
-    }
   },
   mounted() {
     this.$nextTick(() => {
@@ -355,6 +387,14 @@ export default {
   },
   beforeDestroy() {
     window.removeEventListener('resize', this.handleResize)
+    if (this._pinEventsBound) {
+      const map = amapManager.getMap && amapManager.getMap()
+      if (map && map.off) {
+        ;['mapmove', 'moving', 'zoomchange', 'zoomend', 'resize'].forEach((evt) => {
+          map.off(evt, this.updatePinPosition)
+        })
+      }
+    }
     if (screenfull.isEnabled) {
       screenfull.off('change', this.fullscreenChange)
     }
@@ -385,12 +425,15 @@ export default {
     markerEvents(marker) {
       const self = this
       return {
-        mouseover() {
+        // 点击设备点才展示详情，避免鼠标划过时弹窗闪现、内容无法操作
+        click() {
+          self._lastMarkerClickAt = Date.now()
           self.hoverMarker = { ...marker, location: '', online: -1 }
           self.showInfoWindow = true
+          self.$nextTick(self.updatePinPosition)
           if (marker.deviceId) {
             getObject('device', marker.deviceId).then((res) => {
-              if (res.code === 200 && res.data) {
+              if (res.code === 200 && res.data && self.hoverMarker && self.hoverMarker.id === marker.id) {
                 self.hoverMarker = {
                   ...self.hoverMarker,
                   name: res.data.name || marker.name,
@@ -401,6 +444,7 @@ export default {
           }
           if (marker.addr) {
             queryDevStatus(marker.addr).then((statusRes) => {
+              if (!self.hoverMarker || self.hoverMarker.id !== marker.id) return
               if (statusRes.code === 200 && statusRes.data && statusRes.data.length) {
                 self.hoverMarker = {
                   ...self.hoverMarker,
@@ -411,11 +455,39 @@ export default {
               }
             })
           }
-        },
-        mouseout() {
-          self.showInfoWindow = false
         }
       }
+    },
+
+    // 地图就绪后挂上位置同步事件：拖动/缩放时详情浮层跟着设备点走
+    bindPinPositionEvents() {
+      if (this._pinEventsBound) return
+      const map = amapManager.getMap && amapManager.getMap()
+      // 地图实例可能还没就绪，重试几次，避免 complete 早于 manager 注册
+      if (!map || !map.on) {
+        this._pinBindRetries = (this._pinBindRetries || 0) + 1
+        if (this._pinBindRetries <= 20) setTimeout(() => this.bindPinPositionEvents(), 200)
+        return
+      }
+      this._pinEventsBound = true
+      // 高德 1.4 没有 'move' 事件，拖动是 mapmove / moving
+      ;['mapmove', 'moving', 'zoomchange', 'zoomend', 'resize'].forEach((evt) => {
+        map.on(evt, this.updatePinPosition)
+      })
+    },
+
+    // 把设备经纬度换算成视口坐标，详情浮层用 position:fixed 定位，不受任何祖先裁剪/层级影响
+    updatePinPosition() {
+      if (!this.showInfoWindow || !this.hoverMarker || !this.hoverMarker.position) return
+      const map = amapManager.getMap && amapManager.getMap()
+      const AMap = window.AMap
+      if (!map || !AMap || !map.lngLatToContainer) return
+      const [lng, lat] = this.hoverMarker.position
+      const pixel = map.lngLatToContainer(new AMap.LngLat(lng, lat))
+      const container = map.getContainer && map.getContainer()
+      if (!pixel || !container) return
+      const rect = container.getBoundingClientRect()
+      this.pinScreenPos = { x: rect.left + pixel.x, y: rect.top + pixel.y - 40 }
     },
 
     startClock() {
@@ -429,6 +501,7 @@ export default {
       if (siteInfo) {
         mapInit(this)
         this.mapReady = true
+        this.$nextTick(() => setTimeout(() => this.bindPinPositionEvents(), 100))
       } else {
         const unwatch = this.$watch(
           () => this.$store.state.settings.siteInfo,
@@ -436,6 +509,7 @@ export default {
             if (val) {
               mapInit(this)
               this.mapReady = true
+              this.$nextTick(() => setTimeout(() => this.bindPinPositionEvents(), 100))
               unwatch()
             }
           }
@@ -467,6 +541,8 @@ export default {
     },
 
     toggleMapExpand() {
+      // 放大/缩小会改变地图容器尺寸，浮层坐标会短暂失准，先关掉所有详情浮层
+      this.showInfoWindow = false
       this.mapExpanded = !this.mapExpanded
       if (this.mapExpanded) {
         const c = this.$el.querySelector('.screen-container')
@@ -483,6 +559,7 @@ export default {
 
     handleResize() {
       this.chartInstances.forEach((c) => c && c.resize())
+      this.updatePinPosition()
     },
 
     toggleFullscreen() {
@@ -802,11 +879,13 @@ export default {
 
     goDeviceDetail(marker) {
       if (!marker || !marker.deviceId) return
+      this.showInfoWindow = false
       this.$router.push({ path: '/device/deviceEdit', query: { id: marker.deviceId } })
     },
 
     openDeviceStatus(marker) {
       if (!marker || !marker.deviceId) return
+      this.showInfoWindow = false
       this.statusDeviceId = marker.deviceId
       this.statusDeviceName = marker.name || marker.addr || ''
       this.statusVisible = true
@@ -1157,7 +1236,9 @@ $text-dim: var(--sc-text-dim-color);
 .cell-r1 { grid-area: r1; }
 .cell-r2 { grid-area: r2; }
 .cell-r3 { grid-area: r3; }
-.cell-center { grid-area: center; position: relative; z-index: 10; }
+// 不要在这里加 position:relative：放大后的 .panel-card 以 .screen-body 为定位基准，
+// 一旦 cell 自己成了定位祖先，放大就只会铺满原来的格子
+.cell-center { grid-area: center; }
 .cell-center-bottom {
   grid-area: cbottom;
   gap: 16px;
@@ -1350,7 +1431,8 @@ $text-dim: var(--sc-text-dim-color);
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 10;
+  // 必须高于地图覆盖物层（200）和控件层（150），否则弹窗打开后按钮会被盖住点不到
+  z-index: 300;
   width: 28px;
   height: 28px;
   padding: 0;
@@ -1607,6 +1689,16 @@ $text-dim: var(--sc-text-dim-color);
   &.screen-theme-dark { @include sp-vars(#0d1526, #e9eff9, #9fb0cc, #3b82f6, '59, 130, 246', #050810); }
   &.screen-theme-green { @include sp-vars(#0d1b1b, #e9f8f1, #a3c4b8, #6ce9b2, '108, 233, 178', #07120f); }
   &.screen-theme-light { @include sp-vars(#ffffff, #193351, #516985, #2861c4, '40, 97, 196', #f2f6fc, false); }
+}
+
+/* ---------- 地图设备详情浮层 ----------
+   不用高德 InfoWindow：它挂在地图内部，层级/裁剪都会被地图外元素影响。
+   这里改成 position:fixed 的视口浮层，z-index 高于大屏所有内部元素。 */
+.dashboard-screen .map-pin-float {
+  position: fixed;
+  z-index: 3000;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
 }
 
 /* ---------- 地图标记信息窗（与设备详情页设备地图弹窗一致） ---------- */
