@@ -224,6 +224,8 @@
   background-color: var(--current-color, #0071e3);
   height: 2px;
   border-radius: 1px;
+  // 下划线是绝对定位，不受 .el-tabs__nav 的 padding-left 影响，需要手动补上，否则整体偏左 4px
+  left: 4px;
 }
 
 // --- Select / Dropdown ---
