@@ -16,18 +16,14 @@
         <ImagePreview style="width:80%;" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
+    <!-- 没有登记配置编辑器的协议：只读说明 -->
     <el-dialog title="协议说明" :visible.sync="tipDialogOpen" width="520px" append-to-body>
-      <div v-html="tipContent" class="protocol-tip-dialog"></div>
+      <ProtocolHelp :html="tipContent" />
     </el-dialog>
-    <ModbusConfigEditor
-      v-if="product"
-      ref="modbusEditor"
-      :product="product"
-      :protocol-name="protocolName"
-      :help-html="tipContent"
-      @saved="onProtocolSaved" />
-    <ProtocolConfigEditor
-      v-if="product"
+    <!-- 已登记的协议：按注册表动态渲染各自的配置编辑器 -->
+    <component
+      :is="editorComp"
+      v-if="product && editorComp"
       ref="protocolEditor"
       :product="product"
       :protocol-name="protocolName"
@@ -64,8 +60,8 @@
 import TableShow from "@/components/TableShow/index.vue";
 import {getObject, updateObject} from "@/api/iot/table";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
-import ModbusConfigEditor from "@/views/iot/product/components/modbusConfigEditor.vue";
-import ProtocolConfigEditor from "@/views/iot/product/components/protocolConfigEditor.vue";
+import ProtocolHelp from "@/views/iot/product/components/protocolHelp.vue";
+import {findProtocol} from "@/views/iot/product/components/protocolRegistry";
 import {checkRegx, randomString} from "@/assets/js/iot";
 
 import path from "path";
@@ -73,8 +69,7 @@ import path from "path";
 export default {
   components: {
     ProductForm,
-    ModbusConfigEditor,
-    ProtocolConfigEditor,
+    ProtocolHelp,
     TableShow
   },
   dicts: [
@@ -101,6 +96,7 @@ export default {
       tipDialogOpen: false,
       tipContent: '',
       protocolName: '',
+      editorComp: null,
       buttons: [
         {icon: 'el-icon-edit-outline', key: 'editProduct', title:'编辑' }
         // 「查看设备」已移到产品详情页的「设备列表」标签，goDeviceList 仍由它调用
@@ -123,7 +119,7 @@ export default {
         {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
         {key: 'pk', title: '产品Key', type: 'text', click: { icon:'el-icon-refresh' }},
         {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
-        {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, tip: 'protocol'},
+        {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, tip: true},
         {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
         {key: 'doc', title: '帮助文档', type: 'href'}
       ];
@@ -135,18 +131,32 @@ export default {
     }
   },
   methods: {
-    // 协议问号点击：打开说明弹窗
-    onTipClick({ content, protocolKey, column }) {
-      this.tipContent = content;
-      // JSON Over TCP/MQTT、Modbus：打开配置编辑器；其它协议仍是说明弹窗
-      if (protocolKey && this.product && this.product.id) {
-        const hit = (column.options || []).find(o => String(o.value) === String(this.product.protocol));
-        this.protocolName = hit && hit.label ? hit.label : String(this.product.protocol);
-        const ref = /^modbus/i.test(protocolKey) ? 'modbusEditor' : 'protocolEditor';
-        this.$nextTick(() => this.$refs[ref].open());
+    // 协议设置图标点击：登记过的协议打开各自的配置编辑器，其它协议显示只读说明
+    onTipClick(column) {
+      if (!this.product) return;
+      const value = this.product.protocol;
+      const { entry, hit } = findProtocol(value, column.options);
+      this.protocolName = hit && hit.label ? hit.label : String(value);
+      if (entry && this.product.id) {
+        this.editorComp = entry.editor;
+        this.tipContent = entry.help;
+        this.$nextTick(() => this.$refs.protocolEditor.open());
         return;
       }
+      this.tipContent = this.plainHelp(value, hit);
       this.tipDialogOpen = true;
+    },
+    // 未登记协议的说明：协议名称、标识，加上字典项的 remark
+    plainHelp(value, hit) {
+      const esc = str => String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+      const remark = hit && hit.raw ? hit.raw.remark : '';
+      return '<div class="protocol-tip protocol-tip__info">' +
+        '<p><b>协议名称：</b>' + esc(this.protocolName) + '</p>' +
+        '<p><b>协议标识：</b><code>' + esc(value === undefined || value === null ? '--' : value) + '</code></p>' +
+        '<p><b>说明：</b></p></div>' +
+        '<div class="protocol-tip"><p>' + (remark ? esc(remark) : '该协议暂无特别说明。') + '</p></div>';
     },
     onProtocolSaved() {
       this.load();

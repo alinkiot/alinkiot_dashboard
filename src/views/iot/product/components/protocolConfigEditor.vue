@@ -60,7 +60,7 @@
         </div>
       </el-tab-pane>
       <el-tab-pane label="使用说明" name="help">
-        <div v-html="helpHtml" class="protocol-tip-dialog"></div>
+        <ProtocolHelp :html="helpHtml" />
       </el-tab-pane>
     </el-tabs>
     <el-dialog :title="'高级配置：' + (advRow ? advRow.name : '')" :visible="!!advRow" width="640px" append-to-body
@@ -88,6 +88,7 @@
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
+import ProtocolHelp from './protocolHelp.vue';
 import ProtocolSpecEditor from './protocolSpecEditor.vue';
 import { newSpec, parseSpec, buildSpec, summarize } from './protocolSpec';
 
@@ -99,7 +100,7 @@ const decode = text => decodeURIComponent(escape(atob(text)));
 
 export default {
   name: 'ProtocolConfigEditor',
-  components: { ProtocolSpecEditor },
+  components: { ProtocolSpecEditor, ProtocolHelp },
   props: {
     product: { type: Object, required: true },
     protocolName: { type: String, default: '' },

@@ -62,7 +62,7 @@
         </el-table>
       </el-tab-pane>
       <el-tab-pane label="使用说明" name="help">
-        <div v-html="helpHtml" class="protocol-tip-dialog"></div>
+        <ProtocolHelp :html="helpHtml" />
       </el-tab-pane>
     </el-tabs>
     <div slot="footer">
@@ -73,12 +73,14 @@
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
+import ProtocolHelp from './protocolHelp.vue';
 
 // 界面上维护的字段；modbus 对象里其它未知字段保存时原样保留
 const FIELDS = ['slaveId', 'rFunCode', 'wFunCode', 'start', 'quantity', 'signed', 'endianness'];
 
 export default {
   name: 'ModbusConfigEditor',
+  components: { ProtocolHelp },
   dicts: ['iot_modbus_code', 'iot_byte_order'],
   props: {
     product: { type: Object, required: true },
