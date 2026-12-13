@@ -81,6 +81,8 @@
 import {updateObject, getObject} from "@/api/iot/table";
 import TableShow from "@/components/TableShow/index.vue";
 
+const HIDDEN_FIELD = 'protocolConfig';
+
 export default {
   dicts: ['iot_data_type'],
   components: {TableShow},
@@ -101,10 +103,7 @@ export default {
       isCreate: true,
       columns: [],
       extend:{},
-      buttons: [
-        {icon: 'el-icon-plus', key: 'addExtend', title:'新增' },
-        {icon: 'el-icon-delete', key: 'cleanAll', title:'清空' }
-      ],
+      buttons: [],
       cfgFormRule: {
         type: [
           {required: true, message: "数据类型不能为空", trigger: "blur"}
@@ -126,6 +125,13 @@ export default {
     }
   },
   created() {
+    // 设备详情里该按钮是恢复成产品默认，叫「重置」；产品里是清空
+    this.buttons = [
+      {icon: 'el-icon-plus', key: 'addExtend', title:'新增' },
+      this.table === 'device'
+        ? {icon: 'el-icon-refresh-left', key: 'cleanAll', title:'重置' }
+        : {icon: 'el-icon-delete', key: 'cleanAll', title:'清空' }
+    ];
     this.getExtend();
   },
   watch: {
@@ -138,6 +144,8 @@ export default {
       this.columns = [];
       this.extend = {};
       this.extendTable.map(row => {
+        // 协议转换配置只通过产品详情里协议标识旁的设置入口编辑，这里不显示
+        if (row.name === HIDDEN_FIELD) return;
         this.extend[row.name] = row.value;
         const item = {
           key: row.name,
@@ -337,7 +345,8 @@ export default {
       })
     },
     delAll() {
-      this.extendTable = [];
+      // 隐藏字段用户看不到，清空/重置时保留它
+      this.extendTable = this.extendTable.filter(item => item.name === HIDDEN_FIELD);
       const data = {
         id: this.id,
         config: JSON.stringify(this.buildConfig())

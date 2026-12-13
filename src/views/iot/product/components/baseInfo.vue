@@ -19,6 +19,20 @@
     <el-dialog title="协议说明" :visible.sync="tipDialogOpen" width="520px" append-to-body>
       <div v-html="tipContent" class="protocol-tip-dialog"></div>
     </el-dialog>
+    <ModbusConfigEditor
+      v-if="product"
+      ref="modbusEditor"
+      :product="product"
+      :protocol-name="protocolName"
+      :help-html="tipContent"
+      @saved="onProtocolSaved" />
+    <ProtocolConfigEditor
+      v-if="product"
+      ref="protocolEditor"
+      :product="product"
+      :protocol-name="protocolName"
+      :help-html="tipContent"
+      @saved="onProtocolSaved" />
     <el-drawer
       title="编辑产品"
       :visible.sync="openEditDialog"
@@ -50,6 +64,8 @@
 import TableShow from "@/components/TableShow/index.vue";
 import {getObject, updateObject} from "@/api/iot/table";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
+import ModbusConfigEditor from "@/views/iot/product/components/modbusConfigEditor.vue";
+import ProtocolConfigEditor from "@/views/iot/product/components/protocolConfigEditor.vue";
 import {checkRegx, randomString} from "@/assets/js/iot";
 
 import path from "path";
@@ -57,6 +73,8 @@ import path from "path";
 export default {
   components: {
     ProductForm,
+    ModbusConfigEditor,
+    ProtocolConfigEditor,
     TableShow
   },
   dicts: [
@@ -82,6 +100,7 @@ export default {
       openEditDialog: false,
       tipDialogOpen: false,
       tipContent: '',
+      protocolName: '',
       buttons: [
         {icon: 'el-icon-edit-outline', key: 'editProduct', title:'编辑' }
         // 「查看设备」已移到产品详情页的「设备列表」标签，goDeviceList 仍由它调用
@@ -117,9 +136,21 @@ export default {
   },
   methods: {
     // 协议问号点击：打开说明弹窗
-    onTipClick({ content }) {
+    onTipClick({ content, protocolKey, column }) {
       this.tipContent = content;
+      // JSON Over TCP/MQTT、Modbus：打开配置编辑器；其它协议仍是说明弹窗
+      if (protocolKey && this.product && this.product.id) {
+        const hit = (column.options || []).find(o => String(o.value) === String(this.product.protocol));
+        this.protocolName = hit && hit.label ? hit.label : String(this.product.protocol);
+        const ref = /^modbus/i.test(protocolKey) ? 'modbusEditor' : 'protocolEditor';
+        this.$nextTick(() => this.$refs[ref].open());
+        return;
+      }
       this.tipDialogOpen = true;
+    },
+    onProtocolSaved() {
+      this.load();
+      this.$emit('protocol-saved');
     },
     onClick(column) {
       console.log(column);

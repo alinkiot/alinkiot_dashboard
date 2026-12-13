@@ -85,18 +85,9 @@
                 </el-radio>
               </el-radio-group>
             </el-form-item>
-            <el-form-item label="频率(秒)" prop="freq">
-              <el-input-number v-model.trim="dataThing.freq" placeholder="上报或抄读频率"/>
-            </el-form-item>
           </el-tab-pane>
           <el-tab-pane label="计算公式" name="formula">
             <ThingFormula :dataThing="dataThing" :product="product" />
-          </el-tab-pane>
-          <el-tab-pane label="Modbus" name="modbus" v-if="product.protocol==='Modbus-RTU'">
-            <ThingModbus :dataThing="dataThing" :product="product" />
-          </el-tab-pane>
-          <el-tab-pane label="全向位移计" name="modbus" v-if="product.protocol==='Modbus-JY-R100'">
-            <ThingModbus :dataThing="dataThing" :product="product" />
           </el-tab-pane>
         </el-tabs>
       </el-form>
@@ -114,7 +105,6 @@
 <script>
 
 import ThingTable from "./thingTable";
-import ThingModbus from "./thingModbus";
 import DictDialog from "@/views/system/dict/components/dictDialog.vue";
 import DictTable from "@/views/system/dict/components/dictTable.vue";
 import ThingFormula from "@/views/iot/product/components/thingFormula.vue";
@@ -124,7 +114,7 @@ import IconSelect from "@/components/IconSelect/index.vue";
 
 export default {
   dicts: ['iot_data_type', 'iot_data_unit', 'iot_data_access'],
-  components: {IconSelect, ThingModbus, ThingTable, DictDialog, DictTable, ThingFormula },
+  components: {IconSelect, ThingTable, DictDialog, DictTable, ThingFormula },
   props: {
     product: {
       type: Object

@@ -1,0 +1,159 @@
+<template>
+  <el-dialog :title="'协议配置（' + protocolName + '）'" :visible.sync="visible" width="1100px" append-to-body>
+    <el-tabs v-model="mode">
+      <el-tab-pane label="寄存器配置" name="table">
+        <el-table :data="rows" size="small" border v-loading="loading" max-height="460"
+                  empty-text="物模型还没有属性，请先在「功能定义」里添加">
+          <el-table-column label="属性" min-width="130" fixed>
+            <template slot-scope="{ row }">
+              <div>{{ row.title }}</div>
+              <div class="muted">{{ row.name }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column v-if="showSlave" label="从站地址" width="100">
+            <template slot-scope="{ row }">
+              <el-input v-model="row.m.slaveId" size="small" placeholder="如 01" />
+            </template>
+          </el-table-column>
+          <el-table-column label="读功能码" width="170">
+            <template slot-scope="{ row }">
+              <el-select v-if="canRead(row)" v-model="row.m.rFunCode" size="small" clearable placeholder="功能码">
+                <el-option v-for="d in dict.type.iot_modbus_code" :key="d.value" :label="d.label" :value="d.value" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="写功能码" width="170">
+            <template slot-scope="{ row }">
+              <el-select v-if="canWrite(row)" v-model="row.m.wFunCode" size="small" clearable placeholder="功能码">
+                <el-option v-for="d in dict.type.iot_modbus_code" :key="d.value" :label="d.label" :value="d.value" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="频率(秒)" width="100">
+            <template slot-scope="{ row }">
+              <el-input v-if="canRead(row)" v-model.number="row.freq" type="number" min="0" size="small" placeholder="默认30" />
+            </template>
+          </el-table-column>
+          <el-table-column label="起始地址" width="110">
+            <template slot-scope="{ row }">
+              <el-input v-model="row.m.start" size="small" placeholder="如 0010" />
+            </template>
+          </el-table-column>
+          <el-table-column label="数量" width="90">
+            <template slot-scope="{ row }">
+              <el-input v-model.number="row.m.quantity" type="number" min="1" size="small" placeholder="数量" />
+            </template>
+          </el-table-column>
+          <el-table-column label="符号类型" width="110">
+            <template slot-scope="{ row }">
+              <el-select v-model="row.m.signed" size="small" clearable placeholder="符号">
+                <el-option label="有符号" value="signed" />
+                <el-option label="无符号" value="unsigned" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="字节序" width="110">
+            <template slot-scope="{ row }">
+              <el-select v-model="row.m.endianness" size="small" clearable placeholder="字节序">
+                <el-option v-for="d in dict.type.iot_byte_order" :key="d.value" :label="d.label" :value="d.value" />
+              </el-select>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
+      <el-tab-pane label="使用说明" name="help">
+        <div v-html="helpHtml" class="protocol-tip-dialog"></div>
+      </el-tab-pane>
+    </el-tabs>
+    <div slot="footer">
+      <el-button size="small" @click="visible = false">取消</el-button>
+      <el-button size="small" type="primary" :loading="saving" :disabled="loading" @click="save">保存</el-button>
+    </div>
+  </el-dialog>
+</template>
+<script>
+import { getObject, updateObject } from '@/api/iot/table';
+
+// 界面上维护的字段；modbus 对象里其它未知字段保存时原样保留
+const FIELDS = ['slaveId', 'rFunCode', 'wFunCode', 'start', 'quantity', 'signed', 'endianness'];
+
+export default {
+  name: 'ModbusConfigEditor',
+  dicts: ['iot_modbus_code', 'iot_byte_order'],
+  props: {
+    product: { type: Object, required: true },
+    protocolName: { type: String, default: '' },
+    helpHtml: { type: String, default: '' }
+  },
+  data() {
+    return {
+      visible: false,
+      loading: false,
+      saving: false,
+      mode: 'table',
+      things: [],
+      rows: []
+    };
+  },
+  computed: {
+    // 子设备产品使用子设备地址作为从站地址，不需要配置
+    showSlave() {
+      return this.product.nodeType !== 'children';
+    }
+  },
+  methods: {
+    canRead(row) {
+      return row.access === 'read' || row.access === 'rw';
+    },
+    canWrite(row) {
+      return row.access === 'write' || row.access === 'rw';
+    },
+    open() {
+      this.visible = true;
+      this.mode = 'table';
+      this.loading = true;
+      // 取最新物模型，避免覆盖功能定义里刚做的修改
+      getObject('product', this.product.id).then(res => {
+        let list = [];
+        try { list = JSON.parse(res.data.thing || '[]'); } catch (e) { list = []; }
+        this.things = Array.isArray(list) ? list : [];
+        this.rows = this.things.map(t => {
+          const m = {};
+          FIELDS.forEach(k => { m[k] = (t.modbus && t.modbus[k] !== undefined) ? t.modbus[k] : undefined; });
+          return { name: t.name, title: t.title || t.name, access: t.access, m, freq: t.freq };
+        });
+      }).finally(() => { this.loading = false; });
+    },
+    save() {
+      const things = this.things.map((t, i) => {
+        const m = this.rows[i].m;
+        const modbus = Object.assign({}, t.modbus);
+        FIELDS.forEach(k => {
+          const v = m[k];
+          if (v === undefined || v === null || v === '') delete modbus[k];
+          else modbus[k] = typeof v === 'string' ? v.trim() : v;
+        });
+        const next = Object.assign({}, t);
+        // 频率保存在属性自身的 freq（不在 modbus 里）；只有可读属性会被抄读，其它保持原值
+        const row = this.rows[i];
+        if (this.canRead(row)) {
+          if (row.freq === undefined || row.freq === null || row.freq === '') delete next.freq;
+          else next.freq = row.freq;
+        }
+        if (Object.keys(modbus).length) next.modbus = modbus;
+        else delete next.modbus;
+        return next;
+      });
+      this.saving = true;
+      updateObject('product', { id: this.product.id, thing: JSON.stringify(things) }).then(() => {
+        this.$modal.msgSuccess('保存成功');
+        this.visible = false;
+        this.$emit('saved');
+      }).finally(() => { this.saving = false; });
+    }
+  }
+};
+</script>
+<style lang="scss" scoped>
+.muted { color: #909399; font-size: 12px; }
+</style>

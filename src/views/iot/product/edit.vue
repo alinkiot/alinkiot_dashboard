@@ -3,8 +3,8 @@
     <div class="product-title">{{product.name}}</div>
     <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
-        <BaseInfo ref="baseInfo" :id="productId" @onload="onload"></BaseInfo>
-        <ExtendEditor table="product" :id="productId" />
+        <BaseInfo ref="baseInfo" :id="productId" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()"></BaseInfo>
+        <ExtendEditor ref="extendEditor" table="product" :id="productId" />
       </el-tab-pane>
       <el-tab-pane label="功能定义" name="thingTab">
         <ThingEditor :product="product" :tabThing="tabThing" @updateThing="updateThing" />
