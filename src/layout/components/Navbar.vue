@@ -50,7 +50,10 @@
         </div>
         <el-dropdown-menu slot="dropdown">
           <el-dropdown-item @click.native="goProfile">个人中心</el-dropdown-item>
-          <el-dropdown-item divided @click.native="logout">
+          <el-dropdown-item v-if="$route.params.project" divided @click.native="exitProject">
+            <span>退出项目</span>
+          </el-dropdown-item>
+          <el-dropdown-item :divided="!$route.params.project" @click.native="logout">
             <span>退出登录</span>
           </el-dropdown-item>
         </el-dropdown-menu>
@@ -153,6 +156,11 @@ export default {
       // 前缀由 permission.js 全局守卫统一补全，这里只写干净路径。
       // 平台视角跳 /userCenter/profile，项目视角守卫自动补成 /p-xxx/userCenter/profile。
       this.$router.push({ path: "/userCenter/profile" });
+    },
+    exitProject() {
+      // 与项目列表中的“退出”一致：保留登录状态，回到平台首页。
+      if (!this.$route.params.project) return
+      location.href = '/index'
     },
     // 仅用于 location.href 硬跳转（不走 vue-router 守卫，需手动拼前缀）
     getPath(path) {
