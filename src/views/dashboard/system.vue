@@ -108,7 +108,7 @@
             </el-tag>
           </div>
           <div class="panel-body topology-body">
-            <div class="topology">
+            <div class="topology" ref="topology">
               <!-- 整组（枢纽 + 连线 + 节点）一起纵向平移，让节点环在面板里上下居中 -->
               <div class="topo-group" :style="{ transform: 'translateY(' + topoShiftY + 'px)' }">
                 <!-- 连接线层：中心到各节点 -->
@@ -133,7 +133,14 @@
                   v-for="(node, index) in nodes"
                   :key="node.node"
                   :style="getNodePosition(index)"
-                  :class="{ offline: node.node_status !== 'Running' }"
+                  :class="{ offline: node.node_status !== 'Running', selected: node.node === name }"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="'选择节点 ' + node.node"
+                  :aria-pressed="node.node === name"
+                  @click.stop="selectTopologyNode(node)"
+                  @keydown.enter.stop.prevent="selectTopologyNode(node)"
+                  @keydown.space.stop.prevent="selectTopologyNode(node)"
                 >
                   <div class="node-icon">
                     <svg viewBox="0 0 24 24" class="server-svg" width="22" height="22">
@@ -244,6 +251,7 @@ export default {
     return {
       loading: false,
       refreshing: false,
+      topologyWidth: 480,
       refreshInterval: 30,
       refreshTimer: null,
       lastUpdate: '',
@@ -287,7 +295,11 @@ export default {
       for (let i = 0; i < total; i++) {
         maxSin = Math.max(maxSin, Math.sin(((360 / total) * i - 90) * Math.PI / 180))
       }
-      return +(TOPO_RADIUS * (1 - maxSin) / 2).toFixed(1)
+      return +(this.topoRadius * (1 - maxSin) / 2).toFixed(1)
+    },
+    topoRadius() {
+      // 窄屏时收小节点环，给节点卡片留出边距，避免面板裁掉节点名称。
+      return Math.min(TOPO_RADIUS, Math.max(72, (this.topologyWidth - 150) / 2))
     }
   },
   created() {
@@ -296,6 +308,7 @@ export default {
   },
   mounted() {
     this.$nextTick(() => {
+      this.updateTopologyWidth()
       this.initCharts()
       setTimeout(() => { this.renderCharts() }, 300)
     })
@@ -388,10 +401,15 @@ export default {
       if (n) this.broker = { ...this.broker, otp_release: n.otp_release }
       this.getListens()
     },
+    selectTopologyNode(node) {
+      if (!node || !node.node || node.node === this.name) return
+      this.name = node.node
+      this.changeNode()
+    },
     getNodePosition(index) {
       const total = this.nodes.length || 1
       const angle = (360 / total) * index - 90
-      const r = TOPO_RADIUS
+      const r = this.topoRadius
       const x = Math.cos(angle * Math.PI / 180) * r
       const y = Math.sin(angle * Math.PI / 180) * r
       return {
@@ -403,7 +421,7 @@ export default {
     getLineEnd(index) {
       const total = this.nodes.length || 1
       const angle = (360 / total) * index - 90
-      const r = TOPO_RADIUS
+      const r = this.topoRadius
       return {
         x: +(Math.cos(angle * Math.PI / 180) * r).toFixed(2),
         y: +(Math.sin(angle * Math.PI / 180) * r).toFixed(2)
@@ -446,9 +464,13 @@ export default {
       window.addEventListener('resize', this.handleResize)
     },
     handleResize() {
+      this.updateTopologyWidth()
       if (this.cpuChart) this.cpuChart.resize()
       if (this.memChart) this.memChart.resize()
       if (this.portChart) this.portChart.resize()
+    },
+    updateTopologyWidth() {
+      if (this.$refs.topology) this.topologyWidth = this.$refs.topology.clientWidth || 480
     },
     recordHistory() {
       if (!this.nodes.length) return
@@ -985,11 +1007,39 @@ export default {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
+  max-width: min(190px, 44%);
   border-radius: 10px;
   background: var(--nd-surface);
   border: 1px solid var(--nd-surface-border);
   white-space: nowrap;
   z-index: 2;
+  cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--nd-accent);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(var(--nd-accent-rgb), 0.18);
+  }
+
+  &.selected {
+    border-color: var(--nd-accent);
+    box-shadow: 0 0 0 2px rgba(var(--nd-accent-rgb), 0.2), 0 4px 14px rgba(var(--nd-accent-rgb), 0.16);
+
+    &::after {
+      content: '当前';
+      position: absolute;
+      top: -9px;
+      right: 7px;
+      padding: 1px 5px;
+      border-radius: 8px;
+      background: var(--nd-accent);
+      color: var(--nd-bg);
+      font-size: 10px;
+      line-height: 14px;
+    }
+  }
 
   &.offline {
     .node-icon { background: var(--nd-danger); }
@@ -1028,8 +1078,16 @@ export default {
   animation: pulse 2.4s ease-in-out infinite;
 }
 
-.node-detail { display: flex; flex-direction: column; }
-.node-name { font-size: 12px; font-weight: 500; color: var(--nd-text); }
+.node-detail { display: flex; flex-direction: column; min-width: 0; }
+.node-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nd-text);
+}
 .node-sub { font-size: 11px; color: var(--nd-text-sub); }
 
 /* ---------- 节点信息卡片 ---------- */
@@ -1261,6 +1319,18 @@ export default {
 }
 
 @media (max-width: 900px) {
+  .dashboard-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .header-right {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+    ::v-deep .el-select { width: auto !important; flex: 1 1 180px; }
+  }
+
   .node-body {
     grid-template-columns: 1fr;
     grid-template-areas:
@@ -1272,6 +1342,25 @@ export default {
       "bottom";
   }
   .grid-cell.cell-bottom { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 540px) {
+  .node-dashboard { padding: 10px; }
+  .dashboard-header { padding-bottom: 10px; }
+  .header-left { flex-wrap: wrap; gap: 6px; }
+  .update-time { flex-basis: 100%; margin-left: 28px; }
+  .header-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    ::v-deep .el-select { width: 100% !important; min-width: 0; }
+    ::v-deep .el-button { padding-left: 10px; padding-right: 10px; }
+  }
+  .panel-header { padding: 9px 12px; }
+  .panel-body { padding: 10px 12px; }
+  .topology-body { padding: 4px; }
+  .topo-node { gap: 5px; padding: 5px 7px; }
+  .node-icon { width: 26px; height: 26px; }
+  .server-svg { width: 19px; height: 19px; }
 }
 </style>
 
