@@ -8,9 +8,9 @@
           <span class="datetime">{{ now }}</span>
         </div>
         <div class="header-center">
-          <h1 class="main-title" @click="handleSelectProject">
+          <h1 class="main-title" :class="{ 'is-selectable': !isProjectLocked }" @click="handleSelectProject">
             <span class="title-text">{{ projectTitle }}</span>
-            <i class="el-icon-caret-bottom title-caret" />
+            <i v-if="!isProjectLocked" class="el-icon-caret-bottom title-caret" />
           </h1>
         </div>
         <div class="header-right">
@@ -360,6 +360,9 @@ export default {
       const siteInfo = this.$store.state.settings.siteInfo
       return (siteInfo && siteInfo.site_title) || 'IoT 数据监控平台'
     },
+    isProjectLocked() {
+      return !!(this.$route.params && this.$route.params.project)
+    },
     pinFloatStyle() {
       return { left: this.pinScreenPos.x + 'px', top: this.pinScreenPos.y + 'px' }
     }
@@ -576,6 +579,7 @@ export default {
     },
 
     handleSelectProject() {
+      if (this.isProjectLocked) return
       this.openSelector = true
     },
 
@@ -1166,14 +1170,17 @@ $text-dim: var(--sc-text-dim-color);
       align-items: center;
       gap: 10px;
       margin: 0;
-      cursor: pointer;
+      cursor: default;
       font-size: 28px;
       font-weight: 500;
       letter-spacing: 0.04em;
       color: var(--sc-title-color);
       transition: color 0.15s ease;
 
-      &:hover { color: $accent; }
+      &.is-selectable {
+        cursor: pointer;
+        &:hover { color: $accent; }
+      }
       .title-caret {
         color: $accent;
         font-size: 18px;
@@ -1648,6 +1655,102 @@ $text-dim: var(--sc-text-dim-color);
     .marquee-label { font-size: 10px; }
     .marquee-tag { font-size: 9px; }
   }
+}
+
+// 窄屏改为纵向浏览，避免三列布局压缩地图、图表和标题。
+@media (max-width: 1100px) {
+  .screen-container {
+    height: 100%;
+    min-height: 100vh;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .screen-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    margin-top: 12px;
+  }
+
+  .screen-body > .grid-cell {
+    flex: none;
+    min-height: 260px;
+  }
+
+  .screen-body > .cell-l1 { min-height: 220px; }
+  .screen-body > .cell-l2 { min-height: 300px; }
+  .screen-body > .cell-center { min-height: 420px; }
+  .screen-body > .cell-center-bottom {
+    min-height: 260px;
+    flex-direction: column;
+  }
+  .cell-center-bottom > .panel-card { min-height: 260px; }
+
+  .screen-body .panel-card.map-expanded {
+    position: fixed;
+    inset: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .screen-container { padding: 8px; }
+
+  .screen-header {
+    height: auto;
+    min-height: 92px;
+    padding: 10px 4px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "title action"
+      "time action";
+    gap: 4px 8px;
+
+    .header-left {
+      grid-area: time;
+      font-size: 12px;
+      gap: 5px;
+      .datetime, .clock-icon { font-size: 12px; }
+    }
+
+    .header-center {
+      grid-area: title;
+      text-align: left;
+      .main-title { font-size: 18px; gap: 5px; }
+      .main-title .title-caret { font-size: 13px; }
+    }
+
+    .header-right {
+      grid-area: action;
+      .fullscreen-btn { padding: 6px 8px; font-size: 12px; }
+    }
+  }
+
+  .alarm-marquee {
+    margin-top: 8px;
+    .marquee-label { padding: 0 8px; }
+    .marquee-viewport { margin: 0 6px; }
+    .marquee-item { padding-right: 20px; }
+  }
+
+  .screen-body > .grid-cell { min-height: 240px; }
+  .screen-body > .cell-l1 { min-height: 220px; }
+  .screen-body > .cell-l2 { min-height: 280px; }
+  .screen-body > .cell-center { min-height: 340px; }
+  .screen-body > .cell-center-bottom,
+  .screen-body > .cell-center-bottom > .panel-card { min-height: 240px; }
+
+  .card-title {
+    padding: 7px 10px;
+    font-size: 13px;
+    .alarm-sub { font-size: 10px; }
+  }
+
+  .stat-grid.stat-grid-4 { gap: 5px; }
+  .stat-grid-4 .stat-item { padding: 5px 6px; }
+  .stat-grid-4 .stat-item .stat-label { font-size: 10px; }
 }
 </style>
 
