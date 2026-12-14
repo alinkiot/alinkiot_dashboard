@@ -387,6 +387,7 @@ body.theme-green {
   .el-submenu__title {
     height: 52px;
     line-height: 52px;
+    transition: color .16s ease, background-color .16s ease;
   }
 
   .el-menu--inline {
@@ -416,6 +417,39 @@ body.theme-green {
       border-radius: 2px;
       background: var(--current-color, #0071e3);
     }
+  }
+
+  // 统一各层级的当前项状态：主题色短轨 + 稍加粗文字，避免顶级菜单
+  // 只有文字变色、子级却有明显标记的层级不一致。
+  .el-menu-item.is-active {
+    position: relative;
+    font-weight: 600;
+    color: var(--current-color-strong, var(--current-color, #0071e3)) !important;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      width: 3px;
+      height: 18px;
+      transform: translateY(-50%);
+      border-radius: 3px;
+      background: var(--current-color-strong, var(--current-color, #0071e3));
+    }
+  }
+
+  // 展开式平铺项左右留白一致，选中短轨落在圆角卡片内。
+  .menu-expand:not(.el-menu--collapse) {
+    .nav-group .el-menu-item.is-active::before,
+    > div > a > .el-menu-item.is-active::before {
+      left: 8px;
+    }
+  }
+
+  // 折叠状态以居中图标作为主要识别点，避免短轨挤占有限的图标空间。
+  .el-menu--collapse .el-menu-item.is-active::before {
+    display: none;
   }
 }
 
