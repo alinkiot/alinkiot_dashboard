@@ -17,7 +17,14 @@
         >新增</el-button>
       </div>
     </div>
-    <DictTable :buttons="buttons" :dictType="dictType" @click="handleClick" :refresh="refresh" :showToolbar="showToolbar" />
+    <component
+      :is="tableComponent"
+      :buttons="buttons"
+      :dictType="dictType"
+      :refresh="refresh"
+      :showToolbar="showToolbar"
+      @click="handleClick"
+    />
     <DictDialog :open="open" :dictType="dictType" :dictCode="dictCode" @change="onChange" />
   </div>
 </template>
@@ -26,6 +33,7 @@
 import { delData } from "@/api/system/dict/data";
 import DictDialog from "./components/dictDialog.vue";
 import DictTable from "./components/dictTable.vue";
+import { resolveSpecialTable } from "./components/special";
 
 export default {
   name: "Data",
@@ -44,6 +52,12 @@ export default {
         {key: 'remove', title: '删除', icon: 'el-icon-delete'}
       ]
     };
+  },
+  computed: {
+    // 按 dictType 选专用表格；未配置的字典仍用通用 DictTable
+    tableComponent() {
+      return resolveSpecialTable(this.dictType) || 'DictTable';
+    }
   },
   created() {
     this.dictType = this.$route.params && this.$route.params.dictType;

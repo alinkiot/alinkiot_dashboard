@@ -1,10 +1,10 @@
 <template>
   <div class="dict-data">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="dict-search">
-      <el-form-item label="字典标签" prop="dictLabel">
+      <el-form-item :label="dictLabelName" prop="dictLabel">
         <el-input
           v-model="queryParams.dictLabel"
-          placeholder="请输入字典标签"
+          :placeholder="'请输入' + dictLabelName"
           clearable
           @keyup.enter.native="handleQuery"
         />
@@ -35,7 +35,7 @@
       <el-table-column label="编码" align="center" prop="dictCode" width="80">
         <template slot-scope="scope"><span class="dict-secondary">{{ scope.row.dictCode }}</span></template>
       </el-table-column>
-      <el-table-column label="字典标签" prop="dictLabel" min-width="170" show-overflow-tooltip>
+      <el-table-column :label="dictLabelName" prop="dictLabel" min-width="170" show-overflow-tooltip>
         <template slot-scope="scope">
           <span class="dict-label-cell">
             <svg-icon v-if="scope.row.cssClass" :icon-class="scope.row.cssClass"/>
@@ -44,7 +44,7 @@
           </span>
         </template>
       </el-table-column>
-      <el-table-column label="键值 / 内容" prop="dictValue" min-width="300">
+      <el-table-column :label="dictValueName" prop="dictValue" min-width="300">
         <template slot-scope="scope">
           <span v-if="scope.row.mediaError" class="dict-error">{{ scope.row.mediaError }}</span>
           <div v-else-if="scope.row.media" class="dict-media">
@@ -133,6 +133,16 @@ export default {
     showToolbar: {
       type: Boolean,
       default: false
+    },
+    // 字典标签列的显示名，专用页面可覆盖（如公式计算显示"公式名称"）
+    dictLabelName: {
+      type: String,
+      default: '字典标签'
+    },
+    // 键值（dictValue）列的显示名，专用页面可覆盖（如公式计算显示"公式标识"）
+    dictValueName: {
+      type: String,
+      default: '键值 / 内容'
     }
   },
   data() {
