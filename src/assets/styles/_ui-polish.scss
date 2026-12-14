@@ -803,3 +803,173 @@ body.theme-blue {
     animation: none;
   }
 }
+
+// ------------------------------------------------------------------
+// 11. 手机端全局布局
+//     页面继续复用桌面组件；这层先保证导航、筛选、表单、弹窗和表格能在
+//     768px 以下触控与滚动，复杂列表后续再逐页切换为卡片视图。
+// ------------------------------------------------------------------
+@media (max-width: 768px) {
+  #app .app-main {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #app .app-container {
+    margin: 8px !important;
+    padding: 14px !important;
+    border-radius: 10px;
+  }
+
+  #app .navbar .right-menu .right-menu-item {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  #app .navbar .right-menu .avatar-container {
+    margin-right: 8px;
+  }
+
+  #app .navbar .breadcrumb-container {
+    max-width: calc(100vw - 230px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  #app .navbar .topmenu-container {
+    max-width: calc(100vw - 220px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  // 搜索条件竖向排布，避免多个筛选控件挤成不可触控的窄列。
+  #app .app-container .el-form--inline {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 8px;
+  }
+
+  #app .app-container .el-form--inline > .el-form-item {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-right: 0;
+    margin-bottom: 10px;
+  }
+
+  #app .app-container .el-form--inline .el-form-item__content,
+  #app .app-container .el-form--inline .el-input,
+  #app .app-container .el-form--inline .el-select,
+  #app .app-container .el-form--inline .el-date-editor,
+  #app .app-container .el-form--inline .el-input-number,
+  #app .app-container .el-form--inline .vue-treeselect {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #app .app-container .el-form:not(.el-form--inline) .el-form-item {
+    margin-bottom: 16px;
+  }
+
+  #app .app-container .el-form:not(.el-form--inline) .el-form-item__label,
+  body .el-dialog .el-form:not(.el-form--inline) .el-form-item__label {
+    float: none;
+    display: block;
+    width: 100% !important;
+    padding: 0 0 6px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  #app .app-container .el-form:not(.el-form--inline) .el-form-item__content,
+  body .el-dialog .el-form:not(.el-form--inline) .el-form-item__content {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  #app .app-container .mb8.el-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 0;
+  }
+
+  #app .app-container .mb8.el-row > .el-col {
+    width: auto !important;
+    flex: 0 0 auto;
+  }
+
+  #app .app-container .mb8.el-row > .top-right-btn {
+    margin-left: auto;
+  }
+
+  #app .app-container .el-form--inline > span {
+    flex: 1 1 100%;
+  }
+
+  #app .app-container .el-table {
+    max-width: 100%;
+  }
+
+  // 固定宽度的桌面弹窗在手机上收进视口，内容区独立滚动。
+  body .el-dialog:not(.is-fullscreen) {
+    width: calc(100vw - 24px) !important;
+    max-width: 560px;
+    max-height: calc(100vh - 24px);
+    margin: 12px auto !important;
+  }
+
+  body .el-dialog:not(.is-fullscreen) .el-dialog__body {
+    max-height: calc(100vh - 150px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body .el-dialog:not(.is-fullscreen) .el-form:not(.el-form--inline) .el-form-item__label {
+    float: none;
+    display: block;
+    width: 100% !important;
+    padding: 0 0 6px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  body .el-dialog:not(.is-fullscreen) .el-form:not(.el-form--inline) .el-form-item__content {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  body .el-drawer.rtl,
+  body .el-drawer.ltr {
+    width: 100vw !important;
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 420px) {
+  #app .app-container {
+    margin: 6px !important;
+    padding: 10px !important;
+  }
+
+  #app .navbar .breadcrumb-container {
+    max-width: calc(100vw - 205px);
+  }
+
+  body .el-dialog__header {
+    padding: 18px 16px 10px;
+  }
+
+  body .el-dialog__body {
+    padding: 10px 16px 18px;
+  }
+
+  body .el-dialog__footer {
+    padding: 0 16px 16px;
+  }
+}
