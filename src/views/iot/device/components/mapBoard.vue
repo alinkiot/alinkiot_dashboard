@@ -395,4 +395,43 @@ export default {
     font-size: 16px;
   }
 }
+
+@media (max-width: 768px) {
+  .amap-empty-tip {
+    top: 8px;
+    left: 50%;
+    right: auto;
+    width: calc(100% - 24px);
+    max-width: 300px;
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px;
+    font-size: 12px;
+
+    > i {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+    }
+
+    > span {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+      line-height: 1.4;
+    }
+
+    > .el-button {
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: auto;
+      min-width: 84px;
+      height: 32px;
+      margin-left: 0;
+      padding: 0 12px;
+    }
+  }
+}
 </style>

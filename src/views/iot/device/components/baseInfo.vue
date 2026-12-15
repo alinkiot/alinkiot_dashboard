@@ -1,7 +1,7 @@
 <template>
   <div v-loading="loading">
-    <el-row v-if="device">
-      <el-col :span="product ? 18 : 24">
+    <el-row v-if="device" class="device-detail-info">
+      <el-col :span="product ? 18 : 24" :xs="24" :sm="product ? 18 : 24" class="device-detail-fields">
         <TableShow
           title="基本信息"
           :columns="device_columns"
@@ -18,8 +18,8 @@
         />
         <ExtendEditor table="device" :id="id" />
       </el-col>
-      <el-col :span="6" style="text-align: center;" v-if="product">
-        <ImagePreview style="width:80%;" :src="product.img" empty-text="编辑产品图片" @empty-click="goProductEdit"/>
+      <el-col :span="6" :xs="24" :sm="6" class="device-product-image-col" v-if="product">
+        <ImagePreview class="device-product-image" :src="product.img" empty-text="编辑产品图片" @empty-click="goProductEdit"/>
       </el-col>
     </el-row>
     <el-empty description="找不到该设备" v-else/>
@@ -254,7 +254,33 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.device-product-image-col {
+  text-align: center;
+}
 
+.device-product-image {
+  width: 80%;
+}
 
+@media (max-width: 767px) {
+  .device-detail-info {
+    display: flex;
+    flex-wrap: wrap;
+  }
 
+  .device-detail-fields,
+  .device-product-image-col {
+    width: 100%;
+  }
+
+  .device-product-image-col {
+    order: -1;
+    padding-bottom: 12px;
+  }
+
+  .device-product-image {
+    width: 70%;
+    max-width: 240px;
+  }
+}
 </style>
