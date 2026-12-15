@@ -217,12 +217,36 @@ export default {
 
 .thing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
 .thing-grid__item {
   min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .thing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
+  .thing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .thing-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1600px) {
+  .thing-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .thing-pagination {
