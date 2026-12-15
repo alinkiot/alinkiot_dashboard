@@ -822,6 +822,52 @@ body.theme-blue {
     border-radius: 10px;
   }
 
+  // 所有可横向滚动的 Tabs 共用触控滚动；箭头固定在两侧，不随标签内容移动。
+  .el-tabs__nav-wrap.is-scrollable:not(.is-left):not(.is-right) {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+
+    > .el-tabs__nav-prev,
+    > .el-tabs__nav-next {
+      position: sticky;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 44px;
+      background: var(--ui-surface-raised, #fff);
+    }
+
+    > .el-tabs__nav-prev {
+      left: 0;
+      float: left;
+      margin-right: -20px;
+    }
+
+    > .el-tabs__nav-next {
+      right: 0;
+      float: right;
+      margin-left: -20px;
+    }
+
+    > .el-tabs__nav-scroll {
+      overflow: visible;
+
+      > .el-tabs__nav {
+        display: flex;
+        float: none;
+        width: max-content;
+
+        > .el-tabs__item {
+          flex: 0 0 auto;
+        }
+      }
+    }
+  }
+
   #app .navbar .right-menu .right-menu-item {
     padding-left: 8px;
     padding-right: 8px;

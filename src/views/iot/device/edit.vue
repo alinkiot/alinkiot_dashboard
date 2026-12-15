@@ -4,7 +4,7 @@
       <div class="title-dev">
         <span v-if="device">{{ device.name }}</span>
       </div>
-      <el-tabs v-model="activeName" class="detail-tabs" @tab-click="handleTabClick">
+      <el-tabs v-model="activeName" @tab-click="handleTabClick">
         <el-tab-pane label="设备详情" name="baseInfo">
           <BaseInfo :id="deviceId" :key="deviceId" @onload="onDeviceLoad" />
         </el-tab-pane>
@@ -139,27 +139,4 @@ export default {
   }
 }
 
-@media (max-width: 767px) {
-  .detail-tabs ::v-deep .el-tabs__nav-wrap {
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-  }
-
-  .detail-tabs ::v-deep .el-tabs__nav-scroll {
-    overflow: visible;
-  }
-
-  .detail-tabs ::v-deep .el-tabs__nav {
-    display: flex;
-    float: none;
-    width: max-content;
-  }
-
-  .detail-tabs ::v-deep .el-tabs__item {
-    flex: 0 0 auto;
-    padding: 0 12px;
-  }
-}
 </style>

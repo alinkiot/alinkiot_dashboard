@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <div class="product-title">{{product.name}}</div>
-    <el-tabs v-model="activeName" class="detail-tabs" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
+    <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
         <BaseInfo ref="baseInfo" :id="productId" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()"></BaseInfo>
         <ExtendEditor ref="extendEditor" table="product" :id="productId" />
@@ -152,27 +152,4 @@ export default {
   padding: 4px 0px 4px 0px;
 }
 
-@media (max-width: 767px) {
-  .detail-tabs ::v-deep .el-tabs__nav-wrap {
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-  }
-
-  .detail-tabs ::v-deep .el-tabs__nav-scroll {
-    overflow: visible;
-  }
-
-  .detail-tabs ::v-deep .el-tabs__nav {
-    display: flex;
-    float: none;
-    width: max-content;
-  }
-
-  .detail-tabs ::v-deep .el-tabs__item {
-    flex: 0 0 auto;
-    padding: 0 12px;
-  }
-}
 </style>

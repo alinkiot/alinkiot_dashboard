@@ -383,6 +383,69 @@ export default {
     }
   }
 }
+
+@media (max-width: 767px) {
+  .topic-board {
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .auth-group {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .credential-row {
+      gap: 4px;
+      padding: 8px;
+
+      .credential-label {
+        min-width: 60px;
+      }
+
+      .credential-value {
+        min-width: 0;
+        padding: 0 4px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+
+      .copy-btn {
+        opacity: 1;
+      }
+    }
+
+    .auth-placeholder {
+      align-items: flex-start;
+      min-height: 0;
+      padding: 14px 10px;
+
+      &__text {
+        line-height: 1.6;
+        word-break: break-word;
+      }
+
+      &__link {
+        display: inline;
+        white-space: normal;
+      }
+    }
+
+    .topic-table {
+      width: 100%;
+
+      ::v-deep .el-table__body-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .topic-value {
+        font-size: 11px;
+        word-break: break-all;
+      }
+    }
+  }
+}
 </style>
 
 <style lang="scss">
