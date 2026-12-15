@@ -10,9 +10,8 @@
       <ImportBtnBox :device="device" v-if="showImport" />
     </div>
     <template v-if="things.length > 0">
-      <el-row :gutter="12" type="flex" class="thing-row">
-        <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="thing in pagedThings" :key="thing.name"
-          style="margin-bottom: 12px;">
+      <div class="thing-grid">
+        <div class="thing-grid__item" v-for="thing in pagedThings" :key="thing.name">
           <div class="thing-card" :class="{ 'thing-card--flash': flashMap[thing.name] }">
             <div class="thing-card__header">
               <span class="thing-card__name">{{ thing.title }}</span>
@@ -29,8 +28,8 @@
             </div>
             <div class="thing-card__time">{{ getRelativeTime(thing.name) }}</div>
           </div>
-        </el-col>
-      </el-row>
+        </div>
+      </div>
       <div class="thing-pagination" v-if="things.length > pageSize">
         <el-pagination
           background
@@ -216,8 +215,14 @@ export default {
   }
 }
 
-.thing-row {
-  flex-wrap: wrap;
+.thing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.thing-grid__item {
+  min-width: 0;
 }
 
 .thing-pagination {
