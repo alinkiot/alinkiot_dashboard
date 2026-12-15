@@ -190,12 +190,12 @@ export default {
   }
 
   &.collapse {
-    // 收起宽 90px，方块 46px -> (90 - 46) / 2 = 22px，让 logo 方块水平居中
-    padding-left: 22px;
+    // 收起宽 72px，方块 40px -> (72 - 40) / 2 = 16px，让 logo 方块水平居中
+    padding-left: 16px;
 
     .brand-mark {
-      width: 46px;
-      height: 46px;
+      width: 40px;
+      height: 40px;
     }
 
     .brand-text {

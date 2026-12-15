@@ -95,11 +95,11 @@
 
   .hideSidebar {
     .sidebar-container {
-      width: 90px !important;
+      width: 72px !important;
     }
 
     .main-container {
-      margin-left: 90px;
+      margin-left: 72px;
     }
 
     .submenu-title-noDropdown {
@@ -276,8 +276,7 @@
 //    el-menu-item 默认是 list-item，justify-content 无效，必须改 flex；同时清掉
 //    hideSidebar 里给图标加的 margin-left:20px，否则图标偏左。
 #app .sidebar-container .el-menu--collapse {
-  // Element UI 自带 `.el-menu--collapse{width:64px}`，侧栏收起宽 90px 时菜单只占左侧 64px，
-  // 图标 flex 居中会落在 32px 处而不是侧栏中心 45px。撑满容器才真正居中。
+  // 撑满折叠后的侧栏宽度，让图标按侧栏中心对齐。
   width: 100% !important;
 
   .el-menu-item,

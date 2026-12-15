@@ -191,7 +191,7 @@ export default {
   }
 
   .hideSidebar .fixed-header {
-    width: calc(100% - 90px);
+    width: calc(100% - 72px);
   }
 
   .sidebarHide .fixed-header {

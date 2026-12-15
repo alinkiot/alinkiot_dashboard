@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch && !quickMenuMode" class="search-form">
-      <el-form-item label="所属项目">
+      <el-form-item label="所属项目" class="scene-project-filter">
         <el-select
           v-model="filterProjectId"
           placeholder="全部项目"
@@ -64,6 +64,23 @@
         @download="handleExport"/>
     </el-row>
 
+    <div v-if="!quickMenuMode" class="scene-mobile-project">
+      <span class="scene-mobile-project-label">项目</span>
+      <el-select
+        v-model="mobileProjectId"
+        placeholder="选择项目"
+        filterable
+        :disabled="projectLocked"
+      >
+        <el-option
+          v-for="item in projectList"
+          :key="item.id"
+          :label="item.title"
+          :value="item.id"
+        />
+      </el-select>
+    </div>
+
     <div class="scene-layout">
       <aside class="scene-project-menu" :class="{ 'is-collapsed': projectMenuCollapsed }">
         <div class="scene-project-menu-title">
@@ -116,7 +133,7 @@
         <!-- 选中场景时：直接内嵌渲染 -->
         <template v-if="selectedScene">
           <div class="scene-content-header">
-            <div style="display:flex;align-items:center;gap:10px;">
+            <div class="scene-header-title">
               <h2>{{ selectedScene.title }}</h2>
               <el-button
                 v-if="!quickMenuMode"
@@ -128,6 +145,12 @@
                 v-hasPermi="['system:scene:edit']"
               />
             </div>
+            <el-button
+              class="scene-mobile-back"
+              size="mini"
+              icon="el-icon-arrow-left"
+              @click="selectedScene = null"
+            >返回</el-button>
           </div>
           <ScenePreview ref="inlineScenePreview" :key="selectedScene.id" :scene-id="selectedScene.id" preview-only @edit-change="scenePreviewEdit = $event" />
         </template>
@@ -380,6 +403,17 @@ export default {
     };
   },
   computed: {
+    mobileProjectId: {
+      get() {
+        return this.project.id || '';
+      },
+      set(value) {
+        const target = this.projectList.find(item => String(item.id) === String(value));
+        if (!target) return;
+        this.filterProjectId = target.id;
+        this.handleProjectFilter(value);
+      }
+    },
     activeProjectKey() {
       return this.project.id ? String(this.project.id) : '';
     },
@@ -738,6 +772,7 @@ export default {
       // 场景 tip 条目（loading/empty）不做任何处理
     },
     handleProjectFilter(projectId) {
+      if (this.searchMode) this.exitSearchMode();
       if (projectId !== '' && projectId !== undefined && projectId !== null) {
         const target = this.projectList.find(item => String(item.id) === String(projectId));
         if (target && String(this.project.id) !== String(target.id)) {
@@ -792,6 +827,29 @@ export default {
   gap: 16px;
 }
 
+.scene-mobile-project {
+  display: none;
+}
+
+.scene-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.scene-header-title h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scene-mobile-back {
+  display: none;
+  flex: 0 0 auto;
+}
+
 ::v-deep .scene-toolbar-actions {
   float: right;
 }
@@ -829,9 +887,12 @@ export default {
     transition: background-color 0.18s ease, color 0.18s ease;
 
     > i {
+      position: relative;
+      z-index: 1;
       flex: 0 0 20px;
       margin: 0;
       color: #86868b;
+      background-color: var(--ui-surface-raised, #fff);
       font-size: 16px;
       text-align: center;
     }
@@ -862,6 +923,11 @@ export default {
     color: currentColor;
   }
 
+  // 子菜单中的树形连线需要向上溢出到父节点行；滚动容器只保留在最外层菜单。
+  ::v-deep .el-submenu.scene-project-submenu > .el-menu {
+    overflow: visible;
+  }
+
   // 项目 submenu 标题行
   ::v-deep .el-submenu.scene-project-submenu > .el-submenu__title {
     display: flex;
@@ -873,6 +939,8 @@ export default {
     border-radius: 6px;
     line-height: 44px;
     font-size: 13px;
+
+    position: relative;
 
     > i.el-icon-folder {
       color: #86868b;
@@ -889,6 +957,18 @@ export default {
     &:hover {
       background-color: rgba(127, 127, 127, 0.08);
     }
+  }
+
+  // 展开时先从父图标下缘画出连接段，避免子菜单高度动画裁切首节点的上延线。
+  ::v-deep .el-submenu.scene-project-submenu.is-opened > .el-submenu__title::after {
+    content: '';
+    position: absolute;
+    left: 23px;
+    top: calc(50% + 8px);
+    width: 1px;
+    height: calc(50% - 6px);
+    background: rgba(127, 127, 127, 0.4);
+    pointer-events: none;
   }
 
   // 场景条目（submenu 内的 menu-item）缩进
@@ -920,7 +1000,7 @@ export default {
 
     // 竖线（margin 上下各 2px，向外延伸以保证相邻节点连续）
     &::before {
-      left: 22px;
+      left: 23px;
       top: -2px;
       bottom: -2px;
       width: 1px;
@@ -928,9 +1008,9 @@ export default {
 
     // 横线
     &::after {
-      left: 22px;
+      left: 23px;
       top: 50%;
-      width: 10px;
+      width: 28px;
       height: 1px;
     }
 
@@ -1269,45 +1349,65 @@ export default {
   line-height: 16px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+  .scene-project-filter { display: none; }
+
   ::v-deep .scene-preview-dialog {
     width: 96% !important;
   }
 
   .scene-layout {
     flex-direction: column;
+    min-height: 0;
+  }
+
+  .scene-mobile-project {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 12px;
+  }
+
+  .scene-mobile-project-label {
+    flex: 0 0 auto;
+    color: var(--ui-text-secondary);
+    font-size: 13px;
+  }
+
+  .scene-mobile-project .el-select {
+    flex: 1;
+    min-width: 0;
   }
 
   .scene-project-menu {
-    display: block;
-    width: 100%;
-    flex-basis: auto;
-    overflow: hidden;
-    padding: 8px;
-
-    ::v-deep .el-menu {
-      display: flex;
-      min-height: auto;
-      overflow-y: hidden;
-      overflow-x: auto;
-    }
-
-    ::v-deep .el-menu-item {
-      width: auto;
-      flex: 0 0 auto;
-    }
-
-    ::v-deep .el-submenu.scene-project-submenu > .el-menu .el-menu-item {
-      &::before,
-      &::after {
-        display: none;
-      }
-    }
+    display: none;
   }
 
   .scene-content-header {
     margin-top: 4px;
-    align-items: flex-start;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .scene-header-title {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .scene-header-title h2 { flex: 1; }
+
+  .scene-mobile-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    height: 28px;
+    margin: 0;
+    padding: 0 9px;
+    font-size: 13px;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .scene-cards {

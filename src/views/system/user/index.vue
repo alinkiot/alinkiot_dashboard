@@ -1,38 +1,15 @@
 <template>
   <div class="app-container">
-    <el-row :gutter="20" type="flex" class="user-layout">
-      <!--部门数据-->
-      <el-col :span="4" :xs="24" class="dept-col">
-        <div class="dept-tree-panel">
-          <el-tree
-            :data="deptTreeData"
-            :props="defaultProps"
-            node-key="id"
-            :expand-on-click-node="false"
-            ref="tree"
-            default-expand-all
-            highlight-current
-            @node-click="handleNodeClick"
-          >
-            <span slot-scope="{ data }" class="dept-tree-node" :class="{ 'is-no-dept': data.isNoDept }">
-              <i v-if="data.isNoDept" class="el-icon-warning-outline"></i>
-              <span>{{ data.label }}</span>
-            </span>
-          </el-tree>
-        </div>
-      </el-col>
-      <!--用户数据-->
-      <el-col :span="20" :xs="24">
+    <div class="user-content">
         <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
           <el-form-item label="部门" prop="deptId">
             <treeselect
-              v-model="queryParams.deptId"
-              :options="deptOptions"
+              v-model="deptFilterValue"
+              :options="deptFilterOptions"
               :show-count="true"
               :clearable="true"
               placeholder="请选择部门"
               class="dept-search-select"
-              @input="handleDeptChange"
             />
           </el-form-item>
           <el-form-item label="用户名称" prop="userName">
@@ -175,8 +152,7 @@
           :limit.sync="queryParams.pageSize"
           @pagination="handlePagination"
         />
-      </el-col>
-    </el-row>
+    </div>
 
     <!-- 添加或修改用户配置对话框 -->
     <el-dialog :title="title" :visible.sync="open" width="600px">
@@ -346,10 +322,9 @@ import Treeselect from "@riophae/vue-treeselect";
 import "@riophae/vue-treeselect/dist/vue-treeselect.css";
 import { saveAs } from "file-saver";
 
-// 左侧部门树里的虚拟节点：查看没有部门的用户
-const NO_DEPT_NODE_ID = "__no_dept__";
 // 无部门筛选需要先拉全量再本地过滤，给一个足够大的分页上限
 const NO_DEPT_FETCH_SIZE = 100000;
+const NO_DEPT_FILTER_ID = "__no_dept_filter__";
 
 export default {
   name: "User",
@@ -387,10 +362,6 @@ export default {
       roleOptions: [],
       // 表单参数
       form: {},
-      defaultProps: {
-        children: "children",
-        label: "label"
-      },
       // 用户导入参数
       // upload: {
       //   // 是否显示弹出层（用户导入）
@@ -462,13 +433,23 @@ export default {
     };
   },
   computed: {
-    // 真实部门树 + 虚拟的“未分配部门”节点（只用于左侧树，不污染右侧下拉选项）
-    deptTreeData() {
-      const depts = Array.isArray(this.deptOptions) ? this.deptOptions : [];
+    // 只给筛选器加入虚拟项，用户编辑表单继续使用真实部门列表。
+    deptFilterOptions() {
       return [
-        { id: NO_DEPT_NODE_ID, label: "未分配部门", isNoDept: true },
-        ...depts
+        { id: NO_DEPT_FILTER_ID, label: "未分配部门" },
+        ...(Array.isArray(this.deptOptions) ? this.deptOptions : [])
       ];
+    },
+    deptFilterValue: {
+      get() {
+        return this.noDeptMode ? NO_DEPT_FILTER_ID : this.queryParams.deptId;
+      },
+      set(value) {
+        this.noDeptMode = value === NO_DEPT_FILTER_ID;
+        this.queryParams.deptId = this.noDeptMode ? undefined : (value || undefined);
+        this.noDeptRows = [];
+        this.handleQuery();
+      }
     }
   },
   created() {
@@ -534,34 +515,6 @@ export default {
     getTreeselect() {
       treeselect().then(response => {
         this.deptOptions = response.data;
-        // 树数据渲染后再设置高亮，否则 setCurrentKey 找不到节点
-        this.$nextTick(() => this.syncTreeHighlight());
-      });
-    },
-    // 节点单击事件（与右侧部门下拉共用 queryParams.deptId，天然同步）
-    handleNodeClick(data) {
-      if (data.isNoDept) {
-        this.noDeptMode = true;
-        this.queryParams.deptId = undefined;
-      } else {
-        this.noDeptMode = false;
-        this.queryParams.deptId = data.id;
-      }
-      this.handleQuery();
-    },
-    // 右侧部门下拉选中/清空：同步左侧树高亮并查询用户
-    handleDeptChange() {
-      this.noDeptMode = false;
-      this.syncTreeHighlight();
-      this.handleQuery();
-    },
-    // 同步左侧树高亮到当前选中的部门
-    syncTreeHighlight() {
-      this.$nextTick(() => {
-        if (this.$refs.tree) {
-          const key = this.noDeptMode ? NO_DEPT_NODE_ID : (this.queryParams.deptId || undefined);
-          this.$refs.tree.setCurrentKey(key);
-        }
       });
     },
     // 用户状态修改
@@ -611,7 +564,6 @@ export default {
       this.resetForm("queryForm");
       this.noDeptMode = false;
       this.noDeptRows = [];
-      this.syncTreeHighlight();
       this.handleQuery();
     },
     // 多选框选中数据
@@ -811,54 +763,17 @@ export default {
 </script>
 
 <style scoped>
-/* 左侧部门树面板：用边框围成卡片，与右侧内容区呼应 */
-.user-layout {
-  flex-wrap: wrap;
-}
-/* 左列与右列等高：列本身拉伸，树面板撑满整列 */
-.dept-col {
-  display: flex;
-}
-.dept-tree-panel {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: var(--ui-surface);
-  padding: 8px;
-  overflow-y: auto;
-}
-/* 深色主题里 .el-tree 被主题层单独铺了不透明底色，会和面板底色形成一圈明显色差；
-   这里让树透出面板自身的表面色，整块容器保持统一 */
-.dept-tree-panel ::v-deep .el-tree {
-  background-color: transparent !important;
-  background-image: none;
-}
-
-/* 虚拟的“未分配部门”节点：弱化显示，和真实部门区分开 */
-.dept-tree-node {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.dept-tree-node.is-no-dept {
-  color: var(--ui-text-secondary);
-}
-.dept-tree-node.is-no-dept i {
-  color: var(--ui-warning-text);
-}
-
 /* 表格里没有部门的用户用灰色占位，避免整列留白 */
 .dept-empty {
   color: var(--ui-text-tertiary);
 }
 
-/* 右栏被左侧部门树挤窄，压缩搜索字段宽度，让条件与按钮排布紧凑 */
+/* 搜索字段保持统一宽度，并让部门树选择器与其它条件对齐 */
 .search-form ::v-deep .el-input,
 .search-form ::v-deep .el-select {
-  width: 175px;
+  width: 200px;
 }
 .search-form ::v-deep .vue-treeselect {
-  width: 175px;
+  width: 200px;
 }
 </style>
