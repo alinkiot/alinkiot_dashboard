@@ -116,7 +116,7 @@ export default {
 .sidebar-logo-container {
   position: relative;
   width: 100%;
-  height: 80px;
+  height: 64px;
   background: #2b2f3a;
   overflow: hidden;
   padding-left: 20px;

@@ -249,16 +249,16 @@ export default {
 }
 
 .navbar {
-  height: 80px;
+  height: 64px;
   overflow: hidden;
   position: relative;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 
   .hamburger-container {
-    // 只有按钮本身高度参与 hover，而不是整条 80px 顶栏
+    // 只有按钮本身高度参与 hover，而不是整条顶栏
     height: 40px;
     line-height: 40px;
-    margin: 20px 4px 20px 8px;
+    margin: 12px 4px 12px 8px;
     border-radius: 8px;
     float: left;
     cursor: pointer;

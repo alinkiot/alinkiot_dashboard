@@ -66,7 +66,7 @@ export default {
 .app-breadcrumb.el-breadcrumb {
   display: inline-block;
   font-size: 13px;
-  line-height: 80px;
+  line-height: 64px;
   margin-left: 8px;
   letter-spacing: 0;
 

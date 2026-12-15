@@ -884,6 +884,7 @@ export default {
     border-radius: 6px;
     line-height: 44px;
     font-size: 13px;
+    position: relative;
     transition: background-color 0.18s ease, color 0.18s ease;
 
     > i {
@@ -940,8 +941,6 @@ export default {
     line-height: 44px;
     font-size: 13px;
 
-    position: relative;
-
     > i.el-icon-folder {
       color: #86868b;
       font-size: 16px;
@@ -985,7 +984,7 @@ export default {
     }
   }
 
-  // 树形连接线：竖线贯穿同级节点，末节点竖线只到中点，再接一条横线指向节点
+  // 子节点竖线贯穿同级节点，横线连接到节点图标。
   ::v-deep .el-submenu.scene-project-submenu > .el-menu .el-menu-item {
     position: relative;
     padding-left: 40px !important;
@@ -998,7 +997,6 @@ export default {
       pointer-events: none;
     }
 
-    // 竖线（margin 上下各 2px，向外延伸以保证相邻节点连续）
     &::before {
       left: 23px;
       top: -2px;
@@ -1420,4 +1418,19 @@ export default {
   }
 }
 
+</style>
+
+<style lang="scss">
+.hideSidebar .scene-project-menu .el-submenu.scene-project-submenu > .el-submenu__title::after {
+  left: 11px !important;
+}
+
+.hideSidebar .scene-project-menu .el-submenu.scene-project-submenu > .el-menu .el-menu-item::before,
+.hideSidebar .scene-project-menu .el-submenu.scene-project-submenu > .el-menu .el-menu-item::after {
+  left: 11px !important;
+}
+
+.hideSidebar .scene-project-menu .el-submenu.scene-project-submenu > .el-menu .el-menu-item::after {
+  width: 40px !important;
+}
 </style>
