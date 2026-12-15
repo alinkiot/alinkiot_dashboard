@@ -214,7 +214,7 @@
 
     <!-- 设备详情卡片：不用高德 InfoWindow，改用视口级浮层，彻底避开地图内外的层级/裁剪 -->
     <div
-      v-if="hoverMarker && showInfoWindow"
+      v-if="hoverMarker && showInfoWindow && !openSelector"
       class="map-pin-float"
       :style="pinFloatStyle"
     >
@@ -242,7 +242,7 @@
     </div>
 
     <!-- 项目选择弹窗 -->
-    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="false" :modal-append-to-body="false" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
+    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="!isFullscreen" :modal-append-to-body="!isFullscreen" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
       <TableSelect table="project" :column="projectColumn" @selectDone="selectProjectDone" />
     </el-dialog>
 

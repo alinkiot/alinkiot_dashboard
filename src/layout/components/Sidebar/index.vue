@@ -16,6 +16,7 @@
                 :collapse-transition="false"
                 mode="vertical"
                 :class="{ 'menu-expand': isExpandMenu }"
+                @select="handleMenuSelect"
             >
                 <sidebar-item
                     v-for="(route, index) in sidebarRouters"
@@ -118,6 +119,11 @@ export default {
         }
     },
   methods: {
+    handleMenuSelect() {
+      if (this.$store.state.app.device === 'mobile' && this.sidebar.opened) {
+        this.$store.dispatch('app/closeSideBar', { withoutAnimation: false });
+      }
+    },
     getStyle(key){
       let css = this.settings.sideTheme ? this.settings.sideTheme + '-' + key : key;
       return variables[css] ? variables[css] : variables[key];
