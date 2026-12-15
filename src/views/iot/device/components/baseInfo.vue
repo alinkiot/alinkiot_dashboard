@@ -18,7 +18,7 @@
         />
         <ExtendEditor table="device" :id="id" />
       </el-col>
-      <el-col :span="6" :xs="24" :sm="6" class="device-product-image-col" v-if="product">
+      <el-col :span="6" :xs="24" :sm="6" class="device-product-image-col" :class="{'is-empty': !product.img}" v-if="product">
         <ImagePreview class="device-product-image" :src="product.img" empty-text="编辑产品图片" @empty-click="goProductEdit"/>
       </el-col>
     </el-row>
@@ -276,6 +276,10 @@ export default {
   .device-product-image-col {
     order: -1;
     padding-bottom: 12px;
+  }
+
+  .device-product-image-col.is-empty {
+    display: none;
   }
 
   .device-product-image {

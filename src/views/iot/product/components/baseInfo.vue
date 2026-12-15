@@ -1,7 +1,7 @@
 <template>
   <div>
-    <el-row>
-      <el-col :span="product ? 18 : 24">
+    <el-row class="product-detail-info">
+      <el-col :span="product ? 18 : 24" :xs="24" :sm="product ? 18 : 24" class="product-detail-fields">
         <TableShow
           title = '基本信息'
           v-if="product"
@@ -12,8 +12,8 @@
           :buttons="buttons"
         />
       </el-col>
-      <el-col :span="6" style="text-align: center;" v-if="product">
-        <ImagePreview style="width:80%;" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
+      <el-col :span="6" :xs="24" :sm="6" v-if="product" class="product-image-col" :class="{'is-empty': !product.img}">
+        <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
     <!-- 没有登记配置编辑器的协议：只读说明 -->
@@ -234,7 +234,37 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.product-image-col {
+  text-align: center;
+}
 
+.product-detail-image {
+  width: 80%;
+}
 
+@media (max-width: 767px) {
+  .product-detail-info {
+    display: flex;
+    flex-wrap: wrap;
+  }
 
+  .product-detail-fields,
+  .product-image-col {
+    width: 100%;
+  }
+
+  .product-image-col {
+    order: -1;
+    padding-bottom: 12px;
+  }
+
+  .product-image-col.is-empty {
+    display: none;
+  }
+
+  .product-detail-image {
+    width: 70%;
+    max-width: 240px;
+  }
+}
 </style>
