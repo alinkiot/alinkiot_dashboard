@@ -3,6 +3,13 @@
              @closed="$emit('closed')">
     <el-tabs v-model="mode" @tab-click="onModeChange" v-loading="loading">
       <el-tab-pane label="可视化配置" name="visual">
+        <div class="pre-box">
+          <span class="pre-label">预处理函数</span>
+          <el-select v-model="pre" clearable filterable size="small" placeholder="不使用预处理" style="width:260px;">
+            <el-option v-for="o in preOptions" :key="o.value" :value="o.value" :label="o.label" />
+          </el-select>
+          <div class="muted pre-desc" v-html="preDesc"></div>
+        </div>
         <el-table :data="rows" size="small" border empty-text="暂无字段，点击下方「添加字段」">
           <el-table-column label="标准字段" width="190">
             <template slot-scope="{ row }">
@@ -93,6 +100,7 @@ import ProtocolSpecEditor from './protocolSpecEditor.vue';
 import { newSpec, parseSpec, buildSpec, summarize } from './protocolSpec';
 
 const CONFIG_KEY = 'protocolConfig';
+const PRE_KEY = '$pre';
 let rowSeq = 0;
 
 const encode = text => btoa(unescape(encodeURIComponent(text)));
@@ -100,6 +108,7 @@ const decode = text => decodeURIComponent(escape(atob(text)));
 
 export default {
   name: 'ProtocolConfigEditor',
+  dicts: ['iot_protocol_pre'],
   components: { ProtocolSpecEditor, ProtocolHelp },
   props: {
     product: { type: Object, required: true },
@@ -115,11 +124,31 @@ export default {
       rows: [],
       advRow: null,
       jsonText: '',
+      // 预处理函数名，对应 protocolConfig 顶层的 $pre，不是字段行
+      pre: '',
       // 产品 config 数组中除 protocolConfig 以外的其他扩展字段，保存时原样写回
       configList: []
     };
   },
   computed: {
+    preDicts() {
+      const d = this.dict && this.dict.type && this.dict.type.iot_protocol_pre;
+      return Array.isArray(d) ? d : [];
+    },
+    // 字典里没有的已存值也要能显示，避免丢失
+    preOptions() {
+      const list = this.preDicts.map(d => ({ value: d.value, label: d.label }));
+      if (this.pre && !list.some(o => o.value === this.pre)) list.push({ value: this.pre, label: this.pre });
+      return list;
+    },
+    preDesc() {
+      const hit = this.preDicts.find(d => d.value === this.pre);
+      const remark = hit && hit.raw && hit.raw.remark;
+      if (this.pre && remark) {
+        return String(remark).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+      }
+      return '暂无说明';
+    },
     things() {
       try {
         const v = typeof this.product.thing === 'string' ? JSON.parse(this.product.thing) : this.product.thing;
@@ -154,8 +183,9 @@ export default {
             try { obj = JSON.parse(hit.value); } catch (e2) { obj = {}; }
           }
         }
+        this.pre = typeof obj[PRE_KEY] === 'string' ? obj[PRE_KEY] : '';
         this.rows = this.objectToRows(obj);
-        this.jsonText = JSON.stringify(obj, null, 2);
+        this.jsonText = JSON.stringify(this.withPre(Object.keys(obj).filter(k => k !== PRE_KEY).reduce((o, k) => { o[k] = obj[k]; return o; }, {})), null, 2);
       }).finally(() => { this.loading = false; });
     },
     // 一条字段定义 -> 行。常规写法拆成 value / ts 两个取值定义，其余的原样保留
@@ -184,7 +214,15 @@ export default {
     },
     objectToRows(obj) {
       if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return [];
-      return Object.keys(obj).map(name => this.defToRow(name, obj[name]));
+      return Object.keys(obj).filter(name => name !== PRE_KEY).map(name => this.defToRow(name, obj[name]));
+    },
+    // 有预处理函数时，把 $pre 放在第一个 key；为空则不写
+    withPre(rest) {
+      const pre = (this.pre || '').trim();
+      return pre ? Object.assign({ [PRE_KEY]: pre }, rest) : rest;
+    },
+    fieldCount(obj) {
+      return Object.keys(obj).filter(k => k !== PRE_KEY).length;
     },
     // 返回 { obj } 或 { error }
     rowsToObject() {
@@ -211,7 +249,7 @@ export default {
           obj[name] = Object.assign(def, row.extra);
         }
       }
-      return { obj };
+      return { obj: this.withPre(obj) };
     },
     // 简单：只有一个路径（或时间戳的 当前时间/路径/不设置），没有格式转换和正则
     isPlain(spec) {
@@ -242,6 +280,7 @@ export default {
       let obj;
       try { obj = JSON.parse(this.jsonText || '{}'); } catch (e) { return { error: 'JSON 格式不正确：' + e.message }; }
       if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: '配置必须是 JSON 对象' };
+      if (obj[PRE_KEY] !== undefined && typeof obj[PRE_KEY] !== 'string') return { error: '$pre 必须是函数名字符串' };
       return { obj };
     },
     // 切换标签时在两种形式间同步内容；有错误则留在原标签
@@ -259,7 +298,7 @@ export default {
         return;
       }
       if (to === 'json') this.jsonText = JSON.stringify(r.obj, null, 2);
-      else if (to === 'visual') { this.rows = this.objectToRows(r.obj); }
+      else if (to === 'visual') { this.pre = r.obj[PRE_KEY] || ''; this.rows = this.objectToRows(r.obj); }
     },
     formatJson() {
       const r = this.parseJsonText();
@@ -286,7 +325,7 @@ export default {
     save() {
       const r = this.mode === 'json' ? this.parseJsonText() : this.rowsToObject();
       if (r.error) return this.$modal.msgWarning(r.error);
-      if (Object.keys(r.obj).length === 0) return this.$modal.msgWarning('请至少配置一个字段');
+      if (this.fieldCount(r.obj) === 0) return this.$modal.msgWarning('请至少配置一个字段');
       const entry = {
         title: '协议转换配置',
         name: CONFIG_KEY,
@@ -317,6 +356,9 @@ export default {
 </script>
 <style lang="scss" scoped>
 .actions { margin-top: 10px; }
+.pre-box { margin-bottom: 10px; }
+.pre-label { margin-right: 8px; font-size: 13px; }
+.pre-desc { margin-top: 4px; line-height: 1.6; }
 .sum { color: #606266; font-size: 12px; font-family: Menlo, Consolas, monospace; word-break: break-all; }
 .is-on { color: #e6a23c; }
 .mono ::v-deep textarea { font-family: Menlo, Consolas, monospace; font-size: 13px; }

@@ -34,6 +34,7 @@ const protoTip = extra => [
   '<pre>{"ref": "#msg", "re": "T=([0-9]+)H=([0-9]+)", "keys": ["t", "h"]}\n  msg 为 "T=25H=60" 时得到 {"t": "25", "h": "60"}\n  不匹配时返回原字符串\n\n{"ref": "#msg", "re": "[^0-9.]", "replace": ""}\n  把不是数字和小数点的字符替换掉</pre>',
   '<p>· 写了 <code>re</code> 就必须同时写 <code>keys</code>（按捕获组顺序命名）或 <code>replace</code>（正则替换），二选一。</p>',
   extra,
+  '<p><b>预处理函数 $pre（可选）</b>：配置顶层的 <code>"$pre": "函数名"</code>，在取值前先对原始报文做预处理（如 <code>sub_by_key</code>）。它不是字段，不占可视化配置的行；可在「预处理函数」下拉里选择，说明见所选函数下方。</p>',
   '<p><b>6. $sub_addr（子设备地址，非必需）</b>：转换结果里有 <code>$sub_addr</code>（如 <code>"$sub_addr": {"value": "#sn"}</code>，也可直接写 <code>"$sub_addr": "#sn"</code>），表示该消息属于子设备，网关据此路由给对应子设备；没有则按设备自身处理。</p>',
   '<p><b>示例</b></p>',
   '<pre>设备上报  {"data": {"flow": 10.18, "valve": 0}}\n\n配置\n{\n  "SteamFlow": {"value": "#data/flow", "ts": {"ref": "${CURRENT_TIME}"}},\n  "Valve": "#data/valve"\n}\n\n结果  SteamFlow = 10.18（时间戳为平台当前时间），Valve = 0</pre>',
