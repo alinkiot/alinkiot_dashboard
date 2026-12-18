@@ -43,7 +43,7 @@
     </el-row>
     <el-dialog title="添加子设备" :visible.sync="openSubSelector" width="550px">
       <el-form ref="subForm" :model="subDevice" :rules="subRules" :inline=true label-width="150px">
-        <el-form-item label="从站地址(0x)" prop="subAddr">
+        <el-form-item label="从站地址" prop="subAddr">
           <el-input v-model="subDevice.subAddr" placeholder="请输入从站地址"/>
         </el-form-item>
         <InputTableSelect showColumn="name" label="设备名称" table="device" @selectDone="selectDeviceDone" prop="subDev"/>
