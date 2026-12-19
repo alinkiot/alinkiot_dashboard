@@ -215,3 +215,49 @@ export function summarize(s, max = 70) {
   const text = typeof r.value === 'string' ? r.value : JSON.stringify(r.value);
   return text.length > max ? text.slice(0, max) + '…' : text;
 }
+
+// ---- 表格里的中文摘要：让复杂配置不用展开就能看到 ----
+const clip = (t, max) => (t.length > max ? t.slice(0, max) + '…' : t);
+
+// 来源：报文路径 #a/b / 当前时间 / 常量 x / 自定义
+export function describeSource(s, max = 40) {
+  if (s.kind === 'path') return s.path ? '报文路径 #' + clip(s.path, max) : '报文路径（未填）';
+  if (s.kind === 'current') return '当前时间';
+  if (s.kind === 'const') return '常量 ' + clip(s.constType === 'string' ? '"' + s.constText + '"' : String(s.constText), max);
+  if (s.kind === 'json') return '自定义';
+  return '';
+}
+
+// 格式：float ×0.001 / datetime / string / 无
+export function describeFormat(s) {
+  if (s.kind !== 'path' && s.kind !== 'current') return '无';
+  if (s.fmt === 'string') return 'string';
+  if (s.fmt === 'datetime') return 'datetime（转 unix 秒）';
+  if (s.fmt === 'number') {
+    let t = s.numType || '?';
+    if (s.rate !== '' && Number(s.rate) !== 1) t += ' ×' + s.rate;
+    if (s.offset !== '' && Number(s.offset) !== 0) t += (Number(s.offset) > 0 ? ' +' : ' ') + s.offset;
+    if (s.precision !== '') t += ' 保留' + s.precision + '位';
+    return t;
+  }
+  return '无';
+}
+
+// 正则：keys：t、h / replace：删除匹配部分 / 无
+export function describeRegex(s, max = 30) {
+  if (s.kind !== 'path' && s.kind !== 'current') return '无';
+  if (!s.reOn) return '无';
+  if (s.reMode === 'keys') return 'keys：' + clip((s.keys || []).join('、'), max);
+  return s.replace ? 'replace：替换为 ' + clip(s.replace, max) : 'replace：删除匹配部分';
+}
+
+// 时间戳：当前时间 / #path / 无，带格式或正则时附注
+export function describeTs(s, max = 30) {
+  if (s.kind === 'none') return '无';
+  let t = s.kind === 'path' ? '#' + clip(s.path || '', max) : describeSource(s, max);
+  if (s.kind === 'path' || s.kind === 'current') {
+    if (s.fmt !== 'none') t += '，格式 ' + describeFormat(s);
+    if (s.reOn) t += '，正则 ' + describeRegex(s, max);
+  }
+  return t;
+}
