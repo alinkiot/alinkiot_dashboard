@@ -50,8 +50,8 @@
       <div v-if="spec.fmt === 'number'" class="spec__line spec__row">
         <span class="spec__label"></span>
         <el-select v-model="spec.numType" size="small" filterable allow-create default-first-option style="width:150px;">
-          <el-option label="float：字符串转浮点" value="float" />
-          <el-option label="int：字符串转整数" value="int" />
+          <el-option label="float：带小数点的字符串（"12" 会失败）" value="float" />
+          <el-option label="int：整数字符串（"12.5" 会失败）" value="int" />
           <el-option label="integer：值本身是数字" value="integer" />
         </el-select>
         <el-input v-model="spec.rate" size="small" placeholder="倍率，默认 1" class="num" />
@@ -88,7 +88,7 @@
           <el-input v-else v-model="spec.replace" size="small" placeholder="替换成的内容，留空表示删除匹配部分" style="flex:1;" />
         </div>
         <div class="spec__line muted spec__indent">
-          取到的值必须是字符串。keys 模式得到对象，不匹配时返回原字符串；replace 模式得到替换后的字符串。
+          取到的值必须是字符串（format 已转成数字的不行）。keys 模式得到对象，不匹配时返回原字符串；replace 模式得到替换后的字符串。
         </div>
       </template>
     </template>

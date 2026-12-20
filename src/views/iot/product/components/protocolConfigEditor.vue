@@ -1,92 +1,114 @@
 <template>
-  <el-dialog :title="'协议转换配置（' + protocolName + '）'" :visible.sync="visible" width="900px" append-to-body
-             @closed="$emit('closed')">
-    <el-tabs v-model="mode" @tab-click="onModeChange" v-loading="loading">
-      <el-tab-pane label="可视化配置" name="visual">
-        <div class="pre-box">
-          <span class="pre-label">预处理函数</span>
-          <el-select v-model="pre" clearable filterable size="small" placeholder="不使用预处理" style="width:260px;">
-            <el-option v-for="o in preOptions" :key="o.value" :value="o.value" :label="o.label" />
-          </el-select>
-          <div class="muted pre-desc" v-html="preDesc"></div>
-        </div>
-        <el-table :data="rows" size="small" border empty-text="暂无字段，点击下方「添加字段」">
-          <el-table-column label="标准字段" width="190">
-            <template slot-scope="{ row }">
-              <el-select v-model="row.name" filterable allow-create default-first-option size="small"
-                         placeholder="选择或输入字段" style="width:100%;">
-                <el-option v-for="t in fieldOptions" :key="t.name" :value="t.name" :label="t.label" />
+  <el-dialog :title="'协议转换配置（' + protocolName + '）'" :visible.sync="visible" width="1040px" append-to-body
+             top="6vh" @closed="$emit('closed')">
+    <div class="tabs-wrap" v-loading="loading">
+      <el-button type="text" icon="el-icon-question" class="help-btn" @click="helpVisible = true">使用说明</el-button>
+      <el-tabs v-model="mode" :before-leave="beforeLeave">
+        <el-tab-pane label="可视化配置" name="visual">
+          <el-alert v-if="error && mode === 'visual'" :title="error" type="error" show-icon :closable="false" class="err" />
+          <div class="box">
+            <div class="box__title">报文处理</div>
+            <div class="box__row">
+              <span class="box__label">预处理函数 $pre</span>
+              <el-select v-model="pre" clearable filterable size="small" placeholder="不使用预处理" style="width:260px;">
+                <el-option v-for="o in preOptions" :key="o.value" :value="o.value" :label="o.label" />
               </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column label="取值路径" min-width="230">
-            <template slot-scope="{ row }">
-              <el-input v-if="isSimpleValue(row)" v-model="row.value.path" size="small" placeholder="如 data/flow">
-                <template slot="prepend">#</template>
-              </el-input>
-              <span v-else class="sum">{{ valueText(row) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="时间戳" width="250">
-            <template slot-scope="{ row }">
-              <template v-if="isSimpleTs(row)">
-                <el-select v-model="row.ts.kind" size="small" style="width:100px;">
-                  <el-option label="不设置" value="none" />
-                  <el-option label="当前时间" value="current" />
-                  <el-option label="报文路径" value="path" />
-                </el-select>
-                <el-input v-if="row.ts.kind === 'path'" v-model="row.ts.path" size="small" placeholder="路径"
-                          style="width:130px;margin-left:4px;">
+              <span class="muted pre-desc" v-html="preDesc"></span>
+            </div>
+            <div class="box__row">
+              <span class="box__label">子设备地址 $sub_addr</span>
+              <template v-if="!sub.row || subSimple">
+                <el-input v-model="subPath" size="small" placeholder="非必需。子设备地址所在路径，如 sn" style="width:260px;">
                   <template slot="prepend">#</template>
                 </el-input>
+                <span class="muted">必须是完整的子设备地址，不含 $pre</span>
               </template>
-              <span v-else class="sum">{{ tsText(row) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="" width="80" align="center">
-            <template slot-scope="{ row, $index }">
-              <el-tooltip content="高级：格式转换、正则、常量等" placement="top">
-                <el-button type="text" icon="el-icon-setting" :class="{ 'is-on': isAdvanced(row) }"
-                           @click="advRow = row" />
-              </el-tooltip>
-              <el-button type="text" icon="el-icon-delete" class="danger" @click="rows.splice($index, 1)" />
-            </template>
-          </el-table-column>
-        </el-table>
-        <div class="actions">
-          <el-button size="mini" icon="el-icon-plus" @click="addRow()">添加字段</el-button>
-          <el-button size="mini" icon="el-icon-magic-stick" @click="addAllThings">按物模型生成字段</el-button>
-          <el-button size="mini" @click="addRow('$sub_addr')" :disabled="hasRow('$sub_addr')">添加 $sub_addr（子设备地址）</el-button>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="JSON 编辑" name="json">
-        <el-input v-model="jsonText" type="textarea" :autosize="{ minRows: 12, maxRows: 22 }" class="json-area"
-                  placeholder='{ "temperature": { "value": "#a/b/c" } }' />
-        <div class="actions">
-          <el-button size="mini" type="text" @click="formatJson">格式化</el-button>
-        </div>
-      </el-tab-pane>
-      <el-tab-pane label="使用说明" name="help">
-        <ProtocolHelp :html="helpHtml" />
-      </el-tab-pane>
-    </el-tabs>
-    <el-dialog :title="'高级配置：' + (advRow ? advRow.name : '')" :visible="!!advRow" width="640px" append-to-body
-               @close="advRow = null">
-      <template v-if="advRow">
-        <template v-if="advRow.custom !== null">
-          <el-input v-model="advRow.custom" type="textarea" :autosize="{ minRows: 4, maxRows: 14 }" class="mono" />
-          <div class="muted">这条定义不是常规的取值写法，按 JSON 原样编辑。</div>
-        </template>
-        <el-form v-else label-width="70px" size="small">
-          <el-form-item label="值"><ProtocolSpecEditor :spec="advRow.value" /></el-form-item>
-          <el-form-item label="时间戳"><ProtocolSpecEditor :spec="advRow.ts" allow-none /></el-form-item>
-          <el-form-item v-if="hasExtra(advRow)" label="其它成员">
-            <span class="muted">还有 {{ Object.keys(advRow.extra).join('、') }}，原样保留，可在「JSON 编辑」中修改。</span>
-          </el-form-item>
-        </el-form>
-      </template>
-      <div slot="footer"><el-button size="small" type="primary" @click="advRow = null">完成</el-button></div>
-    </el-dialog>
+              <template v-else>
+                <span class="sum">{{ subText }}</span>
+                <span class="muted">较复杂的写法，请在「JSON 编辑」中修改</span>
+                <el-button type="text" size="mini" class="danger" @click="sub = { row: null, pos: 0 }">清除</el-button>
+              </template>
+            </div>
+          </div>
+
+          <el-table :data="rows" size="small" border row-key="id" :expand-row-keys="expandKeys"
+                    empty-text="暂无字段，点击下方「添加字段」" @expand-change="onExpandChange">
+            <el-table-column type="expand" width="40">
+              <template slot-scope="{ row }">
+                <div class="detail">
+                  <div class="detail__name">
+                    <span class="detail__label">标准字段</span>
+                    <el-select v-model="row.name" filterable allow-create default-first-option size="small"
+                               placeholder="选择或输入字段" style="width:300px;">
+                      <el-option v-for="t in fieldOptions" :key="t.name" :value="t.name" :label="t.label" />
+                    </el-select>
+                  </div>
+                  <template v-if="row.custom !== null">
+                    <el-input v-model="row.custom" type="textarea" :autosize="{ minRows: 4, maxRows: 14 }" class="mono" />
+                    <div class="muted">这条定义不是常规的取值写法，按 JSON 原样编辑。</div>
+                  </template>
+                  <el-collapse v-else v-model="row.open" class="detail__groups">
+                    <el-collapse-item name="value">
+                      <template slot="title">取值（引用/格式/正则）<span class="group-sum">{{ valueBrief(row) }}</span></template>
+                      <ProtocolSpecEditor :spec="row.value" />
+                    </el-collapse-item>
+                    <el-collapse-item name="ts">
+                      <template slot="title">时间戳<span class="group-sum">{{ describeTs(row.ts) }}</span></template>
+                      <ProtocolSpecEditor :spec="row.ts" allow-none />
+                    </el-collapse-item>
+                  </el-collapse>
+                  <div v-if="row.custom === null && hasExtra(row)" class="muted">
+                    还有 {{ Object.keys(row.extra).join('、') }}，原样保留，可在「JSON 编辑」中修改。
+                  </div>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column label="字段" min-width="150">
+              <template slot-scope="{ row }">
+                <template v-if="row.name">
+                  <div class="f-title">{{ fieldTitle(row.name) || row.name }}</div>
+                  <div v-if="fieldTitle(row.name)" class="f-name">{{ row.name }}</div>
+                </template>
+                <span v-else class="danger">未选择字段</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="来源" min-width="140">
+              <template slot-scope="{ row }"><span :title="sourceText(row)">{{ sourceText(row) }}</span></template>
+            </el-table-column>
+            <el-table-column label="格式" min-width="110">
+              <template slot-scope="{ row }">{{ row.custom !== null ? '-' : describeFormat(row.value) }}</template>
+            </el-table-column>
+            <el-table-column label="正则" min-width="110">
+              <template slot-scope="{ row }">{{ row.custom !== null ? '-' : describeRegex(row.value) }}</template>
+            </el-table-column>
+            <el-table-column label="时间戳" min-width="120">
+              <template slot-scope="{ row }">{{ row.custom !== null ? '-' : describeTs(row.ts) }}</template>
+            </el-table-column>
+            <el-table-column label="" width="56" align="center">
+              <template slot-scope="{ $index }">
+                <el-button type="text" icon="el-icon-delete" class="danger" @click="removeRow($index)" />
+              </template>
+            </el-table-column>
+          </el-table>
+          <div class="actions">
+            <el-button size="mini" icon="el-icon-plus" @click="addRow()">添加字段</el-button>
+            <el-button size="mini" icon="el-icon-magic-stick" @click="addAllThings">按物模型生成字段</el-button>
+          </div>
+        </el-tab-pane>
+        <el-tab-pane label="JSON 编辑" name="json">
+          <el-input v-model="jsonText" type="textarea" :autosize="{ minRows: 12, maxRows: 22 }" class="json-area"
+                    placeholder='{ "temperature": { "value": "#a/b/c" } }' />
+          <el-alert v-if="jsonError" :title="jsonError" type="error" show-icon :closable="false" class="err" />
+          <el-alert v-else-if="error && mode === 'json'" :title="error" type="error" show-icon :closable="false" class="err" />
+          <div class="actions">
+            <el-button size="mini" type="text" :disabled="!!jsonError" @click="formatJson">格式化</el-button>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </div>
+    <el-drawer title="使用说明" :visible.sync="helpVisible" append-to-body size="560px">
+      <div class="help-body"><ProtocolHelp :html="helpHtml" /></div>
+    </el-drawer>
     <div slot="footer">
       <el-button size="small" @click="visible = false">取消</el-button>
       <el-button size="small" type="primary" :loading="saving" @click="save">保存</el-button>
@@ -97,14 +119,12 @@
 import { getObject, updateObject } from '@/api/iot/table';
 import ProtocolHelp from './protocolHelp.vue';
 import ProtocolSpecEditor from './protocolSpecEditor.vue';
-import { newSpec, parseSpec, buildSpec, summarize } from './protocolSpec';
+import { summarize, describeSource, describeFormat, describeRegex, describeTs } from './protocolSpec';
+import {
+  PRE_KEY, SUB_KEY, encode, decode, defToRow, objectToRows, subFromObject, rowsToObject, isSimpleValue
+} from './protocolRows';
 
 const CONFIG_KEY = 'protocolConfig';
-const PRE_KEY = '$pre';
-let rowSeq = 0;
-
-const encode = text => btoa(unescape(encodeURIComponent(text)));
-const decode = text => decodeURIComponent(escape(atob(text)));
 
 export default {
   name: 'ProtocolConfigEditor',
@@ -120,12 +140,17 @@ export default {
       visible: false,
       loading: false,
       saving: false,
+      helpVisible: false,
       mode: 'visual',
       rows: [],
-      advRow: null,
+      expandKeys: [],
       jsonText: '',
+      // 行内提示的错误（切换标签、保存时）
+      error: '',
       // 预处理函数名，对应 protocolConfig 顶层的 $pre，不是字段行
       pre: '',
+      // 子设备地址 $sub_addr，不是字段行；pos 是它在原配置里的位置，保存时按原位置写回
+      sub: { row: null, pos: 0 },
       // 产品 config 数组中除 protocolConfig 以外的其他扩展字段，保存时原样写回
       configList: []
     };
@@ -147,7 +172,7 @@ export default {
       if (this.pre && remark) {
         return String(remark).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
       }
-      return '暂无说明';
+      return '';
     },
     things() {
       try {
@@ -162,12 +187,39 @@ export default {
         name: t.name,
         label: t.title ? t.title + '（' + t.name + '）' : t.name
       }));
+    },
+    subSimple() {
+      return !!this.sub.row && isSimpleValue(this.sub.row) && this.sub.row.ts.kind === 'none';
+    },
+    subText() {
+      return this.sub.row ? (this.sub.row.custom !== null ? '自定义 JSON' : summarize(this.sub.row.value, 60)) : '';
+    },
+    // 没有路径时，$sub_addr 输入框的读写：写入时才创建，清空即视为未配置
+    subPath: {
+      get() {
+        return this.sub.row ? this.sub.row.value.path : '';
+      },
+      set(v) {
+        if (!this.sub.row) {
+          const row = defToRow(SUB_KEY, '#');
+          this.sub = { row, pos: 0 };
+        }
+        this.sub.row.value.path = v;
+      }
+    },
+    jsonError() {
+      const r = this.parseJsonText();
+      return r.error || '';
     }
   },
   methods: {
+    describeFormat,
+    describeRegex,
+    describeTs,
     open() {
       this.visible = true;
       this.mode = 'visual';
+      this.error = '';
       this.loading = true;
       // 取最新的 config，避免覆盖扩展字段里其他人的修改
       getObject('product', this.product.id).then(res => {
@@ -183,98 +235,52 @@ export default {
             try { obj = JSON.parse(hit.value); } catch (e2) { obj = {}; }
           }
         }
-        this.pre = typeof obj[PRE_KEY] === 'string' ? obj[PRE_KEY] : '';
-        this.rows = this.objectToRows(obj);
-        this.jsonText = JSON.stringify(this.withPre(Object.keys(obj).filter(k => k !== PRE_KEY).reduce((o, k) => { o[k] = obj[k]; return o; }, {})), null, 2);
+        this.applyObject(obj);
+        this.jsonText = JSON.stringify(this.withPre(obj), null, 2);
       }).finally(() => { this.loading = false; });
     },
-    // 一条字段定义 -> 行。常规写法拆成 value / ts 两个取值定义，其余的原样保留
-    defToRow(name, def) {
-      const row = { id: ++rowSeq, name, plain: false, value: newSpec('path'), ts: newSpec('none'), extra: {}, custom: null };
-      const isObj = def !== null && typeof def === 'object' && !Array.isArray(def);
-      if (isObj && def.ref === undefined) {
-        if (def.value === undefined && def.ts === undefined) {
-          row.custom = JSON.stringify(def, null, 2);
-          return row;
-        }
-        const { value, ts, ...extra } = def;
-        row.value = value === undefined ? newSpec('path') : parseSpec(value);
-        row.ts = parseSpec(ts);
-        row.extra = extra;
-        return row;
-      }
-      if (Array.isArray(def)) {
-        row.custom = JSON.stringify(def, null, 2);
-        return row;
-      }
-      // 字段直接写成取值定义（如 "#a/b" 或 {ref, format}）
-      row.plain = true;
-      row.value = parseSpec(def);
-      return row;
-    },
-    objectToRows(obj) {
-      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return [];
-      return Object.keys(obj).filter(name => name !== PRE_KEY).map(name => this.defToRow(name, obj[name]));
+    // JSON 对象 -> 可视化状态
+    applyObject(obj) {
+      this.pre = typeof obj[PRE_KEY] === 'string' ? obj[PRE_KEY] : '';
+      this.sub = subFromObject(obj);
+      this.rows = objectToRows(obj);
+      this.expandKeys = [];
     },
     // 有预处理函数时，把 $pre 放在第一个 key；为空则不写
-    withPre(rest) {
-      const pre = (this.pre || '').trim();
-      return pre ? Object.assign({ [PRE_KEY]: pre }, rest) : rest;
+    withPre(obj) {
+      const pre = obj[PRE_KEY];
+      if (pre === undefined) return obj;
+      const rest = Object.assign({}, obj);
+      delete rest[PRE_KEY];
+      return Object.assign({ [PRE_KEY]: pre }, rest);
     },
     fieldCount(obj) {
-      return Object.keys(obj).filter(k => k !== PRE_KEY).length;
+      return Object.keys(obj).filter(k => k !== PRE_KEY && k !== SUB_KEY).length;
     },
     // 返回 { obj } 或 { error }
     rowsToObject() {
-      const obj = {};
-      for (const row of this.rows) {
-        const name = (row.name || '').trim();
-        if (!name) return { error: '存在未选择标准字段的行' };
-        if (Object.prototype.hasOwnProperty.call(obj, name)) return { error: '标准字段重复：' + name };
-        if (row.custom !== null) {
-          try { obj[name] = JSON.parse(row.custom); } catch (e) {
-            return { error: '字段 ' + name + ' 的 JSON 格式不正确：' + e.message };
-          }
-          continue;
-        }
-        const v = buildSpec(row.value);
-        if (v.error) return { error: '字段 ' + name + ' 的值：' + v.error };
-        const t = buildSpec(row.ts);
-        if (t.error) return { error: '字段 ' + name + ' 的时间戳：' + t.error };
-        if (row.plain && t.skip) {
-          obj[name] = v.value;
-        } else {
-          const def = { value: v.value };
-          if (!t.skip) def.ts = t.value;
-          obj[name] = Object.assign(def, row.extra);
-        }
-      }
-      return { obj: this.withPre(obj) };
+      return rowsToObject(this.rows, this.pre, this.sub);
     },
-    // 简单：只有一个路径（或时间戳的 当前时间/路径/不设置），没有格式转换和正则
-    isPlain(spec) {
-      return spec.fmt === 'none' && !spec.reOn && Object.keys(spec.extra).length === 0;
+    fieldTitle(name) {
+      const t = this.things.find(i => i && i.name === name);
+      return (t && t.title) || '';
     },
-    isSimpleValue(row) {
-      return row.custom === null && row.value.kind === 'path' && this.isPlain(row.value);
+    sourceText(row) {
+      return row.custom !== null ? '自定义' : describeSource(row.value);
     },
-    isSimpleTs(row) {
-      return row.custom === null && ['none', 'current', 'path'].includes(row.ts.kind) && this.isPlain(row.ts);
-    },
-    isAdvanced(row) {
-      return !(this.isSimpleValue(row) && this.isSimpleTs(row)) || this.hasExtra(row);
-    },
-    valueText(row) {
-      return row.custom !== null ? '自定义 JSON' : summarize(row.value, 60);
-    },
-    tsText(row) {
-      return row.custom !== null ? '' : summarize(row.ts, 40);
+    valueBrief(row) {
+      return [describeSource(row.value), describeFormat(row.value), describeRegex(row.value)]
+        .filter((t, i) => i === 0 || t !== '无').join(' · ');
     },
     hasExtra(row) {
       return Object.keys(row.extra).length > 0;
     },
+    onExpandChange(row, expandedRows) {
+      this.expandKeys = expandedRows.map(r => r.id);
+    },
     removeRow(idx) {
-      this.rows.splice(idx, 1);
+      const [row] = this.rows.splice(idx, 1);
+      this.expandKeys = this.expandKeys.filter(id => id !== row.id);
     },
     parseJsonText() {
       let obj;
@@ -283,49 +289,49 @@ export default {
       if (obj[PRE_KEY] !== undefined && typeof obj[PRE_KEY] !== 'string') return { error: '$pre 必须是函数名字符串' };
       return { obj };
     },
-    // 切换标签时在两种形式间同步内容；有错误则留在原标签
-    onModeChange(tab) {
-      const target = tab.name;
-      if (target === 'help') return;
-      if (target === this.lastEditMode) return;
-      this.syncFrom(this.lastEditMode || 'visual', target);
-    },
-    syncFrom(from, to) {
+    // 切换标签时在两种形式间同步内容；有错误时留在原标签，并在原标签内显示错误
+    beforeLeave(to, from) {
+      if (to === from) return true;
       const r = from === 'visual' ? this.rowsToObject() : this.parseJsonText();
       if (r.error) {
-        this.$modal.msgWarning(r.error);
-        this.mode = from;
-        return;
+        this.error = r.error;
+        return false;
       }
+      this.error = '';
       if (to === 'json') this.jsonText = JSON.stringify(r.obj, null, 2);
-      else if (to === 'visual') { this.pre = r.obj[PRE_KEY] || ''; this.rows = this.objectToRows(r.obj); }
+      else this.applyObject(r.obj);
+      return true;
     },
     formatJson() {
       const r = this.parseJsonText();
-      if (r.error) return this.$modal.msgWarning(r.error);
-      this.jsonText = JSON.stringify(r.obj, null, 2);
+      if (r.error) return;
+      this.jsonText = JSON.stringify(this.withPre(r.obj), null, 2);
     },
     hasRow(name) {
       return this.rows.some(r => r.name === name);
     },
     addRow(name) {
-      const row = this.defToRow(name || '', { value: name === '$sub_addr' ? '#sn' : '#' });
+      const row = defToRow(name || '', { value: '#' });
       this.rows.push(row);
+      this.expandKeys = this.expandKeys.concat(row.id);
     },
     addAllThings() {
       let n = 0;
       this.things.forEach(t => {
         if (t && t.name && !this.hasRow(t.name)) {
-          this.addRow(t.name);
+          // 批量生成的行不自动展开
+          this.rows.push(defToRow(t.name, { value: '#' }));
           n++;
         }
       });
-      if (!n) this.$modal.msgWarning('物模型为空或字段已全部添加');
+      if (!n) this.error = '物模型为空或字段已全部添加';
+      else this.error = '';
     },
     save() {
       const r = this.mode === 'json' ? this.parseJsonText() : this.rowsToObject();
-      if (r.error) return this.$modal.msgWarning(r.error);
-      if (this.fieldCount(r.obj) === 0) return this.$modal.msgWarning('请至少配置一个字段');
+      if (r.error) { this.error = r.error; return; }
+      if (this.fieldCount(r.obj) === 0) { this.error = '请至少配置一个字段'; return; }
+      this.error = '';
       const entry = {
         title: '协议转换配置',
         name: CONFIG_KEY,
@@ -345,22 +351,33 @@ export default {
     }
   },
   watch: {
-    mode(v) {
-      if (v !== 'help') this.lastEditMode = v;
-    }
-  },
-  created() {
-    this.lastEditMode = 'visual';
+    jsonText() { if (this.mode === 'json') this.error = ''; }
   }
 };
 </script>
 <style lang="scss" scoped>
+.tabs-wrap { position: relative; }
+.help-btn { position: absolute; right: 0; top: 0; z-index: 1; }
+.err { margin-bottom: 10px; }
 .actions { margin-top: 10px; }
-.pre-box { margin-bottom: 10px; }
-.pre-label { margin-right: 8px; font-size: 13px; }
-.pre-desc { margin-top: 4px; line-height: 1.6; }
+.box {
+  margin-bottom: 12px; padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 4px; background: #fafafa;
+  &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+  &__row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  &__label { width: 130px; flex: none; font-size: 13px; color: #606266; }
+}
+.pre-desc { line-height: 1.6; }
+.f-title { font-weight: 500; }
+.f-name { color: #909399; font-size: 12px; font-family: Menlo, Consolas, monospace; }
+.detail {
+  padding: 8px 20px 12px 40px;
+  &__name { margin-bottom: 8px; }
+  &__label { margin-right: 8px; font-size: 13px; color: #606266; }
+  &__groups { border-top: 0; }
+}
+.group-sum { margin-left: 12px; color: #909399; font-size: 12px; font-weight: normal; }
+.help-body { padding: 0 20px 20px; overflow: auto; }
 .sum { color: #606266; font-size: 12px; font-family: Menlo, Consolas, monospace; word-break: break-all; }
-.is-on { color: #e6a23c; }
 .mono ::v-deep textarea { font-family: Menlo, Consolas, monospace; font-size: 13px; }
 .muted { color: #909399; font-size: 12px; }
 .danger { color: #ff3b30; }
