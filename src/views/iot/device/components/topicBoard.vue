@@ -139,7 +139,7 @@ export default {
       return this.productCredentials.map(c => `${c.label}: ${c.value}`).join('\n');
     },
     authMode() {
-      const m = this.product && (this.product.auth_mode ?? this.product.authMode);
+      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     addrCredentials() {

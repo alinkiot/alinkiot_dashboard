@@ -147,14 +147,14 @@ export default {
   },
   computed: {
     // 空值视为未迁移的旧数据：按原样展示
-    // 后端库没有 auth_mode 列时（如青云、青云2），产品对象不含该键：不渲染认证方式，也不提交
+    // 后端库没有 authMode 列时（如青云、青云2），产品对象不含该键：不渲染认证方式，也不提交 authMode
     hasAuthKey() {
       const p = this.product;
-      return !!p && ['auth_mode', 'authMode'].some(k => Object.prototype.hasOwnProperty.call(p, k));
+      return !!p && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(p, k));
     },
     authMode() {
       if (!this.hasAuthKey) return '';
-      const m = this.product && (this.product.auth_mode ?? this.product.authMode);
+      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
       return this.authOptions.some(o => o.value === m) ? m : '';
     },
     productView() {
@@ -261,7 +261,7 @@ export default {
     saveAuthMode() {
       if (!this.hasAuthKey) return;
       this.authSaving = true;
-      updateObject('product', {id: this.product.id, auth_mode: this.authForm}).then(response => {
+      updateObject('product', {id: this.product.id, authMode: this.authForm}).then(response => {
         if (response.code === 200) {
           this.$modal.msgSuccess('保存成功');
           this.openAuthDialog = false;

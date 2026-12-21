@@ -128,7 +128,7 @@ export default {
   },
   computed: {
     authMode() {
-      const m = this.product && (this.product.auth_mode ?? this.product.authMode);
+      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     // 只有一机一密（或旧数据）才显示设备Key/设置设备密钥入口

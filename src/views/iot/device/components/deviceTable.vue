@@ -323,7 +323,7 @@ export default {
     // 设备行的 product 已被替换为产品对象，认证方式取自产品
     isAddrOnly(row) {
       const p = row && row.product;
-      return !!p && typeof p === 'object' && (p.auth_mode ?? p.authMode) === 'addr_only';
+      return !!p && typeof p === 'object' && (p.authMode ?? p.auth_mode) === 'addr_only';
     },
     queryRelation(table, ids, callback) {
       let arr = [];
