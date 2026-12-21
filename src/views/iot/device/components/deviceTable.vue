@@ -10,7 +10,7 @@
                 <el-checkbox v-if="selectionMode" @change="checked => handleCardSelectionChange(checked, device)" />
                 <span class="device-card__name">{{ device.name }}</span>
                 <el-tag type="danger" size="mini" v-if="isShow('status') && device.status==='1'">禁用</el-tag>
-                <el-tag type="warning" size="mini" effect="plain" v-if="device.authMode === 'addr'">地址认证</el-tag>
+                <el-tag type="warning" size="mini" effect="plain" v-if="isAddrOnly(device)">地址认证</el-tag>
               </div>
               <div class="device-card__header-right">
                 <dict-tag class="device-card__net-type" :options="dict.type.iot_net_type" :value="device.product.netType" v-if="isShow('netType')"/>
@@ -95,7 +95,7 @@
         <el-table-column key="name" label="设备名称" prop="name" align="center">
           <template slot-scope="scope">
             <span>{{ scope.row.name }}</span>
-            <el-tag v-if="scope.row.authMode === 'addr'" type="warning" size="mini" effect="plain" style="margin-left: 6px;">地址认证</el-tag>
+            <el-tag v-if="isAddrOnly(scope.row)" type="warning" size="mini" effect="plain" style="margin-left: 6px;">地址认证</el-tag>
           </template>
         </el-table-column>
         <el-table-column key="addr" label="设备地址" prop="addr" align="center"/>
@@ -320,6 +320,11 @@ export default {
       });
     },
     // 根据设备列表，再次查询关联的产品、项目、状态信息
+    // 设备行的 product 已被替换为产品对象，认证方式取自产品
+    isAddrOnly(row) {
+      const p = row && row.product;
+      return !!p && typeof p === 'object' && (p.auth_mode ?? p.authMode) === 'addr_only';
+    },
     queryRelation(table, ids, callback) {
       let arr = [];
       if(ids.length > 0){

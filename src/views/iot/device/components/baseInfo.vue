@@ -129,11 +129,11 @@ export default {
   computed: {
     authMode() {
       const m = this.product && (this.product.auth_mode ?? this.product.authMode);
-      return ['product_secret', 'device_secret', 'addr'].includes(m) ? m : '';
+      return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     // 只有一机一密（或旧数据）才显示设备Key/设置设备密钥入口
     shownDeviceColumns() {
-      const hide = this.authMode === 'addr' || this.authMode === 'product_secret';
+      const hide = this.authMode === 'addr_only' || this.authMode === 'product_secret';
       return this.device_columns.filter(c => !(hide && c.key === 'dk'));
     }
   },

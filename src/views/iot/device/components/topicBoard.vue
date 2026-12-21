@@ -140,7 +140,7 @@ export default {
     },
     authMode() {
       const m = this.product && (this.product.auth_mode ?? this.product.authMode);
-      return ['product_secret', 'device_secret', 'addr'].includes(m) ? m : '';
+      return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     addrCredentials() {
       if (this.activeProtocol === 'mqtt') {
@@ -154,7 +154,7 @@ export default {
       ];
     },
     authBlocks() {
-      if (this.authMode === 'addr') {
+      if (this.authMode === 'addr_only') {
         return [{
           key: 'addr',
           title: '地址认证',

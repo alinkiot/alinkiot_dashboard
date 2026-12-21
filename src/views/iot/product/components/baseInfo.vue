@@ -16,12 +16,12 @@
         <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
-    <div v-if="authMode === 'addr'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
+    <div v-if="authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
     <el-dialog title="设置认证方式" :visible.sync="openAuthDialog" width="480px" append-to-body>
       <el-radio-group v-model="authForm" class="auth-mode-group">
         <el-radio v-for="o in authOptions" :key="o.value" :label="o.value">{{ o.label }}</el-radio>
       </el-radio-group>
-      <div v-if="authForm === 'addr'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
+      <div v-if="authForm === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
       <div slot="footer">
         <el-button @click="openAuthDialog = false">取消</el-button>
         <el-button type="primary" :loading="authSaving" @click="saveAuthMode">保存</el-button>
@@ -107,7 +107,7 @@ export default {
       authOptions: [
         {value: 'product_secret', label: '一型一密'},
         {value: 'device_secret', label: '一机一密'},
-        {value: 'addr', label: '地址认证'}
+        {value: 'addr_only', label: '地址认证'}
       ],
       openSecretSelector: false,
       secret: { key : '', value : '' },
@@ -157,7 +157,7 @@ export default {
       return {...this.product, authModeLabel: opt ? opt.label : undefined};
     },
     shownColumns() {
-      const hidePk = this.authMode === 'addr' || this.authMode === 'device_secret';
+      const hidePk = this.authMode === 'addr_only' || this.authMode === 'device_secret';
       const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk'));
       const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', click: {icon: 'el-icon-edit'}};
       const i = cols.findIndex(c => c.key === 'pk');
