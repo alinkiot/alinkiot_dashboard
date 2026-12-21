@@ -23,6 +23,7 @@
             >复制全部</el-button>
           </div>
           <template v-if="block.configured">
+            <div v-if="block.note" class="auth-note">{{ block.note }}</div>
             <div class="credential-row" v-for="item in block.credentials" :key="item.label">
               <span class="credential-label">{{ item.label }}</span>
               <code class="credential-value">{{ item.value }}</code>
@@ -137,7 +138,32 @@ export default {
     productCredentialsText() {
       return this.productCredentials.map(c => `${c.label}: ${c.value}`).join('\n');
     },
+    authMode() {
+      const m = this.product && (this.product.auth_mode ?? this.product.authMode);
+      return ['product_secret', 'device_secret', 'addr'].includes(m) ? m : '';
+    },
+    addrCredentials() {
+      if (this.activeProtocol === 'mqtt') {
+        return [
+          { label: '设备地址', value: this.device.addr }
+        ];
+      }
+      return [
+        { label: '设备地址（登录标识）', value: this.device.addr },
+        { label: '心跳', value: 'ping\\r\\n' }
+      ];
+    },
     authBlocks() {
+      if (this.authMode === 'addr') {
+        return [{
+          key: 'addr',
+          title: '地址认证',
+          configured: true,
+          note: '凭设备地址登录，无需密钥',
+          credentials: this.addrCredentials,
+          text: this.addrCredentials.map(c => `${c.label}: ${c.value}`).join('\n')
+        }];
+      }
       const deviceConfigured = !!(this.device.dk && this.device.ds);
       const productConfigured = !!(this.product.pk && this.product.ps);
       const blocks = [
@@ -160,6 +186,8 @@ export default {
         }
       ];
       // 有配置的排前面，未配置的靠后（保持原相对顺序）
+      if (this.authMode === 'device_secret') return blocks.filter(b => b.key === 'device');
+      if (this.authMode === 'product_secret') return blocks.filter(b => b.key === 'product');
       return blocks.slice().sort((a, b) => (b.configured === a.configured ? 0 : (b.configured ? 1 : -1)));
     }
   },
@@ -445,6 +473,11 @@ export default {
       }
     }
   }
+}
+.auth-note {
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 8px;
 }
 </style>
 
