@@ -4,7 +4,12 @@
     <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
         <BaseInfo ref="baseInfo" :id="productId" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()"></BaseInfo>
-        <ExtendEditor ref="extendEditor" table="product" :id="productId" />
+        <!-- 与设备详情一致：扩展字段占左侧 18 栏，与基本信息对齐（小屏占满） -->
+        <el-row>
+          <el-col :span="18" :xs="24" :sm="18">
+            <ExtendEditor ref="extendEditor" table="product" :id="productId" />
+          </el-col>
+        </el-row>
       </el-tab-pane>
       <el-tab-pane label="功能定义" name="thingTab">
         <ThingEditor :product="product" :tabThing="tabThing" @updateThing="updateThing" />
