@@ -4,7 +4,7 @@
       <el-col :span="product ? 18 : 24" :xs="24" :sm="product ? 18 : 24" class="device-detail-fields">
         <TableShow
           title="基本信息"
-          :columns="device_columns"
+          :columns="shownDeviceColumns"
           :item="device"
           :buttons="buttons"
           @click="onClick"
@@ -125,6 +125,17 @@ export default {
       {key: 'doc', title: '帮助文档', type: 'href'}
     ];
     this.load();
+  },
+  computed: {
+    authMode() {
+      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
+      return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
+    },
+    // 只有一机一密（或旧数据）才显示设备Key/设置设备密钥入口
+    shownDeviceColumns() {
+      const hide = this.authMode === 'addr_only' || this.authMode === 'product_secret';
+      return this.device_columns.filter(c => !(hide && c.key === 'dk'));
+    }
   },
   methods: {
     onClick(column) {

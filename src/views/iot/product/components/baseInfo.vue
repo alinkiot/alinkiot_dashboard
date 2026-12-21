@@ -5,8 +5,8 @@
         <TableShow
           title = '基本信息'
           v-if="product"
-          :columns="product_columns"
-          :item="product"
+          :columns="shownColumns"
+          :item="productView"
           @click="onClick"
           @tip-click="onTipClick"
           :buttons="buttons"
@@ -16,6 +16,17 @@
         <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
+    <div v-if="hasAuthKey && authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
+    <el-dialog v-if="hasAuthKey" title="设置认证方式" :visible.sync="openAuthDialog" width="480px" append-to-body>
+      <el-radio-group v-model="authForm" class="auth-mode-group">
+        <el-radio v-for="o in authOptions" :key="o.value" :label="o.value">{{ o.label }}</el-radio>
+      </el-radio-group>
+      <div v-if="authForm === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
+      <div slot="footer">
+        <el-button @click="openAuthDialog = false">取消</el-button>
+        <el-button type="primary" :loading="authSaving" @click="saveAuthMode">保存</el-button>
+      </div>
+    </el-dialog>
     <!-- 没有登记配置编辑器的协议：只读说明 -->
     <el-dialog title="协议说明" :visible.sync="tipDialogOpen" width="520px" append-to-body>
       <ProtocolHelp :html="tipContent" />
@@ -89,6 +100,15 @@ export default {
   data() {
     return {
       product_columns: [],
+      openAuthDialog: false,
+      authSaving: false,
+      authForm: 'product_secret',
+      addrRiskTip: '地址认证：设备仅凭地址登录，无密钥校验，风险由使用者自行承担',
+      authOptions: [
+        {value: 'product_secret', label: '一型一密'},
+        {value: 'device_secret', label: '一机一密'},
+        {value: 'addr_only', label: '地址认证'}
+      ],
       openSecretSelector: false,
       secret: { key : '', value : '' },
       product: undefined,
@@ -124,6 +144,33 @@ export default {
         {key: 'doc', title: '帮助文档', type: 'href'}
       ];
     this.load();
+  },
+  computed: {
+    // 空值视为未迁移的旧数据：按原样展示
+    // 后端库没有 authMode 列时（如青云、青云2），产品对象不含该键：不渲染认证方式，也不提交 authMode
+    hasAuthKey() {
+      const p = this.product;
+      return !!p && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(p, k));
+    },
+    authMode() {
+      if (!this.hasAuthKey) return '';
+      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
+      return this.authOptions.some(o => o.value === m) ? m : '';
+    },
+    productView() {
+      if (!this.product) return this.product;
+      const opt = this.authOptions.find(o => o.value === this.authMode);
+      return {...this.product, authModeLabel: opt ? opt.label : undefined};
+    },
+    shownColumns() {
+      const hidePk = this.authMode === 'addr_only' || this.authMode === 'device_secret';
+      const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk'));
+      const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', click: {icon: 'el-icon-edit'}};
+      if (!this.hasAuthKey) return cols;
+      const i = cols.findIndex(c => c.key === 'pk');
+      if (i >= 0) cols.splice(i, 0, auth); else cols.splice(Math.min(4, cols.length), 0, auth);
+      return cols;
+    }
   },
   watch: {
     id() {
@@ -168,6 +215,9 @@ export default {
         this.openEditDialog = true;
       }else if(column.key === 'goDevices'){
         this.goDeviceList();
+      }else if(column.key === 'authModeLabel'){
+        this.authForm = this.authMode || 'product_secret';
+        this.openAuthDialog = true;
       }else if(column.key === 'ps' || column.key === 'pk'){
         this.secret = {
           key: this.product.pk,
@@ -208,6 +258,19 @@ export default {
       this.load();
       this.openEditDialog = false;
     },
+    saveAuthMode() {
+      if (!this.hasAuthKey) return;
+      this.authSaving = true;
+      updateObject('product', {id: this.product.id, authMode: this.authForm}).then(response => {
+        if (response.code === 200) {
+          this.$modal.msgSuccess('保存成功');
+          this.openAuthDialog = false;
+          this.load();
+        } else {
+          this.$modal.msgError(response.msg || '保存失败');
+        }
+      }).finally(() => { this.authSaving = false; });
+    },
     addSecretDone(){
       this.$refs["keyForm"].validate((valid) => {
         if(valid){
@@ -234,6 +297,17 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.auth-risk-tip {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #e6a23c;
+  i { margin-right: 4px; }
+}
+.auth-mode-group {
+  display: flex;
+  flex-direction: column;
+  .el-radio { margin-bottom: 10px; }
+}
 .product-image-col {
   text-align: center;
 }
