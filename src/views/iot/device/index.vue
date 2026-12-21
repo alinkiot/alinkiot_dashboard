@@ -405,7 +405,11 @@ export default {
   }
 
   ::v-deep .el-input-group__prepend .el-select {
-    width: 100px;
+    // 手机端 _ui-polish.scss 有 `#app .app-container .el-form--inline .el-select { width: 100% }`，
+    // 优先级(含 id)高于本规则；prepend 是 table-cell，100% 会解析成 0，下拉框和箭头被挤出可视区。
+    // 这里用 !important 固定宽度，仅作用于本搜索框
+    width: 100px !important;
+    min-width: 100px;
 
     // 全局 .search-form .el-input { width: 200px } 也会作用到下拉框内部的
     // .el-input，使它比 100px 的下拉框还宽，箭头就溢出到了右侧输入框
