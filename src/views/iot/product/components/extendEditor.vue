@@ -103,6 +103,8 @@ export default {
       isCreate: true,
       columns: [],
       extend:{},
+      // 设备页：产品里定义的字段名（只读继承，名称不可改）
+      inheritedNames: [],
       buttons: [],
       cfgFormRule: {
         type: [
@@ -118,10 +120,14 @@ export default {
     };
   },
   computed: {
-    // 是否为预设字段：编辑状态下且 form.default 为 true。
-    // 预设字段名称不可改、不可删，只能改数据值。
+    // 是否为预设字段：编辑状态下，且名称属于 defaultFields() 预设，
+    // 或（设备页）属于继承自产品的字段。预设字段名称不可改、不可删，只能改数据值。
+    // 不再依据存储数据里的 default 标记判断。
     isPresetField() {
-      return !this.isCreate && !!this.form.default;
+      if (this.isCreate) return false;
+      const name = this.form.name;
+      if (this.defaultFields().some(d => d.name === name)) return true;
+      return this.table === 'device' && this.inheritedNames.indexOf(name) !== -1;
     }
   },
   created() {
@@ -208,8 +214,14 @@ export default {
       return { extend };
     },
     // 将 extendTable 直接写回 config
+    // 运行时的 default（设备页继承自产品、未覆盖的行）不落库；已存的 default 标记一并去除
     buildConfig() {
-      return this.extendTable.slice();
+      return this.extendTable
+        .filter(item => !(this.table === 'device' && item.default === true && this.inheritedNames.indexOf(item.name) !== -1))
+        .map(item => {
+          const { default: _d, ...rest } = item;
+          return rest;
+        });
     },
     itemClick(column) {
       if(column.key === 'addExtend'){
@@ -252,22 +264,10 @@ export default {
     removeOption(idx) {
       this.form.options.splice(idx, 1);
     },
-    // 产品扩展字段的预设默认列表，首次打开时自动补充缺失的字段
+    // 产品扩展字段的预设默认列表，首次打开时自动补充缺失的字段。
+    // 目前没有预设字段（supportImport 由用户按需手动新增）。
     defaultFields() {
-      return [
-        {
-          name: 'supportImport',
-          title: '数据导入',
-          type: 'integer',
-          value: 0,
-          default: true,
-          valueType: 'enum',
-          options: [
-            { label: '关闭', value: 0 },
-            { label: '开启', value: 1 }
-          ]
-        }
-      ];
+      return [];
     },
     // 检查 extendTable 中的预设字段：缺则追加，已存在但缺少标记/枚举配置则补齐。
     // 返回 true 表示有变更需要保存。
@@ -280,9 +280,9 @@ export default {
           changed = true;
           return;
         }
-        // 老数据补齐 default 锁定标记
-        if (!existing.default) {
-          this.$set(existing, 'default', true);
+        // 存储数据中不再保留 default 标记
+        if (existing.default) {
+          this.$delete(existing, 'default');
           changed = true;
         }
         // 老数据补齐枚举值形式配置（不覆盖已有的 value）
@@ -316,15 +316,18 @@ export default {
         const o = response.data;
         const rawCfg = this.parseConfig(o.config);
         const { extend: devExtend } = this.splitConfig(rawCfg);
+        // 存储里的 default 标记已废弃（旧数据遗留），读取时丢弃，下次保存即清除
+        devExtend.forEach(item => { if (item.default !== undefined) delete item.default; });
         if(this.table === 'device' && o.product){
           getObject('product', o.product).then(response => {
             const rawProductCfg = this.parseConfig(response.data.config);
             const { extend: productExtend } = this.splitConfig(rawProductCfg);
+            this.inheritedNames = productExtend.map(item => item.name);
             productExtend.map(item => {
               const arr = devExtend.filter(i => { return i.name === item.name });
               if(arr.length === 0){
-                item.default = true;
-                devExtend.push(item);
+                // 运行时标记：继承自产品、未在设备上覆盖，不写入存储
+                devExtend.push({ ...item, default: true });
               }
             });
             this.extendTable = devExtend;
@@ -332,7 +335,7 @@ export default {
             callback && callback()
           })
         }else{
-          // 产品扩展字段：自动补充预设的默认字段（首次加载时写入，已存在则跳过）
+          // 产品扩展字段：补齐预设字段（目前无预设）；仅在确有变更时静默保存
           const changed = this.ensureDefaultFields(devExtend);
           this.extendTable = devExtend;
           this.createData();
@@ -361,7 +364,7 @@ export default {
     delExtend(){
       const name = this.form.name;
       this.extendTable = this.extendTable.filter(item => {
-        return !item.default && item.name !== name;
+        return item.name !== name;
       });
       const data = {
         id : this.id,
@@ -417,10 +420,6 @@ export default {
           type: this.form.type,
           value: value
         };
-        // 预设字段保留 default 标记，避免保存后丢失锁定状态
-        if (this.form.default) {
-          row.default = true;
-        }
         // 记录值形式；枚举型额外存选项
         if (valueType === 'enum') {
           row.valueType = 'enum';
