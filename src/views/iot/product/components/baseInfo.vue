@@ -16,8 +16,8 @@
         <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
-    <div v-if="authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
-    <el-dialog title="设置认证方式" :visible.sync="openAuthDialog" width="480px" append-to-body>
+    <div v-if="hasAuthKey && authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
+    <el-dialog v-if="hasAuthKey" title="设置认证方式" :visible.sync="openAuthDialog" width="480px" append-to-body>
       <el-radio-group v-model="authForm" class="auth-mode-group">
         <el-radio v-for="o in authOptions" :key="o.value" :label="o.value">{{ o.label }}</el-radio>
       </el-radio-group>
@@ -147,7 +147,13 @@ export default {
   },
   computed: {
     // 空值视为未迁移的旧数据：按原样展示
+    // 后端库没有 auth_mode 列时（如青云、青云2），产品对象不含该键：不渲染认证方式，也不提交
+    hasAuthKey() {
+      const p = this.product;
+      return !!p && ['auth_mode', 'authMode'].some(k => Object.prototype.hasOwnProperty.call(p, k));
+    },
     authMode() {
+      if (!this.hasAuthKey) return '';
       const m = this.product && (this.product.auth_mode ?? this.product.authMode);
       return this.authOptions.some(o => o.value === m) ? m : '';
     },
@@ -160,6 +166,7 @@ export default {
       const hidePk = this.authMode === 'addr_only' || this.authMode === 'device_secret';
       const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk'));
       const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', click: {icon: 'el-icon-edit'}};
+      if (!this.hasAuthKey) return cols;
       const i = cols.findIndex(c => c.key === 'pk');
       if (i >= 0) cols.splice(i, 0, auth); else cols.splice(Math.min(4, cols.length), 0, auth);
       return cols;
@@ -252,6 +259,7 @@ export default {
       this.openEditDialog = false;
     },
     saveAuthMode() {
+      if (!this.hasAuthKey) return;
       this.authSaving = true;
       updateObject('product', {id: this.product.id, auth_mode: this.authForm}).then(response => {
         if (response.code === 200) {
