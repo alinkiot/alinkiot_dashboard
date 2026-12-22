@@ -810,10 +810,13 @@ body.theme-blue {
 //     768px 以下触控与滚动，复杂列表后续再逐页切换为卡片视图。
 // ------------------------------------------------------------------
 @media (max-width: 768px) {
+  // 不要给 .app-main 加 -webkit-overflow-scrolling: touch：iOS Safari 会把它变成
+  // 层叠上下文，页面里没有 append-to-body 的 el-drawer（z-index 2001）被关在里面，
+  // 而 body 下的遮罩 .v-modal（z-index 2000）盖在上面，抽屉看不见也点不到。
+  // iOS 13 起滚动默认就有惯性，这个属性已无其它作用。
   #app .app-main {
     overflow-x: hidden;
     overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
   }
 
   #app .app-container {
