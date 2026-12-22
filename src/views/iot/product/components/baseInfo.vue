@@ -78,6 +78,7 @@ import ProtocolHelp from "@/views/iot/product/components/protocolHelp.vue";
 import {findProtocol} from "@/views/iot/product/components/protocolRegistry";
 import {checkRegx, randomString} from "@/assets/js/iot";
 
+import {detectAuthRecords} from "./authSupport";
 import path from "path";
 import {AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP} from "./authModes";
 
@@ -104,6 +105,8 @@ export default {
   data() {
     return {
       product_columns: [],
+      // 后端有 auth_device（登录方式）时为 true：认证/协议相关设置移到登录方式块，这里隐藏
+      recordMode: false,
       openAuthDialog: false,
       authSaving: false,
       authForm: 'product_secret',
@@ -144,6 +147,7 @@ export default {
         {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
         {key: 'doc', title: '帮助文档', type: 'href'}
       ];
+    detectAuthRecords().then(ok => { this.recordMode = ok; });
     this.load();
   },
   computed: {
@@ -151,7 +155,7 @@ export default {
     // 后端库没有 authMode 列时（如青云、青云2），产品对象不含该键：不渲染认证方式，也不提交 authMode
     hasAuthKey() {
       const p = this.product;
-      return !!p && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(p, k));
+      return !this.recordMode && !!p && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(p, k));
     },
     authMode() {
       if (!this.hasAuthKey) return '';
@@ -165,7 +169,8 @@ export default {
     },
     shownColumns() {
       const hidePk = this.authMode === 'addr_only' || this.authMode === 'device_secret';
-      const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk'));
+      const moved = ['autoRegister', 'pk', 'protocol'];
+      const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk') && !(this.recordMode && moved.includes(c.key)));
       const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', tip: true, click: {icon: 'el-icon-edit'}};
       if (!this.hasAuthKey) return cols;
       const i = cols.findIndex(c => c.key === 'pk');

@@ -133,7 +133,11 @@ export default {
   props: {
     product: { type: Object, required: true },
     protocolName: { type: String, default: '' },
-    helpHtml: { type: String, default: '' }
+    helpHtml: { type: String, default: '' },
+    // 登录方式记录模式：传入记录所在表（auth_device）和记录 id 时，读写该记录的 protocolConfig
+    // （base64 的 JSON 字符串）；不传则沿用产品扩展字段 protocolConfig
+    recordTable: { type: String, default: '' },
+    recordId: { type: [String, Number], default: undefined }
   },
   data() {
     return {
@@ -156,6 +160,9 @@ export default {
     };
   },
   computed: {
+    recordMode() {
+      return !!this.recordTable && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
+    },
     preDicts() {
       const d = this.dict && this.dict.type && this.dict.type.iot_protocol_pre;
       return Array.isArray(d) ? d : [];
@@ -221,6 +228,21 @@ export default {
       this.mode = 'visual';
       this.error = '';
       this.loading = true;
+      if (this.recordMode) {
+        getObject(this.recordTable, this.recordId).then(res => {
+          const raw = res.data && res.data.protocolConfig;
+          let obj = {};
+          if (raw) {
+            try { obj = JSON.parse(decode(raw)); } catch (e) {
+              try { obj = JSON.parse(raw); } catch (e2) { obj = {}; }
+            }
+          }
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
+          this.applyObject(obj);
+          this.jsonText = JSON.stringify(this.withPre(obj), null, 2);
+        }).finally(() => { this.loading = false; });
+        return;
+      }
       // 取最新的 config，避免覆盖扩展字段里其他人的修改
       getObject('product', this.product.id).then(res => {
         const raw = res.data.config;
@@ -332,6 +354,15 @@ export default {
       if (r.error) { this.error = r.error; return; }
       if (this.fieldCount(r.obj) === 0) { this.error = '请至少配置一个字段'; return; }
       this.error = '';
+      if (this.recordMode) {
+        this.saving = true;
+        updateObject(this.recordTable, { id: this.recordId, protocolConfig: encode(JSON.stringify(r.obj)) }).then(() => {
+          this.$modal.msgSuccess('保存成功');
+          this.visible = false;
+          this.$emit('saved');
+        }).finally(() => { this.saving = false; });
+        return;
+      }
       const entry = {
         title: '协议转换配置',
         name: CONFIG_KEY,
