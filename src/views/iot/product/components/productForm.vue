@@ -67,7 +67,11 @@
       </el-form-item>
       <el-form-item v-if="authSupported" prop="authMode">
         <span slot="label">认证方式
-          <el-tooltip placement="top" :content="authModeTip">
+          <el-tooltip placement="top" popper-class="auth-tip-popper">
+            <div slot="content" class="auth-tip">
+              <div v-for="o in authOptions" :key="o.value"><b>{{ o.label }}：</b>{{ o.desc }}</div>
+              <div>{{ authExclusiveTip }}</div>
+            </div>
             <i class="el-icon-question label-tip"></i>
           </el-tooltip>
         </span>
@@ -110,6 +114,7 @@
   </div>
 </template>
 <script>
+import {AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP} from "./authModes";
 import ImageUpload from "@/components/ImageUpload/index.vue";
 import InputTableSelect from "@/components/InputTableSelect";
 import {createObject, updateObject, getObject, queryObject} from "@/api/iot/table";
@@ -153,13 +158,9 @@ export default {
       autoApplied: { authMode: false, autoRegister: null },
       loading: false,
       authSupported: false,
-      authOptions: [
-        {value: 'product_secret', label: '一型一密'},
-        {value: 'device_secret', label: '一机一密'},
-        {value: 'addr_only', label: '地址认证'}
-      ],
-      addrRiskTip: '地址认证：设备仅凭地址登录，无密钥校验，风险由使用者自行承担',
-      authModeTip: '一型一密：同一产品下所有设备共用产品密钥(pk/ps)；一机一密：每台设备使用自己的设备密钥(dk/ds)；地址认证：设备只凭设备地址(SN)登录，无密钥，安全性最低，仅用于协议本身不带密钥的设备。三种方式互斥，选定后设备只能按该方式接入。',
+      authOptions: AUTH_OPTIONS,
+      addrRiskTip: AUTH_ADDR_RISK_TIP,
+      authExclusiveTip: AUTH_EXCLUSIVE_TIP,
       // 表单校验
       rules: {
         name: [
@@ -422,4 +423,9 @@ export default {
     }
   }
 }
+</style>
+<style lang="scss">
+.auth-tip-popper { max-width: 320px; }
+.auth-tip div { line-height: 1.7; margin-bottom: 4px; word-break: break-all; }
+.auth-tip div:last-child { margin-bottom: 0; }
 </style>
