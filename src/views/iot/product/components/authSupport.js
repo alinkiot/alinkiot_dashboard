@@ -34,6 +34,33 @@ export function parseAuthConfig(v) {
   try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
 }
 
+// 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内
+export function readPkPs(rec) {
+  const cfg = parseAuthConfig(rec && rec.authConfig);
+  return { pk: (rec && rec.pk) || cfg.pk || '', ps: cfg.ps || '' };
+}
+
+// 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；
+// 一型一密：pk 为顶层字段，authConfig={"ps"}；其它方式不传 pk（新建时后端生成），authConfig="{}"
+export function buildFormBody(f) {
+  const data = { name: f.name, authMode: f.authMode, protocol: f.protocol, autoRegister: f.autoRegister };
+  if (f.authMode === 'product_secret') {
+    if (f.pk) data.pk = f.pk;
+    data.authConfig = JSON.stringify({ ps: f.ps });
+  } else {
+    data.authConfig = '{}';
+  }
+  return data;
+}
+
+// 产品Key/密钥对话框的请求体：只提交变化的字段；没有变化返回 null
+export function buildSecretBody(id, orig, key, value) {
+  const data = { id };
+  if (key && key !== orig.pk) data.pk = key;
+  if (value !== orig.ps) data.authConfig = JSON.stringify({ ps: value });
+  return Object.keys(data).length > 1 ? data : null;
+}
+
 // 写操作：失败时请求层不弹提示（rawError），由 authErrorMessage 翻译后统一提示
 const write = (method, url, data) => request({ url, method, data, rawError: true });
 export const createAuth = data => write('post', '/system/' + AUTH_TABLE, data);
