@@ -20,9 +20,6 @@
     <el-drawer :title="form.id ? '编辑登录方式' : '添加登录方式'" :visible.sync="formOpen" direction="rtl"
                :size="isMobile ? '92%' : '480px'" append-to-body :wrapper-closable="false">
       <el-form ref="form" :model="form" :rules="rules" label-width="90px" class="auth-form">
-        <el-form-item label="备注名" prop="name">
-          <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
-        </el-form-item>
         <el-form-item label="认证方式" prop="authMode">
           <el-radio-group v-model="form.authMode" class="auth-mode-group">
             <div v-for="o in authOptions" :key="o.value" class="auth-mode-item"
@@ -57,6 +54,9 @@
           <el-alert v-if="form.id" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" />
         </template>
         <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
+        <el-form-item label="标注" prop="name">
+          <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
+        </el-form-item>
       </el-form>
       <div class="auth-form-footer">
         <el-button @click="formOpen = false">取消</el-button>
@@ -155,12 +155,16 @@ export default {
       return this.product && this.product.id;
     },
     // 当前用户自己的记录。后端对普通用户已按 owner 过滤；管理员能看到所有人的，这里按 owner 区分
+    // 当前用户自己的记录。后端对普通用户已按 owner 过滤；管理员能看到所有人的，这里按 owner 区分
     mine() {
       const u = this.$store && this.$store.state && this.$store.state.user;
+      // owner 可能是数字或字符串，也可能是用户名；统一转字符串比较
       const ids = u ? [u.id, u.name].filter(v => v !== undefined && v !== null && v !== '').map(String) : [];
       const own = this.rows.filter(r => ids.includes(String(r.owner)));
       if (own.length) return own;
-      // 普通用户的列表已由服务端按 owner 过滤，全是自己的；只有管理员会看到别人的记录
+      // 兜底：该产品下只有一条记录时视为当前用户的（避免用户信息未就绪或 owner 字段类型不一致时误显示「添加」）
+      if (this.rows.length === 1) return this.rows;
+      // 普通用户的列表已由服务端按 owner 过滤，全是自己的；只有管理员会看到别人的多条记录
       const roles = (u && u.roles) || [];
       const isAdmin = roles.includes('admin') || ((u && u.permissions) || []).includes('*:*:*');
       return isAdmin ? [] : this.rows;
@@ -178,22 +182,23 @@ export default {
         const item = {
           ...rec,
           authModeLabel: opt ? opt.label : rec.authMode,
-          pk: rec.pk || cfg.pk,
-          ps: cfg.ps
+          pk: rec.pk || cfg.pk
         };
         const columns = [
-          { key: 'name', title: '备注名', type: 'text' },
           { key: 'authModeLabel', title: '认证方式', type: 'text', tip: true },
           { key: 'protocol', title: '协议标识', type: 'dict', options: protoOpts, tip: true },
           { key: 'autoRegister', title: '注册类型', type: 'dict', options: regOpts }
         ];
         if (rec.authMode === 'product_secret') {
-          columns.push({ key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-document-copy' } });
-          columns.push({ key: 'ps', title: '产品密钥', type: 'secret', click: { icon: 'el-icon-edit' } });
+          columns.push({
+            key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-edit' },
+            clickExtra: { key: 'pkCopy', icon: 'el-icon-document-copy', title: '复制' }
+          });
         } else {
           columns.push({ key: 'keyHint', title: '密钥', type: 'text' });
           item.keyHint = this.keyHint(rec.authMode);
         }
+        columns.push({ key: 'name', title: '标注', type: 'text' });
         const title = isMine || this.rows.length === 1 ? '登录方式' : '登录方式（用户 ' + rec.owner + '）';
         return {
           id: rec.id, rec, item, columns, title,
@@ -234,8 +239,8 @@ export default {
       if (column.key === 'add') return this.openForm();
       if (column.key === 'edit') return this.openForm(rec);
       if (column.key === 'del') return this.remove(rec);
-      if (column.key === 'pk') return this.copy(rec.pk || parseAuthConfig(rec.authConfig).pk);
-      if (column.key === 'ps') return this.openSecret(rec);
+      if (column.key === 'pkCopy') return this.copy(rec.pk || parseAuthConfig(rec.authConfig).pk);
+      if (column.key === 'pk') return this.openSecret(rec);
     },
     onTipClick(column, rec) {
       if (column.key === 'authModeLabel') {
