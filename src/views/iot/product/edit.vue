@@ -155,8 +155,6 @@ export default {
   font-weight: 500;
   font-size: 21px;
   padding: 4px 0px 4px 0px;
-  // 下面是带边框的区块卡片，留出间距避免标题贴着卡片边框
-  margin-bottom: 12px;
 }
 
 </style>

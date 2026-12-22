@@ -3,7 +3,6 @@
     <el-row class="product-detail-info">
       <el-col :span="product ? 18 : 24" :xs="24" :sm="product ? 18 : 24" class="product-detail-fields">
         <TableShow
-          class="ui-section"
           title = '基本信息'
           v-if="product"
           :columns="shownColumns"

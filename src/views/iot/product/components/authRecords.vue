@@ -5,7 +5,6 @@
     <TableShow
       v-for="r in views"
       :key="r.id"
-      class="ui-section"
       :title="r.title"
       :columns="r.columns"
       :item="r.item"
@@ -13,7 +12,7 @@
       @click="c => onClick(c, r.rec)"
       @tip-click="c => onTipClick(c, r.rec)"
     />
-    <TableShow v-if="!views.length" class="ui-section" title="登录方式" :columns="[]" :buttons="addButtons" @click="onClick" />
+    <TableShow v-if="!views.length" title="登录方式" :columns="[]" :buttons="addButtons" @click="onClick" />
     <div v-else-if="!hasMine" class="auth-add-row">
       <el-button size="small" icon="el-icon-plus" @click="openForm()">添加登录方式</el-button>
     </div>

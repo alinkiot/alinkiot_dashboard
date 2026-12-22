@@ -1,7 +1,6 @@
 <template>
   <div>
     <TableShow
-      class="ui-section"
       title = '扩展字段'
       :columns="columns"
       :item="extend"
