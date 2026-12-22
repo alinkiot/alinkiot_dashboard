@@ -155,12 +155,16 @@ export default {
       return this.product && this.product.id;
     },
     // 当前用户自己的记录。后端对普通用户已按 owner 过滤；管理员能看到所有人的，这里按 owner 区分
+    // 当前用户自己的记录。后端对普通用户已按 owner 过滤；管理员能看到所有人的，这里按 owner 区分
     mine() {
       const u = this.$store && this.$store.state && this.$store.state.user;
+      // owner 可能是数字或字符串，也可能是用户名；统一转字符串比较
       const ids = u ? [u.id, u.name].filter(v => v !== undefined && v !== null && v !== '').map(String) : [];
       const own = this.rows.filter(r => ids.includes(String(r.owner)));
       if (own.length) return own;
-      // 普通用户的列表已由服务端按 owner 过滤，全是自己的；只有管理员会看到别人的记录
+      // 兜底：该产品下只有一条记录时视为当前用户的（避免用户信息未就绪或 owner 字段类型不一致时误显示「添加」）
+      if (this.rows.length === 1) return this.rows;
+      // 普通用户的列表已由服务端按 owner 过滤，全是自己的；只有管理员会看到别人的多条记录
       const roles = (u && u.roles) || [];
       const isAdmin = roles.includes('admin') || ((u && u.permissions) || []).includes('*:*:*');
       return isAdmin ? [] : this.rows;
@@ -178,8 +182,7 @@ export default {
         const item = {
           ...rec,
           authModeLabel: opt ? opt.label : rec.authMode,
-          pk: rec.pk || cfg.pk,
-          ps: cfg.ps
+          pk: rec.pk || cfg.pk
         };
         const columns = [
           { key: 'name', title: '备注名', type: 'text' },
@@ -188,8 +191,10 @@ export default {
           { key: 'autoRegister', title: '注册类型', type: 'dict', options: regOpts }
         ];
         if (rec.authMode === 'product_secret') {
-          columns.push({ key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-document-copy' } });
-          columns.push({ key: 'ps', title: '产品密钥', type: 'secret', click: { icon: 'el-icon-edit' } });
+          columns.push({
+            key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-edit' },
+            clickExtra: { key: 'pkCopy', icon: 'el-icon-document-copy', title: '复制' }
+          });
         } else {
           columns.push({ key: 'keyHint', title: '密钥', type: 'text' });
           item.keyHint = this.keyHint(rec.authMode);
@@ -234,8 +239,8 @@ export default {
       if (column.key === 'add') return this.openForm();
       if (column.key === 'edit') return this.openForm(rec);
       if (column.key === 'del') return this.remove(rec);
-      if (column.key === 'pk') return this.copy(rec.pk || parseAuthConfig(rec.authConfig).pk);
-      if (column.key === 'ps') return this.openSecret(rec);
+      if (column.key === 'pkCopy') return this.copy(rec.pk || parseAuthConfig(rec.authConfig).pk);
+      if (column.key === 'pk') return this.openSecret(rec);
     },
     onTipClick(column, rec) {
       if (column.key === 'authModeLabel') {
