@@ -35,6 +35,11 @@
             <el-option v-for="d in dict.type.iot_protocol_id" :key="d.value" :label="`${d.label}(${d.value})`" :value="d.value" />
           </el-select>
         </el-form-item>
+        <el-form-item v-if="transportSupported" label="通讯协议" prop="transport">
+          <el-select v-model="form.transport" clearable placeholder="通讯协议" style="width:100%">
+            <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="注册类型" prop="autoRegister">
           <el-select v-model="form.autoRegister" placeholder="请选择注册类型" style="width:100%">
             <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
@@ -112,7 +117,7 @@ import { checkRegx, randomString } from '@/assets/js/iot';
 // 后端没有 auth_device 表/接口时整块不渲染，并通过 supported 事件告知父组件。
 export default {
   name: 'AuthRecords',
-  dicts: ['iot_protocol_id', 'iot_auto_register'],
+  dicts: ['iot_protocol_id', 'iot_auto_register', 'iot_auth_transport'],
   components: { TableShow, ProtocolHelp },
   props: {
     product: { type: Object, default: undefined }
@@ -169,12 +174,19 @@ export default {
       const isAdmin = roles.includes('admin') || ((u && u.permissions) || []).includes('*:*:*');
       return isAdmin ? [] : this.rows;
     },
+    // 后端没有 transport 列时记录里没有该键：整列和表单项都隐藏。
+    // 新增时：已有记录则看记录是否带该键；还没有记录无法判断，显示（后端忽略时无副作用）。
+    transportSupported() {
+      if (this.form.id) return this.form.hasTransport;
+      return !this.rows.length || this.rows.some(r => 'transport' in r);
+    },
     hasMine() {
       return this.mine.length > 0;
     },
     views() {
       const protoOpts = this.dict.type.iot_protocol_id;
       const regOpts = this.dict.type.iot_auto_register;
+      const transOpts = this.dict.type.iot_auth_transport || [];
       return this.rows.map(rec => {
         const opt = this.authOptions.find(o => o.value === rec.authMode);
         const isMine = this.mine.includes(rec);
@@ -183,9 +195,16 @@ export default {
           authModeLabel: opt ? opt.label : rec.authMode,
           pk: readPkPs(rec).pk
         };
+        if ('transport' in rec) {
+          const t = rec.transport;
+          const hit = transOpts.find(o => String(o.value) === String(t));
+          // 字典里没有的值显示原值，空值留空（表格显示 --）
+          item.transportLabel = t === '' || t === null || t === undefined ? undefined : (hit ? hit.label : t);
+        }
         const columns = [
           { key: 'authModeLabel', title: '认证方式', type: 'text', tip: true },
           { key: 'protocol', title: '协议标识', type: 'dict', options: protoOpts, tip: true },
+          ...('transport' in rec ? [{ key: 'transportLabel', title: '通讯协议', type: 'text' }] : []),
           { key: 'autoRegister', title: '注册类型', type: 'dict', options: regOpts }
         ];
         if (rec.authMode === 'product_secret') {
@@ -221,7 +240,7 @@ export default {
   methods: {
     randomString,
     emptyForm() {
-      return { id: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, pk: '', ps: '' };
+      return { id: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '' };
     },
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
@@ -280,6 +299,7 @@ export default {
         this.form = {
           id: rec.id, name: rec.name || '', authMode: rec.authMode || 'product_secret',
           protocol: rec.protocol, autoRegister: rec.autoRegister,
+          hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
           pk, ps
         };
       } else {
@@ -298,7 +318,7 @@ export default {
       this.$refs.form.validate(valid => {
         if (!valid) return;
         const f = this.form;
-        const data = buildFormBody(f);
+        const data = buildFormBody(f, this.transportSupported);
         this.saving = true;
         const req = f.id
           ? updateAuth({ ...data, id: f.id })

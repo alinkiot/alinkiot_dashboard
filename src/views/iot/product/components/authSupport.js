@@ -42,8 +42,11 @@ export function readPkPs(rec) {
 
 // 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；
 // 一型一密：pk 为顶层字段，authConfig={"ps"}；其它方式不传 pk（新建时后端生成），authConfig="{}"
-export function buildFormBody(f) {
+// transport（通讯协议）：仅当字段可用且（有值或相对原值有变化，含清空）时提交，否则不带该键
+export function buildFormBody(f, transportSupported = true) {
   const data = { name: f.name, authMode: f.authMode, protocol: f.protocol, autoRegister: f.autoRegister };
+  const cur = f.transport || '';
+  if (transportSupported && (cur || cur !== (f.origTransport || ''))) data.transport = cur;
   if (f.authMode === 'product_secret') {
     if (f.pk) data.pk = f.pk;
     data.authConfig = JSON.stringify({ ps: f.ps });
