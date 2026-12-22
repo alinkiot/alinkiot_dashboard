@@ -221,7 +221,10 @@ body.theme-green {
   }
 
   .el-input-group__prepend .el-select {
-    width: 100px;
+    // !important：手机端 `.el-form--inline .el-select { width: 100% }` 优先级更高，
+    // 而 prepend 是 table-cell，100% 会解析成 0
+    width: 100px !important;
+    min-width: 100px;
     // 全局 .search-form .el-input { width: 200px } 也会作用到下拉框内部的
     // .el-input，使它比 100px 的下拉框还宽，箭头溢出到右侧输入框
     .el-input {
@@ -928,6 +931,19 @@ body.theme-blue {
   #app .app-container .el-form--inline .vue-treeselect {
     width: 100%;
     max-width: 100%;
+  }
+
+  // 前置 / 后置下拉（el-input-group__prepend/append 里的 el-select）。
+  // 上面的 `.el-form--inline .el-select { width: 100% }` 会命中它们，而 prepend/append 是
+  // table-cell（宽度由内容决定），100% 解析成 0，下拉框整个塌掉：只剩一个空的灰框，
+  // 选中的文字和箭头都看不见。这里把宽度还给组件自己：
+  //   - 页面写了固定宽度（scoped 里的 `width: 100px !important`、行内 style）→ 以它为准
+  //   - 没写 → width:auto + min-width，至少保证能放下两三个字和箭头
+  #app .app-container .el-form--inline .el-input-group__prepend .el-select,
+  #app .app-container .el-form--inline .el-input-group__append .el-select {
+    width: auto;
+    min-width: 80px;
+    max-width: none;
   }
 
   #app .app-container .el-form:not(.el-form--inline) .el-form-item {
