@@ -149,6 +149,8 @@ export default {
   data() {
     return {
       form: { status : '0', nodeType: 'device' },
+      // 记录哪些字段的值是“子设备默认值”自动设置的，仅当仍是自动值时才会被还原
+      autoApplied: { authMode: false, autoRegister: null },
       loading: false,
       authSupported: false,
       authOptions: [
@@ -187,6 +189,12 @@ export default {
     }
   },
   watch: {
+    'form.nodeType'() {
+      this.applyNodeTypeDefaults();
+    },
+    authSupported() {
+      this.applyNodeTypeDefaults();
+    },
     'dict.type.iot_auto_register': {
       handler(options) {
         if (!this.product && this.isEmptyAutoRegister() && options && options.length) {
@@ -230,6 +238,44 @@ export default {
     }
   },
   methods: {
+    // 找到“手动注册”选项：优先按 label 含“手动”；唯一匹配才采用，否则再按 remark/value 判断
+    findManualRegisterOption() {
+      const options = this.dict.type.iot_auto_register || [];
+      const uniq = list => (list.length === 1 ? list[0] : null);
+      return uniq(options.filter(d => (d.label || '').includes('手动')))
+        || uniq(options.filter(d => ((d.raw && d.raw.remark) || '').includes('手动')))
+        || uniq(options.filter(d => ['manual', 'hand'].includes(String(d.value).toLowerCase())));
+    },
+    // 仅新建模式：设备类型为子设备时默认 地址认证 + 手动注册；切回其他类型时，若值仍是自动设置的则还原
+    applyNodeTypeDefaults() {
+      if (this.product) return;
+      const applied = this.autoApplied;
+      if (this.form.nodeType === 'children') {
+        if (this.authSupported && !applied.authMode && this.form.authMode !== 'addr_only') {
+          this.$set(this.form, 'authMode', 'addr_only');
+          applied.authMode = true;
+        }
+        if (applied.autoRegister === null) {
+          const opt = this.findManualRegisterOption();
+          if (opt && this.form.autoRegister !== opt.value) {
+            this.form.autoRegister = opt.value;
+            applied.autoRegister = opt.value;
+          }
+        }
+      } else {
+        if (applied.authMode) {
+          if (this.form.authMode === 'addr_only') this.$set(this.form, 'authMode', 'product_secret');
+          applied.authMode = false;
+        }
+        if (applied.autoRegister !== null) {
+          const options = this.dict.type.iot_auto_register;
+          if (this.form.autoRegister === applied.autoRegister && options && options.length) {
+            this.form.autoRegister = options[0].value;
+          }
+          applied.autoRegister = null;
+        }
+      }
+    },
     isEmptyAutoRegister() {
       return this.form.autoRegister === undefined || this.form.autoRegister === null || this.form.autoRegister === '';
     },
@@ -250,6 +296,7 @@ export default {
       }
     },
     reset() {
+      this.autoApplied = { authMode: false, autoRegister: null };
       this.form = { status : '0', nodeType: 'device' };
       if (this.authSupported) this.$set(this.form, 'authMode', 'product_secret');
       this.setDefaultAutoRegister();
