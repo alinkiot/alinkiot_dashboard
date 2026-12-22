@@ -104,7 +104,7 @@ import ProtocolHelp from './protocolHelp.vue';
 import ProtocolConfigEditor from './protocolConfigEditor.vue';
 import { findProtocol } from './protocolRegistry';
 import { AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP } from './authModes';
-import { AUTH_TABLE, AUTH_TABLE_LIVE, detectAuthRecords, parseAuthConfig, createAuth, updateAuth, deleteAuth, authErrorMessage } from './authSupport';
+import { AUTH_TABLE, AUTH_TABLE_LIVE, detectAuthRecords, parseAuthConfig, readPkPs, buildFormBody, buildSecretBody, createAuth, updateAuth, deleteAuth, authErrorMessage } from './authSupport';
 import { queryObject } from '@/api/iot/table';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
@@ -176,13 +176,12 @@ export default {
       const protoOpts = this.dict.type.iot_protocol_id;
       const regOpts = this.dict.type.iot_auto_register;
       return this.rows.map(rec => {
-        const cfg = parseAuthConfig(rec.authConfig);
         const opt = this.authOptions.find(o => o.value === rec.authMode);
         const isMine = this.mine.includes(rec);
         const item = {
           ...rec,
           authModeLabel: opt ? opt.label : rec.authMode,
-          pk: rec.pk || cfg.pk
+          pk: readPkPs(rec).pk
         };
         const columns = [
           { key: 'authModeLabel', title: '认证方式', type: 'text', tip: true },
@@ -277,11 +276,11 @@ export default {
     },
     openForm(rec) {
       if (rec) {
-        const cfg = parseAuthConfig(rec.authConfig);
+        const { pk, ps } = readPkPs(rec);
         this.form = {
           id: rec.id, name: rec.name || '', authMode: rec.authMode || 'product_secret',
           protocol: rec.protocol, autoRegister: rec.autoRegister,
-          pk: rec.pk || cfg.pk || '', ps: cfg.ps || ''
+          pk, ps
         };
       } else {
         const p = this.product || {};
@@ -295,18 +294,11 @@ export default {
       this.formOpen = true;
       this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
     },
-    // pk 是只读生成列，不单独提交；一型一密通过 authConfig 的 {"pk","ps"} 设置，其它方式 authConfig 为 "{}"
-    buildAuthConfig(mode, pk, ps) {
-      return mode === 'product_secret' ? JSON.stringify({ pk, ps }) : '{}';
-    },
     submit() {
       this.$refs.form.validate(valid => {
         if (!valid) return;
         const f = this.form;
-        const data = {
-          name: f.name, authMode: f.authMode, protocol: f.protocol, autoRegister: f.autoRegister,
-          authConfig: this.buildAuthConfig(f.authMode, f.pk, f.ps)
-        };
+        const data = buildFormBody(f);
         this.saving = true;
         const req = f.id
           ? updateAuth({ ...data, id: f.id })
@@ -319,16 +311,18 @@ export default {
       });
     },
     openSecret(rec) {
-      const cfg = parseAuthConfig(rec.authConfig);
-      this.secret = { id: rec.id, key: rec.pk || cfg.pk || '', value: cfg.ps || '' };
+      const { pk, ps } = readPkPs(rec);
+      this.secret = { id: rec.id, key: pk, value: ps, orig: { pk, ps } };
       this.secretOpen = true;
       this.$nextTick(() => this.$refs.keyForm && this.$refs.keyForm.clearValidate());
     },
     saveSecret() {
       this.$refs.keyForm.validate(valid => {
         if (!valid) return;
+        const body = buildSecretBody(this.secret.id, this.secret.orig, this.secret.key, this.secret.value);
+        if (!body) { this.secretOpen = false; return; }
         this.saving = true;
-        updateAuth({ id: this.secret.id, authConfig: JSON.stringify({ pk: this.secret.key, ps: this.secret.value }) })
+        updateAuth(body)
           .then(() => {
             this.$modal.msgSuccess('保存成功');
             this.secretOpen = false;
