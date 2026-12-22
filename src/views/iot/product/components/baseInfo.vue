@@ -16,7 +16,6 @@
         <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
-    <div v-if="hasAuthKey && authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
     <el-dialog v-if="hasAuthKey" title="设置认证方式" :visible.sync="openAuthDialog" width="480px" append-to-body>
       <el-radio-group v-model="authForm" class="auth-mode-group">
         <el-radio v-for="o in authOptions" :key="o.value" :label="o.value">{{ o.label }}</el-radio>
@@ -29,7 +28,7 @@
       </div>
     </el-dialog>
     <!-- 没有登记配置编辑器的协议：只读说明 -->
-    <el-dialog title="协议说明" :visible.sync="tipDialogOpen" width="520px" append-to-body>
+    <el-dialog :title="tipDialogTitle" :visible.sync="tipDialogOpen" width="520px" append-to-body>
       <ProtocolHelp :html="tipContent" />
     </el-dialog>
     <!-- 已登记的协议：按注册表动态渲染各自的配置编辑器 -->
@@ -116,6 +115,7 @@ export default {
       product: undefined,
       openEditDialog: false,
       tipDialogOpen: false,
+      tipDialogTitle: '协议说明',
       tipContent: '',
       protocolName: '',
       editorComp: null,
@@ -167,7 +167,7 @@ export default {
     shownColumns() {
       const hidePk = this.authMode === 'addr_only' || this.authMode === 'device_secret';
       const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk'));
-      const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', click: {icon: 'el-icon-edit'}};
+      const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', tip: true, click: {icon: 'el-icon-edit'}};
       if (!this.hasAuthKey) return cols;
       const i = cols.findIndex(c => c.key === 'pk');
       if (i >= 0) cols.splice(i, 0, auth); else cols.splice(Math.min(4, cols.length), 0, auth);
@@ -183,6 +183,13 @@ export default {
     // 协议设置图标点击：登记过的协议打开各自的配置编辑器，其它协议显示只读说明
     onTipClick(column) {
       if (!this.product) return;
+      if (column.key === 'authModeLabel') {
+        this.tipContent = this.authHelp();
+        this.tipDialogTitle = '认证方式说明';
+        this.tipDialogOpen = true;
+        return;
+      }
+      this.tipDialogTitle = '协议说明';
       const value = this.product.protocol;
       const { entry, hit } = findProtocol(value, column.options);
       this.protocolName = hit && hit.label ? hit.label : String(value);
@@ -194,6 +201,22 @@ export default {
       }
       this.tipContent = this.plainHelp(value, hit);
       this.tipDialogOpen = true;
+    },
+    // 认证方式说明：三种方式各一行，当前方式高亮；地址认证附风险提示
+    authHelp() {
+      const desc = {
+        product_secret: '同一产品下所有设备共用产品密钥(pk/ps)。',
+        device_secret: '每台设备使用自己的设备密钥(dk/ds)。',
+        addr_only: '设备只凭设备地址(SN)登录，无密钥，安全性最低，仅用于协议本身不带密钥的设备。'
+      };
+      const rows = this.authOptions.map(o => {
+        const cur = o.value === this.authMode;
+        const line = '<b>' + o.label + '：</b>' + desc[o.value] + (cur ? '（当前）' : '');
+        return '<p' + (cur ? ' style="color:#409eff;font-weight:bold"' : '') + '>' + line + '</p>';
+      }).join('');
+      const risk = this.authMode === 'addr_only'
+        ? '<p style="color:#e6a23c"><i class="el-icon-warning-outline"></i> ' + this.addrRiskTip + '</p>' : '';
+      return '<div class="protocol-tip">' + rows + '<p>三种方式互斥，选定后设备只能按该方式接入。</p>' + risk + '</div>';
     },
     // 未登记协议的说明：协议名称、标识，加上字典项的 remark
     plainHelp(value, hit) {
