@@ -1,5 +1,6 @@
 // 「登录方式」(auth_device) 能力探测：只有后端有该表和接口时，产品详情页才显示登录方式块，
 // 并隐藏产品上已迁移的认证/协议设置。旧环境（青云等）探测失败时保持原有行为，且不弹任何提示。
+import request from '@/utils/request';
 import { queryObject } from '@/api/iot/table';
 import { silentProbe } from '@/utils/request';
 
@@ -25,4 +26,22 @@ export function parseAuthConfig(v) {
   if (!v) return {};
   if (typeof v === 'object') return v;
   try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+
+// 写操作：失败时请求层不弹提示（rawError），由 authErrorMessage 翻译后统一提示
+const write = (method, url, data) => request({ url, method, data, rawError: true });
+export const createAuth = data => write('post', '/system/' + AUTH_TABLE, data);
+export const updateAuth = data => write('put', '/system/' + AUTH_TABLE, data);
+export const deleteAuth = id => write('delete', '/system/' + AUTH_TABLE + '/' + id);
+
+export const MSG_PK_USED = '产品密钥 pk 已被使用';
+export const MSG_HAS_RECORD = '该产品下你已有登录方式';
+
+// 后端当前返回 MySQL 唯一键冲突原文，按键名翻译；以后改为固定中文提示时原样显示。
+// 返回 { msg, duplicateOwner }
+export function authErrorMessage(err) {
+  const text = String((err && err.message) || err || '');
+  if (/uk_pk/.test(text)) return { msg: MSG_PK_USED, duplicateOwner: false };
+  if (/uk_product_owner/.test(text)) return { msg: MSG_HAS_RECORD, duplicateOwner: true };
+  return { msg: text || '操作失败', duplicateOwner: text.indexOf(MSG_HAS_RECORD) >= 0 };
 }

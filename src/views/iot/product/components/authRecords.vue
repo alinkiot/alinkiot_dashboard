@@ -102,8 +102,8 @@ import ProtocolHelp from './protocolHelp.vue';
 import ProtocolConfigEditor from './protocolConfigEditor.vue';
 import { findProtocol } from './protocolRegistry';
 import { AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP } from './authModes';
-import { AUTH_TABLE, detectAuthRecords, parseAuthConfig } from './authSupport';
-import { queryObject, createObject, updateObject, delObject } from '@/api/iot/table';
+import { AUTH_TABLE, detectAuthRecords, parseAuthConfig, createAuth, updateAuth, deleteAuth, authErrorMessage } from './authSupport';
+import { queryObject } from '@/api/iot/table';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
 // 产品「登录方式」块：列出当前用户在该产品下的 auth_device 记录（一人一产品一条）。
@@ -322,14 +322,13 @@ export default {
         };
         this.saving = true;
         const req = f.id
-          ? updateObject(AUTH_TABLE, { ...data, id: f.id })
-          : createObject(AUTH_TABLE, { ...data, productId: this.productId });
-        // 失败提示由请求层按服务端返回的 msg 弹出
+          ? updateAuth({ ...data, id: f.id })
+          : createAuth({ ...data, productId: this.productId });
         req.then(() => {
           this.$modal.msgSuccess('保存成功');
           this.formOpen = false;
           return this.load();
-        }).catch(() => {}).finally(() => { this.saving = false; });
+        }).catch(e => this.onWriteError(e, true)).finally(() => { this.saving = false; });
       });
     },
     openSecret(rec) {
@@ -342,17 +341,26 @@ export default {
       this.$refs.keyForm.validate(valid => {
         if (!valid) return;
         this.saving = true;
-        updateObject(AUTH_TABLE, { id: this.secret.id, authConfig: JSON.stringify({ pk: this.secret.key, ps: this.secret.value }) })
+        updateAuth({ id: this.secret.id, authConfig: JSON.stringify({ pk: this.secret.key, ps: this.secret.value }) })
           .then(() => {
             this.$modal.msgSuccess('保存成功');
             this.secretOpen = false;
             return this.load();
-          }).catch(() => {}).finally(() => { this.saving = false; });
+          }).catch(e => this.onWriteError(e, false)).finally(() => { this.saving = false; });
       });
+    },
+    // 唯一键冲突翻译成中文提示；已有登录方式时关闭表单并刷新列表，让「编辑」按钮出现
+    onWriteError(e, closeForm) {
+      const { msg, duplicateOwner } = authErrorMessage(e);
+      this.$modal.msgError(msg);
+      if (duplicateOwner) {
+        if (closeForm) this.formOpen = false;
+        return this.load();
+      }
     },
     remove(rec) {
       this.$modal.confirm('确认删除登录方式「' + (rec.name || rec.id) + '」？删除后使用它接入的设备将无法登录。').then(() => {
-        return delObject(AUTH_TABLE, rec.id);
+        return deleteAuth(rec.id).catch(e => { this.$modal.msgError(authErrorMessage(e).msg); throw e; });
       }).then(() => {
         this.$modal.msgSuccess('删除成功');
         return this.load();

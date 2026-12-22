@@ -117,7 +117,12 @@ service.interceptors.response.use(res => {
   }
 )
 
+// 配置了 rawError 的请求：失败时不弹提示，把服务端原始 msg 放进 Error 交给调用方处理（401 仍走统一登录处理）
 function handle_request(res, code) {
+  if (code !== 200 && code !== 401 && res.config && res.config.rawError === true) {
+    const m = (res.data && res.data.msg) || errorCode[code] || errorCode['default']
+    return Promise.reject(new Error(typeof m === 'string' ? m : String(m)))
+  }
   if (code !== 200 && isSilentProbe(res.config && res.config.url)) return Promise.reject(new Error('probe failed'))
   // 获取错误信息
   const msg = errorCode[code] || res.data.msg || errorCode['default']
