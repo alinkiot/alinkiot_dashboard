@@ -21,6 +21,7 @@
       <el-radio-group v-model="authForm" class="auth-mode-group">
         <el-radio v-for="o in authOptions" :key="o.value" :label="o.value">{{ o.label }}</el-radio>
       </el-radio-group>
+      <div class="auth-mode-desc">{{ authModeTip }}</div>
       <div v-if="authForm === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
       <div slot="footer">
         <el-button @click="openAuthDialog = false">取消</el-button>
@@ -103,6 +104,7 @@ export default {
       openAuthDialog: false,
       authSaving: false,
       authForm: 'product_secret',
+      authModeTip: '一型一密：同一产品下所有设备共用产品密钥(pk/ps)；一机一密：每台设备使用自己的设备密钥(dk/ds)；地址认证：设备只凭设备地址(SN)登录，无密钥，安全性最低，仅用于协议本身不带密钥的设备。三种方式互斥，选定后设备只能按该方式接入。',
       addrRiskTip: '地址认证：设备仅凭地址登录，无密钥校验，风险由使用者自行承担',
       authOptions: [
         {value: 'product_secret', label: '一型一密'},
@@ -302,6 +304,12 @@ export default {
   font-size: 13px;
   color: #e6a23c;
   i { margin-right: 4px; }
+}
+.auth-mode-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #909399;
 }
 .auth-mode-group {
   display: flex;

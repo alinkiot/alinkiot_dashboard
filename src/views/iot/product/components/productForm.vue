@@ -7,7 +7,7 @@
         <el-step title="步骤3" description="连接上云、查看实时数据"></el-step>
       </el-steps>
     </el-card>
-    <el-form ref="form" :model="form" :rules="rules" label-width="80px">
+    <el-form ref="form" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="产品名称" prop="name">
         <el-input v-model="form.name" placeholder="请输入产品名称"/>
       </el-form-item>
@@ -50,7 +50,12 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="注册类型" prop="autoRegister">
+      <el-form-item prop="autoRegister">
+        <span slot="label">注册类型
+          <el-tooltip placement="top" :content="autoRegisterTip">
+            <i class="el-icon-question label-tip"></i>
+          </el-tooltip>
+        </span>
         <el-select v-model="form.autoRegister" placeholder="请选择注册类型">
           <el-option
             v-for="dict in dict.type.iot_auto_register"
@@ -59,6 +64,17 @@
             :value="dict.value"
           />
         </el-select>
+      </el-form-item>
+      <el-form-item v-if="authSupported" prop="authMode">
+        <span slot="label">认证方式
+          <el-tooltip placement="top" :content="authModeTip">
+            <i class="el-icon-question label-tip"></i>
+          </el-tooltip>
+        </span>
+        <el-select v-model="form.authMode" placeholder="请选择认证方式">
+          <el-option v-for="o in authOptions" :key="o.value" :label="o.label" :value="o.value"/>
+        </el-select>
+        <div v-if="form.authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
       </el-form-item>
       <el-form-item label="通讯方式" prop="netType">
         <el-select v-model="form.netType" placeholder="请选择通讯方式">
@@ -96,7 +112,19 @@
 <script>
 import ImageUpload from "@/components/ImageUpload/index.vue";
 import InputTableSelect from "@/components/InputTableSelect";
-import {createObject, updateObject, getObject} from "@/api/iot/table";
+import {createObject, updateObject, getObject, queryObject} from "@/api/iot/table";
+
+const hasAuthKey = o => !!o && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(o, k));
+// 新建时无产品对象：探测一次后端是否支持 authMode 列（青云旧服务无此列），结果缓存
+let authSupportPromise = null;
+function detectAuthSupport() {
+  if (!authSupportPromise) {
+    authSupportPromise = queryObject('product', {pageNum: 1, pageSize: 1})
+      .then(res => !!(res && res.rows && res.rows.length && hasAuthKey(res.rows[0])))
+      .catch(() => { authSupportPromise = null; return false; });
+  }
+  return authSupportPromise;
+}
 
 export default {
   name: "ProductEdit",
@@ -122,6 +150,14 @@ export default {
     return {
       form: { status : '0', nodeType: 'device' },
       loading: false,
+      authSupported: false,
+      authOptions: [
+        {value: 'product_secret', label: '一型一密'},
+        {value: 'device_secret', label: '一机一密'},
+        {value: 'addr_only', label: '地址认证'}
+      ],
+      addrRiskTip: '地址认证：设备仅凭地址登录，无密钥校验，风险由使用者自行承担',
+      authModeTip: '一型一密：同一产品下所有设备共用产品密钥(pk/ps)；一机一密：每台设备使用自己的设备密钥(dk/ds)；地址认证：设备只凭设备地址(SN)登录，无密钥，安全性最低，仅用于协议本身不带密钥的设备。三种方式互斥，选定后设备只能按该方式接入。',
       // 表单校验
       rules: {
         name: [
@@ -141,6 +177,14 @@ export default {
         ]
       }
     };
+  },
+  computed: {
+    autoRegisterTip() {
+      const base = '决定未在平台建档的设备首次连接时是否自动创建（以所选项含义为准）';
+      const opt = (this.dict.type.iot_auto_register || []).find(d => d.value === this.form.autoRegister);
+      const remark = opt && opt.raw && opt.raw.remark;
+      return remark ? `${base}。${opt.label}：${remark}` : base;
+    }
   },
   watch: {
     'dict.type.iot_auto_register': {
@@ -172,7 +216,15 @@ export default {
         status: this.product.status,
         img: this.product.img
       }
+      if (hasAuthKey(this.product)) {
+        this.authSupported = true;
+        this.form.authMode = this.product.authMode ?? this.product.auth_mode ?? 'product_secret';
+      }
     } else {
+      detectAuthSupport().then(ok => {
+        this.authSupported = ok;
+        if (ok && !this.form.authMode) this.$set(this.form, 'authMode', 'product_secret');
+      });
       this.setDefaultAutoRegister();
       this.setDefaultCategory();
     }
@@ -199,6 +251,7 @@ export default {
     },
     reset() {
       this.form = { status : '0', nodeType: 'device' };
+      if (this.authSupported) this.$set(this.form, 'authMode', 'product_secret');
       this.setDefaultAutoRegister();
       this.setDefaultCategory();
     },
@@ -219,6 +272,7 @@ export default {
     submitForm: function () {
       this.$refs["form"].validate(valid => {
         if (valid) {
+          if (!this.authSupported) this.$delete(this.form, 'authMode');
           this.loading = true;
           if (this.product) {
             updateObject('product', this.form).then(response => {
@@ -243,6 +297,19 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+
+.label-tip {
+  margin-left: 2px;
+  color: #909399;
+  cursor: pointer;
+}
+
+.auth-risk-tip {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e6a23c;
+  i { margin-right: 4px; }
+}
 
 ::v-deep {
   .el-button--small.is-circle{
