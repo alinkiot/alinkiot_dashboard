@@ -11,6 +11,8 @@
           @tip-click="onTipClick"
           :buttons="buttons"
         />
+        <!-- 登录方式、扩展字段等后续区块放进同一左栏，右侧产品图片不会把它们顶到图片下方 -->
+        <slot />
       </el-col>
       <el-col :span="6" :xs="24" :sm="6" v-if="product" class="product-image-col" :class="{'is-empty': !product.img}">
         <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>

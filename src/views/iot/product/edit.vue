@@ -3,19 +3,11 @@
     <div class="product-title">{{product.name}}</div>
     <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
-        <BaseInfo ref="baseInfo" :id="productId" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()"></BaseInfo>
-        <!-- 登录方式：后端有 auth_device 时才显示，宽度与基本信息一致 -->
-        <el-row>
-          <el-col :span="18" :xs="24" :sm="18">
-            <AuthRecords :product="product" />
-          </el-col>
-        </el-row>
-        <!-- 与设备详情一致：扩展字段占左侧 18 栏，与基本信息对齐（小屏占满） -->
-        <el-row>
-          <el-col :span="18" :xs="24" :sm="18">
-            <ExtendEditor ref="extendEditor" table="product" :id="productId" />
-          </el-col>
-        </el-row>
+        <BaseInfo ref="baseInfo" :id="productId" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()">
+          <!-- 与设备详情一致：登录方式、扩展字段与基本信息同在左侧 18 栏（小屏占满），右侧是产品图片 -->
+          <AuthRecords :product="product" />
+          <ExtendEditor ref="extendEditor" table="product" :id="productId" />
+        </BaseInfo>
       </el-tab-pane>
       <el-tab-pane label="功能定义" name="thingTab">
         <ThingEditor :product="product" :tabThing="tabThing" @updateThing="updateThing" />
