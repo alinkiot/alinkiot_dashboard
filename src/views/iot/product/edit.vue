@@ -4,6 +4,12 @@
     <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
         <BaseInfo ref="baseInfo" :id="productId" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()"></BaseInfo>
+        <!-- 登录方式：后端有 auth_device 时才显示，宽度与基本信息一致 -->
+        <el-row>
+          <el-col :span="18" :xs="24" :sm="18">
+            <AuthRecords :product="product" />
+          </el-col>
+        </el-row>
         <!-- 与设备详情一致：扩展字段占左侧 18 栏，与基本信息对齐（小屏占满） -->
         <el-row>
           <el-col :span="18" :xs="24" :sm="18">
@@ -36,6 +42,7 @@ import ExtendEditor from "./components/extendEditor";
 import ControlEditor from "./components/controlEditor";
 import TopicEditor from "./components/topicEditor";
 import {updateObject} from "@/api/iot/table";
+import AuthRecords from "./components/authRecords";
 import BaseInfo from "@/views/iot/product/components/baseInfo.vue";
 
 export default {
@@ -50,6 +57,7 @@ export default {
   ],
   components: {
     BaseInfo,
+    AuthRecords,
     InputTableSelect,
     ThingEditor,
     ExtendEditor,

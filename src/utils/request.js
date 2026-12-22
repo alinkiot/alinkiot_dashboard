@@ -11,6 +11,11 @@ import { saveAs } from 'file-saver'
 let downloadLoadingInstance;
 // 是否显示重新登录
 export let isRelogin = { show: false };
+// 能力探测时静默失败：on 为 true 期间，指向 probe 路径的失败请求不弹错误提示（如旧环境没有该接口）
+export const silentProbe = { on: false, path: '' };
+function isSilentProbe(url) {
+  return silentProbe.on && !!silentProbe.path && String(url || '').indexOf(silentProbe.path) >= 0;
+}
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 // 创建axios实例
@@ -87,6 +92,7 @@ service.interceptors.response.use(res => {
   },
   error => {
     const res = error.response
+    if (isSilentProbe(error.config && error.config.url)) return Promise.reject(error)
     if (res && (res.status === 401 || res.status === 403 || res.status === 500 || res.status === 400 || res.status === 404)){
       const code = res.data.code ? res.data.code : res.status
       return handle_request(res, code)
@@ -111,7 +117,13 @@ service.interceptors.response.use(res => {
   }
 )
 
+// 配置了 rawError 的请求：失败时不弹提示，把服务端原始 msg 放进 Error 交给调用方处理（401 仍走统一登录处理）
 function handle_request(res, code) {
+  if (code !== 200 && code !== 401 && res.config && res.config.rawError === true) {
+    const m = (res.data && res.data.msg) || errorCode[code] || errorCode['default']
+    return Promise.reject(new Error(typeof m === 'string' ? m : String(m)))
+  }
+  if (code !== 200 && isSilentProbe(res.config && res.config.url)) return Promise.reject(new Error('probe failed'))
   // 获取错误信息
   const msg = errorCode[code] || res.data.msg || errorCode['default']
   if (code === 401) {
