@@ -6,6 +6,11 @@ import { silentProbe } from '@/utils/request';
 
 export const AUTH_TABLE = 'auth_device';
 
+// auth_device 是否已是设备认证/协议解析实际读取的数据源。
+// false：后端仍按 sys_product 旧列认证和解析，登录方式块只是联调（带提示条），产品页原有控件全部保留且照常生效。
+// true：后端第二步完成（读新表并回写产品表）后，由后续 PR 改为 true，此时隐藏产品页上已迁移的控件。
+export const AUTH_TABLE_LIVE = false;
+
 let promise = null;
 // 每次页面加载只探测一次（含失败结果）；返回 Promise<boolean>。
 export function detectAuthRecords() {

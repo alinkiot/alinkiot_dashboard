@@ -78,7 +78,7 @@ import ProtocolHelp from "@/views/iot/product/components/protocolHelp.vue";
 import {findProtocol} from "@/views/iot/product/components/protocolRegistry";
 import {checkRegx, randomString} from "@/assets/js/iot";
 
-import {detectAuthRecords} from "./authSupport";
+import {detectAuthRecords, AUTH_TABLE_LIVE} from "./authSupport";
 import path from "path";
 import {AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP} from "./authModes";
 
@@ -105,7 +105,7 @@ export default {
   data() {
     return {
       product_columns: [],
-      // 后端有 auth_device（登录方式）时为 true：认证/协议相关设置移到登录方式块，这里隐藏
+      // 后端有 auth_device 且 AUTH_TABLE_LIVE 为 true（后端已改读新表）时为 true：认证/协议相关设置移到登录方式块，这里隐藏
       recordMode: false,
       openAuthDialog: false,
       authSaving: false,
@@ -147,7 +147,7 @@ export default {
         {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
         {key: 'doc', title: '帮助文档', type: 'href'}
       ];
-    detectAuthRecords().then(ok => { this.recordMode = ok; });
+    detectAuthRecords().then(ok => { this.recordMode = ok && AUTH_TABLE_LIVE; });
     this.load();
   },
   computed: {

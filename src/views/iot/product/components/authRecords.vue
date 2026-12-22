@@ -1,5 +1,7 @@
 <template>
   <div v-if="supported && productId" class="auth-records">
+    <el-alert v-if="!live" class="auth-live-tip" type="warning" show-icon :closable="false"
+              title="联调中：此处修改暂不影响设备登录，实际生效的仍是产品基本信息里的认证方式、密钥和协议配置。" />
     <TableShow
       v-for="r in views"
       :key="r.id"
@@ -102,7 +104,7 @@ import ProtocolHelp from './protocolHelp.vue';
 import ProtocolConfigEditor from './protocolConfigEditor.vue';
 import { findProtocol } from './protocolRegistry';
 import { AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP } from './authModes';
-import { AUTH_TABLE, detectAuthRecords, parseAuthConfig, createAuth, updateAuth, deleteAuth, authErrorMessage } from './authSupport';
+import { AUTH_TABLE, AUTH_TABLE_LIVE, detectAuthRecords, parseAuthConfig, createAuth, updateAuth, deleteAuth, authErrorMessage } from './authSupport';
 import { queryObject } from '@/api/iot/table';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
@@ -118,6 +120,7 @@ export default {
   data() {
     return {
       supported: false,
+      live: AUTH_TABLE_LIVE,
       rows: [],
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
@@ -370,6 +373,7 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+.auth-live-tip { margin-bottom: 10px; }
 .auth-add-row { margin: 0 0 12px; }
 .auth-form { padding: 0 20px; }
 .auth-form-footer { padding: 10px 20px; text-align: right; }
