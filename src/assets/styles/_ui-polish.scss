@@ -822,6 +822,13 @@ body.theme-blue {
     border-radius: 10px;
   }
 
+  // 下拉面板只有 min-width（等于选择框宽度），遇到长选项会撑到比屏幕还宽，
+  // popper.js 为避免右侧溢出会把它整体左移，左边缘跑出屏幕。限制最大宽度，
+  // 长选项由 el-select-dropdown__item 自带的省略号截断。
+  body .el-select-dropdown {
+    max-width: calc(100vw - 16px);
+  }
+
   // 标签内容在独立滚动层中滑动，左右箭头留在 nav-wrap 两端。
   .el-tabs__nav-wrap.is-scrollable:not(.is-left):not(.is-right) {
     overflow: hidden;
