@@ -20,9 +20,6 @@
     <el-drawer :title="form.id ? '编辑登录方式' : '添加登录方式'" :visible.sync="formOpen" direction="rtl"
                :size="isMobile ? '92%' : '480px'" append-to-body :wrapper-closable="false">
       <el-form ref="form" :model="form" :rules="rules" label-width="90px" class="auth-form">
-        <el-form-item label="备注名" prop="name">
-          <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
-        </el-form-item>
         <el-form-item label="认证方式" prop="authMode">
           <el-radio-group v-model="form.authMode" class="auth-mode-group">
             <div v-for="o in authOptions" :key="o.value" class="auth-mode-item"
@@ -57,6 +54,9 @@
           <el-alert v-if="form.id" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" />
         </template>
         <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
+        <el-form-item label="标注" prop="name">
+          <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
+        </el-form-item>
       </el-form>
       <div class="auth-form-footer">
         <el-button @click="formOpen = false">取消</el-button>
@@ -185,7 +185,6 @@ export default {
           pk: rec.pk || cfg.pk
         };
         const columns = [
-          { key: 'name', title: '备注名', type: 'text' },
           { key: 'authModeLabel', title: '认证方式', type: 'text', tip: true },
           { key: 'protocol', title: '协议标识', type: 'dict', options: protoOpts, tip: true },
           { key: 'autoRegister', title: '注册类型', type: 'dict', options: regOpts }
@@ -199,6 +198,7 @@ export default {
           columns.push({ key: 'keyHint', title: '密钥', type: 'text' });
           item.keyHint = this.keyHint(rec.authMode);
         }
+        columns.push({ key: 'name', title: '标注', type: 'text' });
         const title = isMine || this.rows.length === 1 ? '登录方式' : '登录方式（用户 ' + rec.owner + '）';
         return {
           id: rec.id, rec, item, columns, title,
