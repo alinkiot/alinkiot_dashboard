@@ -64,11 +64,43 @@ export default {
 
 <style lang="scss" scoped>
 .app-breadcrumb.el-breadcrumb {
-  display: inline-block;
+  display: block;
   font-size: 13px;
   line-height: 64px;
   margin-left: 8px;
   letter-spacing: 0;
+  white-space: nowrap;
+
+  // 层级单行排列；过长时前面的层级各自省略，最后一级保持完整可见
+  > span {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  ::v-deep .el-breadcrumb__item {
+    display: flex;
+    float: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    // 前面的层级至少保留约两个字 + 省略号，不会被压成只剩分隔符
+    &:not(:last-child) {
+      min-width: 4.5em;
+    }
+    &:last-child {
+      flex-shrink: 0;
+      max-width: 100%;
+    }
+  }
+  ::v-deep .el-breadcrumb__inner {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  ::v-deep .el-breadcrumb__separator {
+    flex-shrink: 0;
+  }
 
   .redirect {
     color: #86868b;
@@ -80,6 +112,13 @@ export default {
     color: #1d1d1f;
     font-weight: 500;
     cursor: text;
+  }
+}
+
+// 窄屏（顶栏只剩约 160px）放不下多级，只保留当前页，保证它完整可见
+@media (max-width: 768px) {
+  .app-breadcrumb.el-breadcrumb ::v-deep .el-breadcrumb__item:not(:last-child) {
+    display: none;
   }
 }
 
