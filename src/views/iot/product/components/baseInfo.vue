@@ -16,11 +16,14 @@
         <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
       </el-col>
     </el-row>
-    <el-dialog v-if="hasAuthKey" title="设置认证方式" :visible.sync="openAuthDialog" width="480px" append-to-body>
+    <el-dialog v-if="hasAuthKey" title="设置认证方式" :visible.sync="openAuthDialog" width="480px" custom-class="auth-mode-dialog" append-to-body>
       <el-radio-group v-model="authForm" class="auth-mode-group">
-        <el-radio v-for="o in authOptions" :key="o.value" :label="o.value">{{ o.label }}</el-radio>
+        <div v-for="o in authOptions" :key="o.value" class="auth-mode-item"
+             :class="{'is-active': authForm === o.value}" @click="authForm = o.value">
+          <el-radio :label="o.value">{{ o.label }}</el-radio>
+          <div class="auth-mode-desc">{{ o.desc }}</div>
+        </div>
       </el-radio-group>
-      <div class="auth-mode-desc">{{ authModeTip }}</div>
       <div v-if="authForm === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
       <div slot="footer">
         <el-button @click="openAuthDialog = false">取消</el-button>
@@ -76,6 +79,7 @@ import {findProtocol} from "@/views/iot/product/components/protocolRegistry";
 import {checkRegx, randomString} from "@/assets/js/iot";
 
 import path from "path";
+import {AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP} from "./authModes";
 
 export default {
   components: {
@@ -103,13 +107,8 @@ export default {
       openAuthDialog: false,
       authSaving: false,
       authForm: 'product_secret',
-      authModeTip: '一型一密：同一产品下所有设备共用产品密钥(pk/ps)；一机一密：每台设备使用自己的设备密钥(dk/ds)；地址认证：设备只凭设备地址(SN)登录，无密钥，安全性最低，仅用于协议本身不带密钥的设备。三种方式互斥，选定后设备只能按该方式接入。',
-      addrRiskTip: '地址认证：设备仅凭地址登录，无密钥校验，风险由使用者自行承担',
-      authOptions: [
-        {value: 'product_secret', label: '一型一密'},
-        {value: 'device_secret', label: '一机一密'},
-        {value: 'addr_only', label: '地址认证'}
-      ],
+      addrRiskTip: AUTH_ADDR_RISK_TIP,
+      authOptions: AUTH_OPTIONS,
       openSecretSelector: false,
       secret: { key : '', value : '' },
       product: undefined,
@@ -204,19 +203,14 @@ export default {
     },
     // 认证方式说明：三种方式各一行，当前方式高亮；地址认证附风险提示
     authHelp() {
-      const desc = {
-        product_secret: '同一产品下所有设备共用产品密钥(pk/ps)。',
-        device_secret: '每台设备使用自己的设备密钥(dk/ds)。',
-        addr_only: '设备只凭设备地址(SN)登录，无密钥，安全性最低，仅用于协议本身不带密钥的设备。'
-      };
       const rows = this.authOptions.map(o => {
         const cur = o.value === this.authMode;
-        const line = '<b>' + o.label + '：</b>' + desc[o.value] + (cur ? '（当前）' : '');
+        const line = '<b>' + o.label + '：</b>' + o.desc + (cur ? '（当前）' : '');
         return '<p' + (cur ? ' style="color:#409eff;font-weight:bold"' : '') + '>' + line + '</p>';
       }).join('');
       const risk = this.authMode === 'addr_only'
         ? '<p style="color:#e6a23c"><i class="el-icon-warning-outline"></i> ' + this.addrRiskTip + '</p>' : '';
-      return '<div class="protocol-tip">' + rows + '<p>三种方式互斥，选定后设备只能按该方式接入。</p>' + risk + '</div>';
+      return '<div class="protocol-tip">' + rows + '<p>' + AUTH_EXCLUSIVE_TIP + '</p>' + risk + '</div>';
     },
     // 未登记协议的说明：协议名称、标识，加上字典项的 remark
     plainHelp(value, hit) {
@@ -328,16 +322,30 @@ export default {
   color: #e6a23c;
   i { margin-right: 4px; }
 }
+.auth-mode-group {
+  display: block;
+  width: 100%;
+}
+.auth-mode-item {
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color .2s, background-color .2s;
+  &:hover { border-color: #c0c4cc; }
+  &.is-active {
+    border-color: #409eff;
+    background-color: #ecf5ff;
+  }
+}
 .auth-mode-desc {
-  margin-top: 4px;
+  margin: 4px 0 0 24px;
   font-size: 12px;
   line-height: 1.6;
   color: #909399;
-}
-.auth-mode-group {
-  display: flex;
-  flex-direction: column;
-  .el-radio { margin-bottom: 10px; }
+  white-space: normal;
+  word-break: break-all;
 }
 .product-image-col {
   text-align: center;
@@ -372,4 +380,7 @@ export default {
     max-width: 240px;
   }
 }
+</style>
+<style lang="scss">
+.auth-mode-dialog { max-width: 92vw; }
 </style>
