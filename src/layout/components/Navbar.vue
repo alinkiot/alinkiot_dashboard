@@ -248,7 +248,11 @@ export default {
   }
 }
 
+// 顶栏用 flex 行布局：汉堡按钮和右侧菜单不收缩，面包屑占满中间剩余空间并在内部省略，
+// 避免面包屑过长时把右侧菜单（搜索/消息/主题/头像）挤到下一行被 overflow:hidden 裁掉。
 .navbar {
+  display: flex;
+  align-items: center;
   height: 64px;
   overflow: hidden;
   position: relative;
@@ -260,7 +264,7 @@ export default {
     line-height: 40px;
     margin: 12px 4px 12px 8px;
     border-radius: 8px;
-    float: left;
+    flex-shrink: 0;
     cursor: pointer;
     transition: background .2s ease;
     -webkit-tap-highlight-color:transparent;
@@ -271,7 +275,9 @@ export default {
   }
 
   .breadcrumb-container {
-    float: left;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .topmenu-container {
@@ -285,7 +291,8 @@ export default {
   }
 
   .right-menu {
-    float: right;
+    flex-shrink: 0;
+    margin-left: auto;
     height: 100%;
     display: flex;
     align-items: center;
