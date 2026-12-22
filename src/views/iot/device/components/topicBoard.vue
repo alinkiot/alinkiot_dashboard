@@ -2,10 +2,11 @@
   <div class="topic-board">
     <div class="section">
       <div class="section-header">
-        <el-radio-group v-model="activeProtocol" size="mini">
+        <el-radio-group v-if="!fixedProtocol" v-model="activeProtocol" size="mini">
           <el-radio-button label="mqtt">MQTT 接入</el-radio-button>
           <el-radio-button label="tcp">TCP 透传接入</el-radio-button>
         </el-radio-group>
+        <span v-else class="section-title access-title">{{ fixedProtocol === 'mqtt' ? 'MQTT接入' : 'TCP接入' }}</span>
       </div>
 
       <div class="auth-group">
@@ -88,6 +89,8 @@
 </template>
 
 <script>
+import {loadDeviceAuthRecord} from "@/views/iot/product/components/authSupport";
+
 export default {
   props: {
     device: {
@@ -102,10 +105,19 @@ export default {
   data() {
     return {
       activeProtocol: 'mqtt',
+      authRecord: null,
       tabTopic: []
     };
   },
   computed: {
+    // 按登录方式的通讯协议固定接入方式：mqtt -> MQTT接入；uzy_tcp -> TCP接入；
+    // custom、为空、无登录方式记录（青云等）-> 空，保持 MQTT/TCP 两个选项
+    fixedProtocol() {
+      const t = this.authRecord && this.authRecord.transport;
+      if (t === 'mqtt') return 'mqtt';
+      if (t === 'uzy_tcp') return 'tcp';
+      return '';
+    },
     deviceCredentials() {
       if (this.activeProtocol === 'mqtt') {
         return [
@@ -193,8 +205,18 @@ export default {
   },
   created() {
     this.updateTopic();
+    this.loadAuthRecord();
   },
   methods: {
+    loadAuthRecord() {
+      const target = this.device;
+      this.authRecord = null;
+      // 场景页的 TopicBoard 没有设备，不探测
+      if (!target || !target.id) return;
+      loadDeviceAuthRecord(target).then(rec => {
+        if (this.device === target) this.authRecord = rec;
+      });
+    },
     onCopySuccess() {
       this.$message({ message: '已复制到剪贴板', type: 'success', duration: 1500 });
     },
@@ -248,6 +270,12 @@ export default {
     }
   },
   watch: {
+    device() {
+      this.loadAuthRecord();
+    },
+    fixedProtocol(v) {
+      if (v) this.activeProtocol = v;
+    },
     'device.addr'() {
       this.updateTopic();
     },
