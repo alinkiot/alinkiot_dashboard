@@ -10,7 +10,6 @@
                 <el-checkbox v-if="selectionMode" @change="checked => handleCardSelectionChange(checked, device)" />
                 <span class="device-card__name">{{ device.name }}</span>
                 <el-tag type="danger" size="mini" v-if="isShow('status') && device.status==='1'">禁用</el-tag>
-                <el-tag type="warning" size="mini" effect="plain" v-if="isAddrOnly(device)">地址认证</el-tag>
               </div>
               <div class="device-card__header-right">
                 <dict-tag class="device-card__net-type" :options="dict.type.iot_net_type" :value="device.product.netType" v-if="isShow('netType')"/>
