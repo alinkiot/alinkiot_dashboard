@@ -416,7 +416,8 @@ body.theme-green {
       top: 50%;
       width: 3px;
       height: 16px;
-      margin-top: -8px;
+      // 与下方通用规则的 translateY(-50%) 叠加会上移，居中只靠 transform
+      margin-top: 0;
       border-radius: 2px;
       background: var(--current-color, #0071e3);
     }
