@@ -3,6 +3,7 @@
     <el-row v-if="device" class="device-detail-info">
       <el-col :span="product ? 18 : 24" :xs="24" :sm="product ? 18 : 24" class="device-detail-fields">
         <TableShow
+          class="ui-section"
           title="基本信息"
           :columns="shownDeviceColumns"
           :item="device"
@@ -10,6 +11,7 @@
           @click="onClick"
         />
         <TableShow
+          class="ui-section"
           title="产品信息"
           v-if="product"
           :columns="product_columns"

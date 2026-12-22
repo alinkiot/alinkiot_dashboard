@@ -5,6 +5,7 @@
     <TableShow
       v-for="r in views"
       :key="r.id"
+      class="ui-section"
       :title="r.title"
       :columns="r.columns"
       :item="r.item"
@@ -12,7 +13,7 @@
       @click="c => onClick(c, r.rec)"
       @tip-click="c => onTipClick(c, r.rec)"
     />
-    <TableShow v-if="!views.length" title="登录方式" :columns="[]" :buttons="addButtons" @click="onClick" />
+    <TableShow v-if="!views.length" class="ui-section" title="登录方式" :columns="[]" :buttons="addButtons" @click="onClick" />
     <div v-else-if="!hasMine" class="auth-add-row">
       <el-button size="small" icon="el-icon-plus" @click="openForm()">添加登录方式</el-button>
     </div>
@@ -191,8 +192,7 @@ export default {
         ];
         if (rec.authMode === 'product_secret') {
           columns.push({
-            key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-edit' },
-            clickExtra: { key: 'pkCopy', icon: 'el-icon-document-copy', title: '复制' }
+            key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-edit' }
           });
         } else {
           columns.push({ key: 'keyHint', title: '密钥', type: 'text' });
@@ -239,7 +239,6 @@ export default {
       if (column.key === 'add') return this.openForm();
       if (column.key === 'edit') return this.openForm(rec);
       if (column.key === 'del') return this.remove(rec);
-      if (column.key === 'pkCopy') return this.copy(rec.pk || parseAuthConfig(rec.authConfig).pk);
       if (column.key === 'pk') return this.openSecret(rec);
     },
     onTipClick(column, rec) {
@@ -272,25 +271,6 @@ export default {
         '</p><p><b>协议标识：</b><code>' + esc(rec.protocol === undefined || rec.protocol === null ? '--' : rec.protocol) +
         '</code></p><p><b>说明：</b></p></div><div class="protocol-tip"><p>' + (remark ? esc(remark) : '该协议暂无特别说明。') + '</p></div>';
       this.tipOpen = true;
-    },
-    copy(text) {
-      if (!text) return;
-      const done = () => this.$modal.msgSuccess('已复制');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, () => this.legacyCopy(text, done));
-      } else {
-        this.legacyCopy(text, done);
-      }
-    },
-    legacyCopy(text, done) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) { this.$modal.msgError('复制失败'); }
-      document.body.removeChild(ta);
     },
     defaultOption(list, preferred) {
       if (preferred !== undefined && preferred !== null && preferred !== '') return preferred;

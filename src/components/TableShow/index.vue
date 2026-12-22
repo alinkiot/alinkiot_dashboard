@@ -80,11 +80,6 @@
               {{ column.click.title }}
             </template>
           </el-button>
-          <el-button v-if="column.clickExtra"
-                     type="text"
-                     :title="column.clickExtra.title"
-                     @click="doClick(column.clickExtra)"
-                     :icon="column.clickExtra.icon" circle />
         </span>
       </div>
     </div>

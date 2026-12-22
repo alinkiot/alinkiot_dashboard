@@ -1094,3 +1094,23 @@ body.theme-blue {
     padding: 0 16px 16px;
   }
 }
+
+// ------------------------------------------------------------------
+// 详情页分区卡片（.ui-section）
+//    产品/设备详情页把 基本信息、登录方式、产品信息、扩展字段 等
+//    TableShow 纵向堆叠，之前只有 20px 空隙，区块之间没有边界。
+//    给每块加一圈浅边框 + 浅底色，颜色全部走 --ui-* 语义变量，各主题自动适配。
+//    由页面按需在 TableShow 上加 class，不改变 TableShow 默认外观（地图浮层等不受影响）。
+// ------------------------------------------------------------------
+.ui-section {
+  padding: 14px 16px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface-2);
+}
+
+@media (max-width: 767px) {
+  .ui-section {
+    padding: 12px 10px 6px;
+  }
+}
