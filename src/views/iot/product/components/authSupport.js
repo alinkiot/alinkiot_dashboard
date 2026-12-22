@@ -1,7 +1,7 @@
 // 「登录方式」(auth_device) 能力探测：只有后端有该表和接口时，产品详情页才显示登录方式块，
 // 并隐藏产品上已迁移的认证/协议设置。旧环境（青云等）探测失败时保持原有行为，且不弹任何提示。
 import request from '@/utils/request';
-import { queryObject } from '@/api/iot/table';
+import { queryObject, getObject } from '@/api/iot/table';
 import { silentProbe } from '@/utils/request';
 
 export const AUTH_TABLE = 'auth_device';
@@ -25,6 +25,28 @@ export function detectAuthRecords() {
     p.then(() => { silentProbe.on = false; });
   }
   return promise;
+}
+
+// 读取设备所属的登录方式记录（设备详情页用）：优先按 device.authId 取；authId 为空时，
+// 该产品恰好只有一条记录才采用。探测不可用、无记录或请求失败都返回 null，且不弹任何提示。
+export async function loadDeviceAuthRecord(device) {
+  if (!device || !(await detectAuthRecords())) return null;
+  silentProbe.on = true;
+  silentProbe.path = '/system/' + AUTH_TABLE + '/';
+  try {
+    if (device.authId) {
+      const res = await getObject(AUTH_TABLE, device.authId);
+      return res && res.code === 200 && res.data ? res.data : null;
+    }
+    if (!device.product) return null;
+    const res = await queryObject(AUTH_TABLE, { productId: device.product, pageNum: 1, pageSize: 1 });
+    const rows = res && res.code === 200 && Array.isArray(res.rows) ? res.rows : [];
+    return rows.length === 1 && (res.total === undefined || res.total === 1) ? rows[0] : null;
+  } catch (e) {
+    return null;
+  } finally {
+    silentProbe.on = false;
+  }
 }
 
 // authConfig 可能是 JSON 字符串或对象

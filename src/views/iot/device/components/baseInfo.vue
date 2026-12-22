@@ -12,8 +12,8 @@
         <TableShow
           title="产品信息"
           v-if="product"
-          :columns="product_columns"
-          :item="product"
+          :columns="shownProductColumns"
+          :item="productInfo"
           @click="onProductClick"
         />
         <ExtendEditor table="device" :id="id" />
@@ -59,6 +59,7 @@ import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import {checkRegx, randomString} from "@/assets/js/iot";
 import ExtendEditor from "@/views/iot/product/components/extendEditor.vue";
 import {kickDevice} from "@/api/iot/system";
+import {loadDeviceAuthRecord} from "@/views/iot/product/components/authSupport";
 import {checkPermi} from "@/utils/permission";
 
 export default {
@@ -74,7 +75,8 @@ export default {
     'iot_device_status',
     'iot_auto_register',
     'iot_product_mgr',
-    'iot_protocol_id'
+    'iot_protocol_id',
+    'iot_auth_transport'
   ],
   props: {
     id: {
@@ -92,6 +94,7 @@ export default {
       secret: { key : '', value : '' },
       device: undefined,
       product: undefined,
+      authRecord: null,
       online: undefined,
       openEditDialog: false,
       buttons: [],
@@ -132,6 +135,28 @@ export default {
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     // 只有一机一密（或旧数据）才显示设备Key/设置设备密钥入口
+    // 产品信息：协议标识以登录方式记录为准（后端从记录读协议），记录无协议时用产品的
+    productInfo() {
+      if (!this.product) return this.product;
+      const rec = this.authRecord;
+      return {
+        ...this.product,
+        protocol: rec && rec.protocol ? rec.protocol : this.product.protocol,
+        transport: rec ? rec.transport : undefined
+      };
+    },
+    shownProductColumns() {
+      if (!this.authRecord) return this.product_columns;
+      const cols = [];
+      this.product_columns.forEach(c => {
+        cols.push(c);
+        if (c.key === 'protocol') {
+          cols.push({key: 'transport', title: '通讯协议', type: this.authRecord.transport ? 'dict' : 'text',
+            options: this.dict.type.iot_auth_transport, showLabel: true});
+        }
+      });
+      return cols;
+    },
     shownDeviceColumns() {
       const hide = this.authMode === 'addr_only' || this.authMode === 'product_secret';
       return this.device_columns.filter(c => !(hide && c.key === 'dk'));
@@ -227,6 +252,11 @@ export default {
           getObject('product', device.product).then(response => {
             this.product = response.data;
             this.device = device;
+            this.authRecord = null;
+            const target = device;
+            loadDeviceAuthRecord(device).then(rec => {
+              if (this.device === target) this.authRecord = rec;
+            });
             this.getDeviceStatus();
             this.loading = false;
           })
