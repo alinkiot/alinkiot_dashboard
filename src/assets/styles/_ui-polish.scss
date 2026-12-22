@@ -979,11 +979,14 @@ body.theme-blue {
     width: calc(100vw - 24px) !important;
     max-width: 560px;
     max-height: calc(100vh - 24px);
+    // iOS Safari 的 100vh 含底部工具栏，弹窗底部按钮会被挡住；支持 dvh 时按可见高度算
+    max-height: calc(100dvh - 24px);
     margin: 12px auto !important;
   }
 
   body .el-dialog:not(.is-fullscreen) .el-dialog__body {
     max-height: calc(100vh - 150px);
+    max-height: calc(100dvh - 150px);
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -1001,6 +1004,48 @@ body.theme-blue {
   body .el-dialog:not(.is-fullscreen) .el-form:not(.el-form--inline) .el-form-item__content {
     margin-left: 0 !important;
     width: 100%;
+  }
+
+  // 弹窗内表格：手机上 el-table 只按弹窗宽度排列，没写宽度的列被压到 80px，
+  // 日期、名称折成三四行。5 列及以上、且没有固定列的表格给一个最小宽度，
+  // 表体横向滑动（表头由 el-table 自己同步滚动）。有固定列的表格交给 el-table
+  // 自己计算，避免固定列与表体错位；不支持 :has() 的浏览器整条规则不生效，保持原样。
+  body .el-dialog .el-table:not(:has(.el-table__fixed, .el-table__fixed-right)):has(.el-table__body colgroup col:nth-child(5)) {
+    .el-table__header,
+    .el-table__body,
+    .el-table__footer {
+      min-width: 560px;
+    }
+
+    .el-table__body-wrapper {
+      overflow-x: auto;
+    }
+  }
+
+  // 弹窗内分页：桌面样式是绝对定位靠右，手机上总条数会被挤出弹窗左边。
+  // 改为正常排布、靠右、放不下时换行。
+  body .el-dialog .pagination-container {
+    height: auto;
+    margin-top: 12px;
+    padding: 0 !important;
+  }
+
+  body .el-dialog .pagination-container .el-pagination {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    row-gap: 6px;
+    white-space: normal;
+
+    // 页码按钮略收窄，375 宽时「共 N 条 + 上一页 + 5 个页码 + 下一页」能排在一行
+    &.is-background .btn-prev,
+    &.is-background .btn-next,
+    &.is-background .el-pager li {
+      min-width: 28px;
+      margin: 0 3px;
+    }
   }
 
   body .el-drawer.rtl,
