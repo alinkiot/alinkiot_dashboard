@@ -173,7 +173,10 @@ $focus-color: var(--current-color-focus, var(--current-color, #0071e3));
   // 前置下拉：宽度固定，内部输入框跟随下拉宽度（否则会被上面的 190px 撑出去，
   // 箭头溢出到右侧输入框）
   .el-input-group__prepend .el-select {
-    width: 80px;
+    // 手机端 _ui-polish.scss 的 `.el-form--inline .el-select { width: 100% }` 优先级更高，
+    // prepend 是 table-cell，100% 会解析成 0；用 !important 固定宽度
+    width: 80px !important;
+    min-width: 80px;
 
     .el-input {
       position: relative;
