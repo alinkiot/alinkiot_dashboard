@@ -130,7 +130,7 @@
 <script>
 import { queryObject, getObject } from '@/api/iot/table';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, buildFormBody, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
@@ -320,6 +320,7 @@ export default {
     },
     // 进入授权详情页（与产品列表的「详情」一致）
     handleDetail(rec) {
+      rememberAuthRow(rec);
       const project = this.$route.params.project;
       this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id: rec.id, productId: rec.productId } });
     },

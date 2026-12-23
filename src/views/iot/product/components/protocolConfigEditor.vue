@@ -117,6 +117,7 @@
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
+import { fetchAuthRow, readAuthRow } from './authSupport';
 import ProtocolHelp from './protocolHelp.vue';
 import ProtocolSpecEditor from './protocolSpecEditor.vue';
 import { summarize, describeSource, describeFormat, describeRegex, describeTs } from './protocolSpec';
@@ -229,8 +230,9 @@ export default {
       this.error = '';
       this.loading = true;
       if (this.recordMode) {
-        getObject(this.recordTable, this.recordId).then(res => {
-          const raw = res.data && res.data.protocolConfig;
+        // 不走单条接口：列表接口按 id 取行，取不到用详情页暂存的行数据
+        fetchAuthRow(this.recordId).then(row => row || readAuthRow(this.recordId)).then(rec => {
+          const raw = rec && rec.protocolConfig;
           let obj = {};
           if (raw) {
             try { obj = JSON.parse(decode(raw)); } catch (e) {

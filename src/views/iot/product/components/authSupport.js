@@ -97,3 +97,24 @@ export function authErrorMessage(err) {
   if (/uk_product_owner/.test(text)) return { msg: MSG_HAS_RECORD, duplicateOwner: true };
   return { msg: text || '操作失败', duplicateOwner: text.indexOf(MSG_HAS_RECORD) >= 0 };
 }
+
+// 授权详情页不再调单条接口：列表点「详情」时把行数据暂存到 sessionStorage，详情页先用它，
+// 再用列表接口按 id 过滤取最新；刷新页面后缓存仍在（同一标签会话内）。
+const ROW_KEY = id => 'authRow:' + id;
+export function rememberAuthRow(row) {
+  if (!row || row.id === undefined || row.id === null) return;
+  try { sessionStorage.setItem(ROW_KEY(row.id), JSON.stringify(row)); } catch (e) { /* 存储不可用时忽略 */ }
+}
+export function readAuthRow(id) {
+  try {
+    const v = sessionStorage.getItem(ROW_KEY(id));
+    return v ? JSON.parse(v) : null;
+  } catch (e) { return null; }
+}
+// 按 id 从列表接口取一行；后端不支持 id 过滤时返回 null（由调用方用缓存兜底）
+export function fetchAuthRow(id) {
+  return queryObject(AUTH_TABLE, { id, pageNum: 1, pageSize: 10 }).then(res => {
+    const rows = (res && res.rows) || [];
+    return rows.find(r => String(r.id) === String(id)) || null;
+  });
+}

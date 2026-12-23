@@ -6,7 +6,7 @@
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
           <el-form-item label="产品">
             <span>{{ productName || (pid != null ? '#' + pid : '--') }}</span>
-            <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">查看设备列表</el-link>
+            <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
           </el-form-item>
           <el-form-item label="认证方式" prop="authMode">
             <el-radio-group v-model="form.authMode" class="auth-mode-group">
@@ -47,12 +47,6 @@
               <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </el-form-item>
-          <el-form-item label="所有者">
-            <span>{{ record.ownerName || record.owner || '--' }}</span>
-          </el-form-item>
-          <el-form-item label="创建时间">
-            <span>{{ record.createTime ? parseTime(record.createTime) : '--' }}</span>
-          </el-form-item>
           <el-form-item label="备注" prop="name">
             <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
           </el-form-item>
@@ -92,7 +86,7 @@ import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, buildFormBody, updateAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, readPkPs, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
 // 设备授权详情：与产品详情一致的 tab 结构（授权详情 / 协议配置 / 设备列表）
@@ -167,26 +161,32 @@ export default {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
         : mode === 'addr_only' ? '地址认证：设备凭设备地址登录，无需密钥。' : '';
     },
+    // 不调单条接口 /system/auth_device/<id>：先用列表带来的缓存行，再用列表接口按 id 取最新；都没有时只剩 query.productId
     loadRecord() {
       if (!this.authId) return Promise.resolve();
+      const cached = readAuthRow(this.authId);
+      const q = this.$route.query;
+      if (cached) this.applyRecord(cached);
+      else if (q.productId) this.applyRecord({ id: this.authId, productId: isNaN(Number(q.productId)) ? q.productId : Number(q.productId) });
       this.loading = true;
-      return getObject(AUTH_TABLE, this.authId).then(res => {
-        const rec = (res && res.data) || {};
-        this.record = rec;
-        const { pk, ps } = readPkPs(rec);
-        this.form = {
-          name: rec.name || '', authMode: rec.authMode || 'product_secret', protocol: rec.protocol, autoRegister: rec.autoRegister,
-          hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
-          pk, ps, origPk: pk, origPs: ps
-        };
-        const pid = this.pid;
-        this.productName = rec.productName || (rec.product && rec.product.name) || '';
-        if (!this.productName && pid != null) {
-          getObject('product', pid).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
-        }
-        this.updateTagTitle();
-        this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
-      }).finally(() => { this.loading = false; });
+      return fetchAuthRow(this.authId).then(row => {
+        if (row) { rememberAuthRow(row); this.applyRecord(row); }
+      }).catch(() => {}).finally(() => { this.loading = false; });
+    },
+    applyRecord(rec) {
+      this.record = rec;
+      const { pk, ps } = readPkPs(rec);
+      this.form = {
+        name: rec.name || '', authMode: rec.authMode || 'product_secret', protocol: rec.protocol, autoRegister: rec.autoRegister,
+        hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
+        pk, ps, origPk: pk, origPs: ps
+      };
+      this.productName = rec.productName || (rec.product && rec.product.name) || '';
+      if (!this.productName && this.pid != null) {
+        getObject('product', this.pid).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
+      }
+      this.updateTagTitle();
+      this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
     },
     // 标签栏标题显示「产品名（所属用户）」
     updateTagTitle() {
