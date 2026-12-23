@@ -15,19 +15,25 @@
           <div class="box">
             <div class="box__title">报文处理</div>
             <div class="box__row">
-              <span class="box__label">预处理函数</span>
+              <span class="box__label">预处理函数
+                <el-tooltip v-if="preDesc" placement="top" raw-content :content="preDesc">
+                  <i class="el-icon-question label-tip"></i>
+                </el-tooltip>
+              </span>
               <el-select v-model="pre" clearable filterable size="small" placeholder="不使用预处理" style="width:260px;">
                 <el-option v-for="o in preOptions" :key="o.value" :value="o.value" :label="o.label" />
               </el-select>
-              <span class="muted pre-desc" v-html="preDesc"></span>
             </div>
             <div class="box__row">
-              <span class="box__label">子设备地址</span>
+              <span class="box__label">子设备地址
+                <el-tooltip v-if="!sub.row || subSimple" placement="top" content="必须是完整的子设备地址，不含 $pre">
+                  <i class="el-icon-question label-tip"></i>
+                </el-tooltip>
+              </span>
               <template v-if="!sub.row || subSimple">
                 <el-input v-model="subPath" size="small" placeholder="非必需。子设备地址所在路径，如 sn" style="width:260px;">
                   <template slot="prepend">#</template>
                 </el-input>
-                <span class="muted">必须是完整的子设备地址，不含 $pre</span>
               </template>
               <template v-else>
                 <span class="sum">{{ subText }}</span>
@@ -468,7 +474,7 @@ export default {
   &__row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
   &__label { width: 130px; flex: none; font-size: 13px; color: var(--ui-text-secondary, #606266); }
 }
-.pre-desc { line-height: 1.6; }
+.label-tip { margin-left: 2px; color: var(--ui-text-tertiary, #909399); cursor: pointer; }
 .f-title { font-weight: 500; }
 .f-name { color: var(--ui-text-tertiary, #909399); font-size: 12px; font-family: Menlo, Consolas, monospace; }
 .detail {
