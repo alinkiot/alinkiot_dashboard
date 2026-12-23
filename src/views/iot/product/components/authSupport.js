@@ -62,7 +62,7 @@ export function readPkPs(rec) {
   return { pk: (rec && rec.pk) || cfg.pk || '', ps: cfg.ps || '' };
 }
 
-// 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；
+// 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；编辑时 pk/ps 只提交变化的；
 // 一型一密：pk 为顶层字段，authConfig={"ps"}；其它方式不传 pk（新建时后端生成），authConfig="{}"
 // transport（通讯协议）：仅当字段可用且（有值或相对原值有变化，含清空）时提交，否则不带该键
 export function buildFormBody(f, transportSupported = true) {
@@ -70,20 +70,14 @@ export function buildFormBody(f, transportSupported = true) {
   const cur = f.transport || '';
   if (transportSupported && (cur || cur !== (f.origTransport || ''))) data.transport = cur;
   if (f.authMode === 'product_secret') {
-    if (f.pk) data.pk = f.pk;
-    data.authConfig = JSON.stringify({ ps: f.ps });
+    // 编辑：pk / ps 只在相对原值有变化时提交；新建（无 id）照常提交
+    const edit = !!f.id;
+    if (f.pk && (!edit || f.pk !== (f.origPk || ''))) data.pk = f.pk;
+    if (!edit || f.ps !== (f.origPs || '')) data.authConfig = JSON.stringify({ ps: f.ps });
   } else {
     data.authConfig = '{}';
   }
   return data;
-}
-
-// 产品Key/密钥对话框的请求体：只提交变化的字段；没有变化返回 null
-export function buildSecretBody(id, orig, key, value) {
-  const data = { id };
-  if (key && key !== orig.pk) data.pk = key;
-  if (value !== orig.ps) data.authConfig = JSON.stringify({ ps: value });
-  return Object.keys(data).length > 1 ? data : null;
 }
 
 // 写操作：失败时请求层不弹提示（rawError），由 authErrorMessage 翻译后统一提示

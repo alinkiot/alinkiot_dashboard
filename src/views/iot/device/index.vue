@@ -24,6 +24,10 @@
       </el-form-item>
     </el-form>
 
+    <div v-if="authFilter.id" class="auth-filter-hint">
+      <el-tag closable size="small" @close="clearAuthFilter">按设备授权「{{ authFilter.label || ('#' + authFilter.id) }}」过滤</el-tag>
+    </div>
+
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
@@ -139,6 +143,8 @@ export default {
         }
       ],
 
+      // 从设备授权页「查看设备」带来的过滤条件（sys_device.auth_id → authId）
+      authFilter: {},
       fixParams: [] // 初始参数
 
     };
@@ -157,6 +163,7 @@ export default {
     if(productId){
       this.product = { id: productId };
     }
+    this.applyAuthQuery();
     if(status){
       this.queryParams.status = status;
       this.fixParams.push({key:'status', 'value': status});
@@ -178,6 +185,12 @@ export default {
     this.getList();
   },
   watch: {
+    '$route.query.authId'() {
+      if (this.$route.path !== this.ownPath) return;
+      this.applyAuthQuery();
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
     // 设备列表标签页被缓存复用，从产品详情带不同产品跳转过来时需重新过滤。
     // 只处理指向本实例自己路由的跳转：快捷菜单（如 /p-xxx/device/xxx?product=85）
     // 也渲染这个组件、meta.component 相同，但它是另一个缓存实例。
@@ -191,6 +204,18 @@ export default {
     }
   },
   methods: {
+    applyAuthQuery() {
+      const q = this.$route.query;
+      this.authFilter = q.authId ? { id: q.authId, label: q.authLabel || '' } : {};
+    },
+    clearAuthFilter() {
+      this.authFilter = {};
+      const query = { ...this.$route.query };
+      delete query.authId; delete query.authLabel; delete query.productId;
+      this.$router.replace({ path: this.$route.path, query }).catch(() => {});
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
     reset() {
       this.nodeType = [];
       this.queryParams = {
@@ -230,6 +255,9 @@ export default {
       }
       if(this.product.id){
         query['product'] = this.product.id;
+      }
+      if(this.authFilter.id){
+        query['authId'] = this.authFilter.id;
       }
       this.deviceQuery = query;
       this.menuQuery = query;
@@ -281,6 +309,7 @@ export default {
     /** 重置按钮操作 */
     resetQuery() {
       this.resetForm("queryForm");
+      if (this.authFilter.id) this.clearAuthFilter();
       this.queryParams = {
         pageNum: 1,
         pageSize: 10,
@@ -358,6 +387,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.auth-filter-hint { margin-bottom: 8px; }
 // 「设备地址/设备名称」前置下拉：箭头必须留在左侧下拉框内，
 // 不能因定位参照错误跑到右侧输入框里
 .device-search-input {

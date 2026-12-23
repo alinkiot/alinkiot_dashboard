@@ -10,7 +10,7 @@
         <el-button type="primary" size="mini" icon="el-icon-copy-document" :loading="cloning" class="readonly-tip__btn" @click="handleClone">克隆</el-button>
       </template>
     </el-alert>
-    <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
+    <el-tabs v-model="activeName" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
         <BaseInfo ref="baseInfo" :id="productId" :readonly="readonly" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()">
           <!-- 与设备详情一致：扩展字段与基本信息同在左侧 18 栏（小屏占满），右侧是产品图片 -->
@@ -25,10 +25,6 @@
       </el-tab-pane>
       <el-tab-pane label="Topic 列表" name="topicTab">
         <TopicEditor :readonly="readonly" table="product" :id="productId" />
-      </el-tab-pane>
-      <!-- 不是真正的标签页：点击后跳到设备列表，并按当前产品过滤 -->
-      <el-tab-pane name="deviceList">
-        <span slot="label" class="tab-link">设备列表<i class="el-icon-top-right" /></span>
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -130,14 +126,6 @@ export default {
     },
     handleTabClick(tab, event) {
     },
-    // 「设备列表」只做跳转：拦下标签切换，留在原标签上，直接打开设备列表
-    beforeTabLeave(name) {
-      if (name !== 'deviceList') return true;
-      if (this.$refs.baseInfo && this.$refs.baseInfo.goDeviceList && this.product && this.product.id) {
-        this.$refs.baseInfo.goDeviceList();
-      }
-      return false;
-    },
     handleClone() {
       if (this.cloning || !this.product || !this.product.id) return;
       this.$modal.confirm('是否确认克隆产品"' + this.product.name + '"？克隆后的产品归你所有，为私有产品。').then(() => {
@@ -177,11 +165,6 @@ export default {
   .el-button--small.is-circle{
     padding : 4px;
   }
-}
-
-.tab-link i {
-  margin-left: 2px;
-  font-size: 12px;
 }
 
 .public-tag {

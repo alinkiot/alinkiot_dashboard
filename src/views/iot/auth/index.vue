@@ -62,12 +62,11 @@
       <el-table-column label="创建时间" align="center" prop="createTime" width="165">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" align="left" :fixed="isMobile ? false : 'right'" class-name="small-padding fixed-width auth-ops" width="300">
+      <el-table-column label="操作" align="left" :fixed="isMobile ? false : 'right'" class-name="small-padding fixed-width auth-ops" width="320">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="openForm(scope.row)" v-hasPermi="['system:auth_device:edit']">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-setting" @click="openProtocol(scope.row)" v-hasPermi="['system:auth_device:edit']">协议配置</el-button>
-          <el-button v-if="scope.row.authMode === 'product_secret'" size="mini" type="text" icon="el-icon-key"
-                     @click="openSecret(scope.row)" v-hasPermi="['system:auth_device:edit']">修改密钥</el-button>
+          <el-button size="mini" type="text" icon="el-icon-view" @click="goDevices(scope.row)">查看设备</el-button>
           <el-button size="mini" type="text" style="color:red;" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:auth_device:remove']">删除</el-button>
         </template>
       </el-table-column>
@@ -133,25 +132,6 @@
       </div>
     </el-drawer>
 
-    <el-dialog title="设置产品密钥" :visible.sync="secretOpen" width="480px" append-to-body custom-class="auth-dialog">
-      <el-form ref="keyForm" status-icon :rules="keyRules" :model="secret" label-width="80px">
-        <el-form-item label="产品Key" prop="key">
-          <el-input v-model="secret.key" placeholder="请输入产品Key">
-            <el-button slot="append" icon="el-icon-refresh" @click="secret.key = randomString(8)" />
-          </el-input>
-        </el-form-item>
-        <el-form-item label="产品密钥" prop="value">
-          <el-input v-model="secret.value" placeholder="请输入产品密钥">
-            <el-button slot="append" icon="el-icon-refresh" @click="secret.value = randomString(16)" />
-          </el-input>
-        </el-form-item>
-        <el-alert title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" style="margin-bottom:10px;"/>
-        <el-form-item>
-          <el-button type="primary" :loading="saving" @click="saveSecret">更新</el-button>
-        </el-form-item>
-      </el-form>
-    </el-dialog>
-
     <component
       :is="editorComp"
       v-if="editorProduct && editorComp"
@@ -169,8 +149,9 @@ import { queryObject, getObject } from '@/api/iot/table';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, buildFormBody, buildSecretBody, createAuth, updateAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, readPkPs, buildFormBody, createAuth, updateAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
+import { findDeviceListPath } from '@/utils/deviceListRoute';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
@@ -196,8 +177,6 @@ export default {
       formOpen: false,
       saving: false,
       form: this.emptyForm(),
-      secretOpen: false,
-      secret: { id: undefined, key: '', value: '', orig: {} },
       editorComp: null,
       editorProps: {},
       editorProduct: null,
@@ -210,10 +189,6 @@ export default {
         autoRegister: [{ required: true, message: '请选择注册类型', trigger: 'change' }],
         pk: [{ required: true, len: 8, validator: checkRegx, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
         ps: [{ required: true, len: 16, validator: checkRegx, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
-      },
-      keyRules: {
-        key: [{ required: true, len: 8, validator: checkRegx, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
-        value: [{ required: true, len: 16, validator: checkRegx, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
       }
     };
   },
@@ -249,7 +224,7 @@ export default {
   methods: {
     randomString,
     emptyForm() {
-      return { id: undefined, productId: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '' };
+      return { id: undefined, productId: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' };
     },
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
@@ -341,7 +316,7 @@ export default {
           id: rec.id, productId: rec.productId, name: rec.name || '', authMode: rec.authMode || 'product_secret',
           protocol: rec.protocol, autoRegister: rec.autoRegister,
           hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
-          pk, ps
+          pk, ps, origPk: pk, origPs: ps
         };
         this.ensureProductName(rec.productId);
       } else {
@@ -371,25 +346,6 @@ export default {
         }).catch(e => this.onWriteError(e, true)).finally(() => { this.saving = false; });
       });
     },
-    openSecret(rec) {
-      const { pk, ps } = readPkPs(rec);
-      this.secret = { id: rec.id, key: pk, value: ps, orig: { pk, ps } };
-      this.secretOpen = true;
-      this.$nextTick(() => this.$refs.keyForm && this.$refs.keyForm.clearValidate());
-    },
-    saveSecret() {
-      this.$refs.keyForm.validate(valid => {
-        if (!valid) return;
-        const body = buildSecretBody(this.secret.id, this.secret.orig, this.secret.key, this.secret.value);
-        if (!body) { this.secretOpen = false; return; }
-        this.saving = true;
-        updateAuth(body).then(() => {
-          this.$modal.msgSuccess('保存成功');
-          this.secretOpen = false;
-          return this.getList();
-        }).catch(e => this.onWriteError(e, false)).finally(() => { this.saving = false; });
-      });
-    },
     // 服务端提示原样显示（含「无权使用该产品」）；唯一键冲突翻译成中文
     onWriteError(e, closeForm) {
       const { msg, duplicateOwner } = authErrorMessage(e);
@@ -398,6 +354,13 @@ export default {
         if (closeForm) this.formOpen = false;
         return this.getList();
       }
+    },
+    // 查看设备：跳到设备列表，按本授权（authId）过滤；productId 与标注只用于提示
+    goDevices(rec) {
+      const query = { authId: rec.id };
+      if (rec.productId !== undefined && rec.productId !== null) query.productId = rec.productId;
+      query.authLabel = (rec.name || '未标注') + '/' + this.productLabel(rec);
+      this.$router.push({ path: findDeviceListPath(this), query });
     },
     handleDelete(rec) {
       this.$modal.confirm('确认删除设备授权「' + (rec.name || rec.id) + '」？删除后使用它接入的设备将无法登录。').then(() => {
