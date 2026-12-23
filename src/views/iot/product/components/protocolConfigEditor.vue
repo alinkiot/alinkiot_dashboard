@@ -3,7 +3,11 @@
   <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
   <div :class="{'inline-layout': inline}">
   <div :class="{'inline-main': inline}">
-    <div class="tabs-wrap" v-loading="loading">
+    <div v-if="inline" class="inline-head">
+      <span class="inline-head__title">可视化配置</span>
+      <el-button size="mini" plain icon="el-icon-edit-outline" @click="openJsonDialog">JSON 编辑</el-button>
+    </div>
+    <div class="tabs-wrap" :class="{'tabs-wrap--inline': inline}" v-loading="loading">
       <el-button v-if="!inline" type="text" icon="el-icon-question" class="help-btn" @click="helpVisible = true">使用说明</el-button>
       <el-tabs v-model="mode" :before-leave="beforeLeave">
         <el-tab-pane label="可视化配置" name="visual">
@@ -97,7 +101,7 @@
             <el-button size="mini" icon="el-icon-magic-stick" @click="addAllThings">按物模型生成字段</el-button>
           </div>
         </el-tab-pane>
-        <el-tab-pane label="JSON 编辑" name="json">
+        <el-tab-pane v-if="!inline" label="JSON 编辑" name="json">
           <el-input v-model="jsonText" type="textarea" :autosize="{ minRows: 12, maxRows: 22 }" class="json-area"
                     placeholder='{ "temperature": { "value": "#a/b/c" } }' />
           <el-alert v-if="jsonError" :title="jsonError" type="error" show-icon :closable="false" class="err" />
@@ -110,9 +114,21 @@
     </div>
     <div v-if="inline" class="inline-footer">
       <el-button size="small" @click="open">重置</el-button>
-      <el-button size="small" type="primary" :loading="saving" @click="save" v-hasPermi="['system:auth_device:edit']">保存</el-button>
+      <el-button size="small" type="primary" :loading="saving" @click="save" :disabled="readonly" v-hasPermi="['system:auth_device:edit']">保存</el-button>
     </div>
   </div>
+  <el-dialog v-if="inline" title="JSON 编辑" :visible.sync="jsonDialog" width="640px" append-to-body :close-on-click-modal="false" custom-class="proto-json-dialog">
+    <el-input v-model="jsonText" type="textarea" :autosize="{ minRows: 12, maxRows: 22 }" class="json-area" :readonly="readonly"
+              placeholder='{ "temperature": { "value": "#a/b/c" } }' />
+    <el-alert v-if="jsonError" :title="jsonError" type="error" show-icon :closable="false" class="err" />
+    <div class="actions" v-if="!readonly">
+      <el-button size="mini" type="text" :disabled="!!jsonError" @click="formatJson">格式化</el-button>
+    </div>
+    <div slot="footer">
+      <el-button size="small" @click="jsonDialog = false">{{ readonly ? '关闭' : '取消' }}</el-button>
+      <el-button v-if="!readonly" size="small" type="primary" @click="applyJsonDialog">确定</el-button>
+    </div>
+  </el-dialog>
   <aside v-if="inline" class="inline-help">
     <div class="inline-help__title"><i class="el-icon-question"></i>使用说明</div>
     <ProtocolHelp :html="helpHtml" />
@@ -152,7 +168,9 @@ export default {
     recordTable: { type: String, default: '' },
     recordId: { type: [String, Number], default: undefined },
     // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
-    inline: { type: Boolean, default: false }
+    inline: { type: Boolean, default: false },
+    // 只读：JSON 弹窗只读、不能保存
+    readonly: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -161,6 +179,7 @@ export default {
       saving: false,
       helpVisible: false,
       mode: 'visual',
+      jsonDialog: false,
       rows: [],
       expandKeys: [],
       jsonText: '',
@@ -349,6 +368,22 @@ export default {
       else this.applyObject(r.obj);
       return true;
     },
+    // 内联模式：先把可视化配置转成 JSON 放进弹窗；有错误时不打开，错误显示在配置区
+    openJsonDialog() {
+      const r = this.rowsToObject();
+      if (r.error) { this.error = r.error; return; }
+      this.error = '';
+      this.jsonText = JSON.stringify(r.obj, null, 2);
+      this.jsonDialog = true;
+    },
+    // 确定：JSON 校验通过才应用回可视化配置；失败提示且不关闭
+    applyJsonDialog() {
+      const r = this.parseJsonText();
+      if (r.error) { this.$modal.msgError(r.error); return; }
+      this.applyObject(r.obj);
+      this.error = '';
+      this.jsonDialog = false;
+    },
     formatJson() {
       const r = this.parseJsonText();
       if (r.error) return;
@@ -414,6 +449,16 @@ export default {
 </script>
 <style lang="scss" scoped>
 .tabs-wrap { position: relative; }
+.tabs-wrap--inline ::v-deep .el-tabs__header { display: none; }
+.inline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid var(--ui-border, #e4e7ed);
+  &__title { font-size: 14px; font-weight: 600; color: var(--ui-text-primary, #303133); }
+}
 .help-btn { position: absolute; right: 0; top: 0; z-index: 1; }
 .err { margin-bottom: 10px; }
 .actions { margin-top: 10px; }
