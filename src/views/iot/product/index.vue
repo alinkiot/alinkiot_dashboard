@@ -82,10 +82,16 @@
               <span><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
             </div>
             <div class="product-card__actions" @click.stop>
-              <el-button size="mini" type="text" icon="el-icon-info" @click="handleUpdate(item)" v-hasPermi="['system:product:edit']">详情</el-button>
-              <el-button v-if="scopeSupported" size="mini" type="text" icon="el-icon-copy-document" @click="handleClone(item)">克隆</el-button>
-              <el-button v-if="!isForeignPublic(item)" size="mini" type="text" class="product-card__del" icon="el-icon-delete"
-                         @click="handleDelete(item)" v-hasPermi="['system:product:remove']">删除</el-button>
+              <a v-if="canDetail" class="product-card__more" @click.stop="handleUpdate(item)">查看详情 →</a>
+              <span v-else></span>
+              <div class="product-card__ops">
+                <button v-if="scopeSupported" type="button" class="product-card__op product-card__op--clone" @click.stop="handleClone(item)">克隆</button>
+                <el-tooltip :disabled="canDelete(item)" :content="deleteTip(item)" placement="top">
+                  <span>
+                    <button type="button" class="product-card__op product-card__op--del" :disabled="!canDelete(item)" @click.stop="handleDelete(item)">删除</button>
+                  </span>
+                </el-tooltip>
+              </div>
             </div>
           </div>
         </el-col>
@@ -157,6 +163,9 @@ export default {
   },
   computed: {
     // 点击卡片进入详情：与「详情」按钮同一权限
+    canRemove() {
+      return this.$auth.hasPermi('system:product:remove');
+    },
     canDetail() {
       return this.$auth.hasPermi('system:product:edit');
     },
@@ -239,6 +248,13 @@ export default {
       }
     },
     isForeignPublic,
+    canDelete(row) {
+      return this.canRemove && !isForeignPublic(row);
+    },
+    deleteTip(row) {
+      if (!this.canRemove) return '无删除权限';
+      return isForeignPublic(row) ? '公共产品仅创建者可删除' : '';
+    },
     dictLabel(type, value) {
       if (value === undefined || value === null || value === '') return '';
       return this.selectDictLabel(this.dict.type[type], value) || '';
@@ -277,7 +293,7 @@ export default {
     handleDelete(row) {
       const ids = row.id;
       const table = this.table;
-      this.$modal.confirm('是否确认删除'+this.desc+'ID为"' + ids + '"的数据项？').then(function() {
+      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？').then(function() {
         return delObject(table, ids);
       }).then(() => {
         this.getList();
@@ -380,13 +396,50 @@ export default {
 }
 .product-card__actions {
   display: flex;
-  justify-content: space-around;
-  border-top: 1px solid #f2f3f5;
+  justify-content: space-between;
+  align-items: center;
+  height: 42px;
+  padding: 0 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
   cursor: default;
-  .el-button { flex: 1; padding: 9px 0; margin: 0; border-radius: 0; }
-  .el-button + .el-button { border-left: 1px solid #f2f3f5; margin-left: 0; }
 }
-.product-card__del { color: #f56c6c; }
+.product-card__more {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--current-color, #409eff);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.product-card__ops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  opacity: 1;
+  transition: opacity .15s;
+}
+.product-card__op {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #909399;
+  font-size: 13px;
+  line-height: 28px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s, background-color .15s;
+  &:hover { background: #f4f5f7; }
+  &--clone:hover { color: var(--current-color, #409eff); }
+  &--del { margin-left: 4px; color: #f2a0a0; }
+  &--del:hover { color: #f56c6c; background: #fef0f0; }
+  &:disabled { color: #c0c4cc; cursor: not-allowed; background: transparent; }
+}
+@media (min-width: 769px) {
+  .product-card .product-card__ops { opacity: .65; }
+  .product-card:hover .product-card__ops { opacity: 1; }
+}
 ::v-deep .el-tag {
   border-radius: 4px;
   font-size: 12px;
