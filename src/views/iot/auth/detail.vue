@@ -6,6 +6,7 @@
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
           <el-form-item label="产品">
             <span>{{ productName || (record.productId != null ? '#' + record.productId : '--') }}</span>
+            <el-link v-if="record.productId != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">查看设备列表</el-link>
           </el-form-item>
           <el-form-item label="认证方式" prop="authMode">
             <el-radio-group v-model="form.authMode" class="auth-mode-group">
@@ -70,23 +71,6 @@
         </div>
       </el-tab-pane>
 
-      <el-tab-pane label="设备列表" name="deviceTab">
-        <el-table v-loading="deviceLoading" :data="devices">
-          <el-table-column label="设备名称" align="center" prop="name" min-width="140" show-overflow-tooltip>
-            <template slot-scope="scope">
-              <el-button type="text" size="mini" @click="goDevice(scope.row)">{{ scope.row.name || scope.row.addr }}</el-button>
-            </template>
-          </el-table-column>
-          <el-table-column label="设备地址" align="center" prop="addr" min-width="140" show-overflow-tooltip />
-          <el-table-column label="所属产品" align="center" min-width="120" show-overflow-tooltip>
-            <template slot-scope="scope">{{ (scope.row.product && scope.row.product.name) || productName }}</template>
-          </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" width="165">
-            <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
-          </el-table-column>
-        </el-table>
-        <pagination v-show="deviceTotal>0" :total="deviceTotal" :page.sync="devQuery.pageNum" :limit.sync="devQuery.pageSize" @pagination="getDevices" />
-      </el-tab-pane>
     </el-tabs>
 
     <component
@@ -102,7 +86,8 @@
 </template>
 
 <script>
-import { queryObject, getObject } from '@/api/iot/table';
+import path from 'path';
+import { getObject } from '@/api/iot/table';
 import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol } from '@/views/iot/product/components/protocolRegistry';
@@ -125,11 +110,6 @@ export default {
       productName: '',
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
-      devices: [],
-      deviceTotal: 0,
-      deviceLoading: false,
-      devLoaded: false,
-      devQuery: { pageNum: 1, pageSize: 10 },
       editorComp: null,
       editorProps: {},
       editorProduct: null,
@@ -164,17 +144,13 @@ export default {
     this.authId = this.$route.query.id;
     if (this.$route.query.tab) this.activeName = this.$route.query.tab;
     this.loadRecord();
-    if (this.activeName === 'deviceTab') this.getDevices();
   },
   watch: {
     // 同一路径标签页被复用（keep-alive），切换授权时 query.id 变化需同步刷新
     '$route.query.id'(id) {
       if (!id || this.$route.name !== 'AuthEdit') return;
       this.authId = id;
-      this.devLoaded = false;
-      this.devQuery.pageNum = 1;
       this.loadRecord();
-      if (this.activeName === 'deviceTab') this.getDevices();
     }
   },
   methods: {
@@ -209,7 +185,6 @@ export default {
       updateDetailTag(this, this.pageTitle || '设备授权详情', 'iot/auth/index', 'documentation');
     },
     onTabClick(tab) {
-      if (tab.name === 'deviceTab' && !this.devLoaded) this.getDevices();
     },
     submit() {
       this.$refs.form.validate(valid => {
@@ -222,19 +197,21 @@ export default {
         }).catch(e => this.$modal.msgError(authErrorMessage(e).msg)).finally(() => { this.saving = false; });
       });
     },
-    // 设备列表：GET /system/device/list?authId=<id>（参数必须是驼峰 authId）
-    getDevices() {
-      if (!this.authId) return;
-      this.deviceLoading = true;
-      return queryObject('device', { ...this.devQuery, authId: this.authId, 'orderBy[desc]': 'createTime' }).then(res => {
-        this.devices = (res && res.rows) || [];
-        this.deviceTotal = (res && res.total) || 0;
-        this.devLoaded = true;
-      }).finally(() => { this.deviceLoading = false; });
-    },
-    goDevice(row) {
+    // 在侧边栏菜单里找设备列表（组件 iot/device/index，优先不带固定查询条件的），按产品过滤跳转；兼容新旧菜单路径
+    goDeviceList() {
+      const hits = [];
+      const walk = (routes, base) => {
+        (routes || []).forEach(r => {
+          const full = path.resolve(base, r.path || '');
+          if (r.meta && r.meta.component === 'iot/device/index') hits.push({ path: full, hasQuery: !!r.query });
+          if (r.children) walk(r.children, full);
+        });
+      };
+      walk(this.$store.getters.sidebarRouters, '/');
+      const hit = hits.find(i => !i.hasQuery) || hits[0];
       const project = this.$route.params.project;
-      this.$router.push({ path: (project ? '/' + project : '') + '/device/deviceEdit', query: { id: row.id } });
+      const target = hit ? hit.path : (project ? '/' + project : '') + '/device/deviceIndex';
+      this.$router.push({ path: target, query: { product: this.record.productId } });
     },
     // 协议配置：转换配置编辑器按记录模式读写这一行的 protocolConfig；Modbus 等写产品物模型的编辑器仍按产品打开
     openProtocol() {
@@ -274,6 +251,7 @@ export default {
   &.is-active { border-color: #409eff; background-color: #ecf5ff; }
 }
 .auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: #909399; white-space: normal; word-break: break-all; }
+.device-link { margin-left: 12px; vertical-align: baseline; }
 .protocol-pane { padding: 8px 0; }
 .protocol-line { margin-bottom: 6px; }
 .protocol-tip { margin-left: 0; }
