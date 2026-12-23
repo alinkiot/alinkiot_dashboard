@@ -321,7 +321,7 @@ export default {
     // 进入授权详情页（与产品列表的「详情」一致）
     handleDetail(rec) {
       const project = this.$route.params.project;
-      this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id: rec.id } });
+      this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id: rec.id, productId: rec.productId } });
     },
     handleDelete(rec) {
       this.$modal.confirm('确认删除设备授权「' + (rec.name || rec.id) + '」？删除后使用它接入的设备将无法登录。').then(() => {

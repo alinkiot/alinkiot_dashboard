@@ -5,8 +5,8 @@
       <el-tab-pane label="授权详情" name="baseInfo">
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
           <el-form-item label="产品">
-            <span>{{ productName || (record.productId != null ? '#' + record.productId : '--') }}</span>
-            <el-link v-if="record.productId != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">查看设备列表</el-link>
+            <span>{{ productName || (pid != null ? '#' + pid : '--') }}</span>
+            <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">查看设备列表</el-link>
           </el-form-item>
           <el-form-item label="认证方式" prop="authMode">
             <el-radio-group v-model="form.authMode" class="auth-mode-group">
@@ -125,11 +125,19 @@ export default {
     };
   },
   computed: {
+    // 产品 id：后端详情接口可能返回 productId / product_id，或把产品放在 product（对象或 id）里
+    pid() {
+      const r = this.record || {};
+      // 最后回退列表跳转时带来的 query.productId（详情接口没返回产品 id 时）
+      const v = [r.productId, r.product_id, r.product && typeof r.product === 'object' ? r.product.id : r.product, this.$route.query.productId]
+        .find(x => x !== undefined && x !== null && x !== '');
+      return v === undefined ? null : v;
+    },
     // 标题：产品名（所属用户）；没有用户只显示产品名，没有产品名用 #id
     pageTitle() {
       const r = this.record;
       if (!r || r.id === undefined) return '';
-      const name = this.productName || (r.productId !== undefined && r.productId !== null ? '#' + r.productId : '#' + r.id);
+      const name = this.productName || (this.pid != null ? '#' + this.pid : '#' + r.id);
       const owner = r.ownerName || r.owner;
       return owner !== undefined && owner !== null && owner !== '' ? `${name}（${owner}）` : name;
     },
@@ -171,9 +179,10 @@ export default {
           hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
           pk, ps, origPk: pk, origPs: ps
         };
-        this.productName = rec.productName || '';
-        if (!rec.productName && rec.productId !== undefined) {
-          getObject('product', rec.productId).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
+        const pid = this.pid;
+        this.productName = rec.productName || (rec.product && rec.product.name) || '';
+        if (!this.productName && pid != null) {
+          getObject('product', pid).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
         }
         this.updateTagTitle();
         this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
@@ -211,7 +220,7 @@ export default {
       const hit = hits.find(i => !i.hasQuery) || hits[0];
       const project = this.$route.params.project;
       const target = hit ? hit.path : (project ? '/' + project : '') + '/device/deviceIndex';
-      this.$router.push({ path: target, query: { product: this.record.productId } });
+      this.$router.push({ path: target, query: { product: this.pid } });
     },
     // 协议配置：转换配置编辑器按记录模式读写这一行的 protocolConfig；Modbus 等写产品物模型的编辑器仍按产品打开
     openProtocol() {
@@ -220,7 +229,7 @@ export default {
       this.protocolName = hit && hit.label ? hit.label : String(rec.protocol);
       this.helpHtml = entry ? entry.help : '';
       if (entry && entry.editor !== ProtocolConfigEditor) {
-        return getObject('product', rec.productId).then(res => {
+        return getObject('product', this.pid).then(res => {
           if (!res || !res.data) return;
           this.editorProps = {};
           this.editorComp = entry.editor;
@@ -230,7 +239,7 @@ export default {
       }
       this.editorProps = { recordTable: AUTH_TABLE, recordId: rec.id };
       this.editorComp = ProtocolConfigEditor;
-      this.editorProduct = { id: rec.productId, name: this.productName };
+      this.editorProduct = { id: this.pid, name: this.productName };
       this.$nextTick(() => this.$refs.protocolEditor.open());
     }
   }
