@@ -63,55 +63,41 @@
 
     <div v-loading="loading">
       <el-row :gutter="16" v-if="tableList.length > 0">
-        <el-col :xs="24" :sm="12" :md="8" :lg="8" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
+        <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
           <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail}" @click="canDetail && handleUpdate(item)">
-            <div class="product-card__header">
-              <div class="product-card__header-left">
-                <el-checkbox v-if="!isForeignPublic(item)" v-hasPermi="['system:product:remove']" :value="ids.includes(item.id)"
-                             @change="checked => toggleSelect(item, checked)" @click.native.stop />
+            <div class="product-card__cover">
+              <div class="product-card__cover-img" @click.stop>
+                <ImagePreview :src="item.img" v-if="item.img" class="product-card__img"/>
+                <i v-else class="el-icon-box product-card__cover-icon"></i>
+              </div>
+              <span v-if="item.scope === 'public'" class="product-card__badge product-card__badge--public">
+                <i class="el-icon-share"></i>公共<template v-if="isForeignPublic(item)"> · 只读</template>
+              </span>
+              <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有</span>
+              <el-checkbox v-if="!isForeignPublic(item)" v-hasPermi="['system:product:remove']" class="product-card__check"
+                           :value="ids.includes(item.id)" @change="checked => toggleSelect(item, checked)" @click.native.stop />
+            </div>
+            <div class="product-card__main">
+              <div class="product-card__title">
                 <span class="product-card__name" :title="item.name">{{ item.name }}</span>
-                <el-tag v-if="item.scope === 'public'" size="mini" type="success" effect="plain">公共</el-tag>
-                <el-tag v-else-if="scopeSupported" size="mini" type="info" effect="plain">私有</el-tag>
-                <el-tag type="danger" size="mini" v-if="item.status === '1'">禁用</el-tag>
+                <el-tag v-if="item.status === '1'" type="danger" size="mini">禁用</el-tag>
               </div>
-              <span class="product-card__id">#{{ item.id }}</span>
+              <div class="product-card__tags">
+                <el-tag size="mini" effect="plain" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" v-if="dictLabel('iot_net_type', item.netType)">{{ dictLabel('iot_net_type', item.netType) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" v-if="dictLabel('iot_protocol_id', item.protocol)">{{ dictLabel('iot_protocol_id', item.protocol) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" v-if="authLabel(item)">{{ authLabel(item) }}</el-tag>
+              </div>
+              <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
             </div>
-            <div class="product-card__body">
-              <div class="product-card__image-column" @click.stop>
-                <div class="product-card__image">
-                  <ImagePreview :src="item.img" v-if="item.img" class="product-card__img"/>
-                  <div class="product-card__img-placeholder" v-else><i class="el-icon-box"></i></div>
-                </div>
-                <dict-tag class="product-card__node-type" :options="dict.type.iot_node_type" :value="item.nodeType"
-                          show-label :show-tooltip="false" />
-              </div>
-              <div class="product-card__meta">
-                <div class="product-card__meta-item">
-                  <i class="el-icon-connection"></i>
-                  <span>{{ selectDictLabel(dict.type.iot_net_type, item.netType) || '--' }}</span>
-                </div>
-                <div class="product-card__meta-item">
-                  <i class="el-icon-s-operation"></i>
-                  <span>{{ selectDictLabel(dict.type.iot_protocol_id, item.protocol) || item.protocol || '--' }}</span>
-                </div>
-                <div class="product-card__meta-item">
-                  <i class="el-icon-edit-outline"></i>
-                  <span>注册：{{ selectDictLabel(dict.type.iot_auto_register, item.autoRegister) || '--' }}</span>
-                </div>
-                <div class="product-card__meta-item" v-if="isOthersPublic(item) && item.ownerName">
-                  <i class="el-icon-user"></i>
-                  <span>{{ item.ownerName }}</span>
-                </div>
-                <div class="product-card__meta-item">
-                  <i class="el-icon-time"></i>
-                  <span>{{ parseTime(item.createTime) }}</span>
-                </div>
-              </div>
+            <div class="product-card__stat">
+              <span v-if="deviceCount(item) !== null"><i class="el-icon-s-platform"></i>{{ deviceCount(item) }} 台设备</span>
+              <span><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
             </div>
-            <div class="product-card__footer" @click.stop>
+            <div class="product-card__actions" @click.stop>
               <el-button size="mini" type="text" icon="el-icon-info" @click="handleUpdate(item)" v-hasPermi="['system:product:edit']">详情</el-button>
               <el-button v-if="scopeSupported" size="mini" type="text" icon="el-icon-copy-document" @click="handleClone(item)">克隆</el-button>
-              <el-button v-if="!isForeignPublic(item)" size="mini" type="text" style="color:red;" icon="el-icon-delete"
+              <el-button v-if="!isForeignPublic(item)" size="mini" type="text" class="product-card__del" icon="el-icon-delete"
                          @click="handleDelete(item)" v-hasPermi="['system:product:remove']">删除</el-button>
             </div>
           </div>
@@ -142,6 +128,7 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic } from "@/views/iot/product/components/productShare";
+import { AUTH_OPTIONS } from "@/views/iot/product/components/authModes";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -280,6 +267,21 @@ export default {
       }
     },
     isForeignPublic,
+    dictLabel(type, value) {
+      if (value === undefined || value === null || value === '') return '';
+      return this.selectDictLabel(this.dict.type[type], value) || '';
+    },
+    // 认证方式：后端有 authMode 列才显示
+    authLabel(row) {
+      const m = row.authMode ?? row.auth_mode;
+      const o = AUTH_OPTIONS.find(i => i.value === m);
+      return o ? o.label : '';
+    },
+    // 产品下设备数：只在列表行带了数量字段时显示，不额外请求
+    deviceCount(row) {
+      const v = [row.deviceCount, row.deviceNum, row.device_count].find(x => x !== undefined && x !== null && x !== '');
+      return v === undefined ? null : v;
+    },
     // 他人的公共产品（管理员也能看到所有者名称）
     isOthersPublic(row) {
       const uid = this.$store.state.user.id;
@@ -321,120 +323,99 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// 卡片样式沿用设备列表卡片（deviceTable.vue 的 .device-card）
+// 产品卡片：型号/模板感（封面图居上、标签展示属性），与设备卡片（实例、在线状态）区分
 .el-row {
   display: flex;
   flex-wrap: wrap;
 }
 .product-card {
+  position: relative;
   background: #fff;
-  border-radius: 8px;
-  border: 1px solid #e8ecf0;
+  border-radius: 12px;
+  border: 1px solid #ebeef5;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   overflow: hidden;
   height: 100%;
   display: flex;
   flex-direction: column;
+  transition: box-shadow .2s, border-color .2s;
 
   &--clickable { cursor: pointer; }
-  &--clickable:hover { border-color: #c6d4ee; }
-  &--disabled { border-color: #fde2e2; background: #fef0f0; }
+  &--clickable:hover {
+    border-color: var(--current-color, #409eff);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  }
+  &--disabled .product-card__cover { filter: grayscale(1); opacity: .7; }
 }
-.product-card__header {
+.product-card__cover {
+  position: relative;
+  height: 132px;
+  background: #f3f5f8;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px 8px;
-  gap: 8px;
+  justify-content: center;
 }
-.product-card__header-left {
+.product-card__cover-img {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
+  justify-content: center;
+  cursor: default;
+  ::v-deep .el-image { width: 100%; height: 100%; }
+  ::v-deep .el-image__inner { object-fit: contain; }
 }
+.product-card__img { width: 100%; height: 100%; }
+.product-card__cover-icon { font-size: 52px; color: var(--current-color, #409eff); opacity: .45; }
+.product-card__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 12px;
+  color: #606266;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #dcdfe6;
+  &--public { color: #1e8e3e; border-color: #b7e1c1; background: #f0f9eb; }
+}
+.product-card__check { position: absolute; top: 10px; right: 10px; }
+.product-card__main { padding: 14px 16px 8px; flex: 1; }
+.product-card__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .product-card__name {
   min-width: 0;
-  font-size: 15px;
-  font-weight: 500;
-  color: #303133;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d2129;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.product-card__id { flex-shrink: 0; font-size: 12px; color: #909399; }
-.product-card__body {
+.product-card__tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.product-card__owner { margin-top: 8px; font-size: 12px; color: #909399; i { margin-right: 4px; } }
+.product-card__stat {
   display: flex;
-  padding: 8px 16px 12px;
-  gap: 12px;
-  flex: 1;
-}
-.product-card__image-column {
-  display: flex;
-  flex-shrink: 0;
-  flex-direction: column;
-  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  cursor: default;
-}
-.product-card__image {
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #f5f7fa;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  ::v-deep .el-image { width: 100%; height: 100%; }
-}
-.product-card__img { width: 100%; height: 100%; object-fit: cover; }
-.product-card__img-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: #c0c4cc;
-  font-size: 28px;
-}
-.product-card__node-type {
-  display: inline-flex !important;
-  align-items: center;
-  overflow: visible !important;
-  line-height: 1;
-  ::v-deep .dict-tag-icon-label { display: inline-flex; align-items: center; gap: 4px; }
-  ::v-deep .dict-tag-label { font-size: 11px; line-height: 14px; white-space: nowrap; }
-  ::v-deep .el-button { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin: 0; padding: 0; }
-  ::v-deep .tag-icon { display: flex; align-items: center; justify-content: center; padding: 0; font-size: 14px; line-height: 1; }
-  ::v-deep .svg-icon { width: 14px; height: 14px; }
-}
-.product-card__meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.product-card__meta-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #6e6e73;
-  line-height: 1.6;
-  i { color: #86868b; font-size: 13px; width: 14px; text-align: center; flex-shrink: 0; }
-  span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}
-.product-card__footer {
   padding: 8px 16px;
-  border-top: 1px solid #f2f3f5;
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  background: #fafbfc;
-  cursor: default;
+  font-size: 12px;
+  color: #86868b;
+  border-top: 1px dashed #ebeef5;
+  i { margin-right: 4px; }
 }
+.product-card__actions {
+  display: flex;
+  justify-content: space-around;
+  border-top: 1px solid #f2f3f5;
+  cursor: default;
+  .el-button { flex: 1; padding: 9px 0; margin: 0; border-radius: 0; }
+  .el-button + .el-button { border-left: 1px solid #f2f3f5; margin-left: 0; }
+}
+.product-card__del { color: #f56c6c; }
 ::v-deep .el-tag {
   border-radius: 4px;
   font-size: 12px;
