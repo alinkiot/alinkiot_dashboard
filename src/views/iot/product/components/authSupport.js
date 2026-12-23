@@ -138,3 +138,26 @@ export function parseAuthProtocolConfig(raw) {
   console.warn('授权 protocolConfig 解析失败，按空配置处理');
   return {};
 }
+
+// 所属用户选择：选项 { value: 用户id, label: 昵称(用户名), deptId }。用户列表需要 system:user:list（仅管理员有）
+export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName, deptId: u.deptId });
+// 按用户名/昵称搜索：like 条件是「且」，所以分别查再合并去重
+export function searchUserOptions(keyword) {
+  const base = { pageNum: 1, pageSize: 20 };
+  const reqs = keyword
+    ? [queryObject('user', { ...base, 'userName[like]': keyword }), queryObject('user', { ...base, 'nickName[like]': keyword })]
+    : [queryObject('user', base)];
+  return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
+    const map = new Map();
+    results.forEach(res => ((res && res.rows) || []).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, userOption(u)); }));
+    return Array.from(map.values());
+  });
+}
+// 把选中的用户换成提交字段：只在不是默认用户（自己 / 记录原值）时传 owner，同时传该用户的 deptId 作为 ownerDept
+export function ownerFields(options, owner, defaultOwner) {
+  if (owner === undefined || owner === null || owner === '' || String(owner) === String(defaultOwner)) return {};
+  const o = (options || []).find(i => String(i.value) === String(owner));
+  const data = { owner };
+  if (o && o.deptId !== undefined && o.deptId !== null) data.ownerDept = o.deptId;
+  return data;
+}

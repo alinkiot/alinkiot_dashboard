@@ -75,10 +75,10 @@
             <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="所属用户" prop="owner">
-          <!-- 管理员可选任意用户；非管理员固定为自己，不可改 -->
-          <el-select v-model="form.owner" placeholder="请选择所属用户" filterable remote :disabled="!isAdmin"
-                     :remote-method="searchUsers" :loading="userLoading" style="width:100%" @focus="isAdmin && searchUsers('')">
+        <el-form-item v-if="isAdmin" label="所属用户" prop="owner">
+          <!-- 只有管理员能指定所属用户（后端：用户列表和 owner 仅管理员可用）；默认是自己 -->
+          <el-select v-model="form.owner" placeholder="请选择所属用户" filterable remote
+                     :remote-method="searchUsers" :loading="userLoading" style="width:100%" @focus="searchUsers('')">
             <el-option v-for="u in userOptions" :key="u.value" :label="u.label" :value="u.value" />
           </el-select>
         </el-form-item>
@@ -137,7 +137,7 @@
 <script>
 import { queryObject, getObject } from '@/api/iot/table';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
@@ -301,28 +301,17 @@ export default {
       if (preferred !== undefined && preferred !== null && preferred !== '') return preferred;
       return list && list.length ? list[0].value : undefined;
     },
-    // 用户选项：昵称(用户名)；昵称为空时只显示用户名
-    userOption(u) {
-      return { value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName };
-    },
-    // 按用户名/昵称搜索用户（两个条件分别查再合并，因为接口的 like 条件是「且」）
+    // 按用户名/昵称搜索用户（仅管理员）；当前选中的用户（默认是自己）必须留在选项里，否则下拉显示成 id
     searchUsers(keyword) {
       if (!this.isAdmin) return Promise.resolve();
-      const base = { pageNum: 1, pageSize: 20 };
-      const reqs = keyword
-        ? [queryObject('user', { ...base, 'userName[like]': keyword }), queryObject('user', { ...base, 'nickName[like]': keyword })]
-        : [queryObject('user', base)];
       this.userLoading = true;
-      return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
-        const map = new Map();
-        results.forEach(res => ((res && res.rows) || []).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, this.userOption(u)); }));
-        // 当前选中的用户（默认是自己）必须留在选项里，否则下拉显示成 id
+      return searchUserOptions(keyword).then(list => {
         const cur = this.form.owner;
-        if (cur !== undefined && !map.has(cur)) {
+        if (cur !== undefined && !list.some(o => o.value === cur)) {
           const old = this.userOptions.find(o => o.value === cur);
-          map.set(cur, old || { value: cur, label: cur === this.user.id ? (this.user.name || String(cur)) : String(cur) });
+          list.push(old || { value: cur, label: cur === this.user.id ? (this.user.name || String(cur)) : String(cur) });
         }
-        this.userOptions = Array.from(map.values());
+        this.userOptions = list;
       }).finally(() => { this.userLoading = false; });
     },
     openForm() {
@@ -345,7 +334,7 @@ export default {
         const f = this.form;
         const data = buildFormBody(f, this.transportSupported);
         this.saving = true;
-        createAuth({ ...data, productId: f.productId, ...(this.isAdmin && f.owner !== undefined ? { owner: f.owner } : {}) }).then(() => {
+        createAuth({ ...data, productId: f.productId, ...(this.isAdmin ? ownerFields(this.userOptions, f.owner, this.user.id) : {}) }).then(() => {
           this.$modal.msgSuccess('保存成功');
           this.formOpen = false;
           return this.getList();

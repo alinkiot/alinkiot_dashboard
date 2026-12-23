@@ -9,7 +9,12 @@
             <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
           </el-form-item>
           <el-form-item label="所属用户">
-            <span>{{ record.ownerName || record.owner || '--' }}</span>
+            <!-- 管理员可改所属用户（带上该用户的部门），其他人只读；只在值变化时提交 -->
+            <el-select v-if="isAdmin" v-model="form.owner" placeholder="请选择所属用户" filterable remote
+                       :remote-method="searchUsers" :loading="userLoading" style="width:100%" @focus="searchUsers('')">
+              <el-option v-for="u in userOptions" :key="u.value" :label="u.label" :value="u.value" />
+            </el-select>
+            <span v-else>{{ record.ownerName || record.owner || '--' }}</span>
           </el-form-item>
           <el-form-item label="认证方式" prop="authMode">
             <el-radio-group v-model="form.authMode" class="auth-mode-group">
@@ -77,7 +82,7 @@ import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
 // 设备授权详情：与产品详情一致的 tab 结构（授权详情 / 协议配置 / 设备列表）
@@ -93,6 +98,8 @@ export default {
       record: {},
       form: { name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' },
       productName: '',
+      userOptions: [],
+      userLoading: false,
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       rules: {
@@ -105,6 +112,11 @@ export default {
     };
   },
   computed: {
+    // 管理员（与授权列表页同一判断）：可以修改所属用户
+    isAdmin() {
+      const u = (this.$store && this.$store.state && this.$store.state.user) || {};
+      return (u.roles || []).includes('admin') || (u.permissions || []).includes('*:*:*');
+    },
     protocolHit() {
       return findProtocol(this.record.protocol, this.dict.type.iot_protocol_id);
     },
@@ -182,8 +194,10 @@ export default {
       this.form = {
         name: rec.name || '', authMode: rec.authMode || 'product_secret', protocol: rec.protocol, autoRegister: rec.autoRegister,
         hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
-        pk, ps, origPk: pk, origPs: ps
+        pk, ps, origPk: pk, origPs: ps,
+        owner: rec.owner
       };
+      this.userOptions = rec.owner !== undefined && rec.owner !== null ? [{ value: rec.owner, label: rec.ownerName || String(rec.owner), deptId: rec.ownerDept }] : [];
       this.productName = rec.productName || (rec.product && rec.product.name) || '';
       if (!this.productName && this.pid != null) {
         getObject('product', this.pid).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
@@ -198,12 +212,26 @@ export default {
     },
     onTabClick(tab) {
     },
+    searchUsers(keyword) {
+      if (!this.isAdmin) return Promise.resolve();
+      this.userLoading = true;
+      return searchUserOptions(keyword).then(list => {
+        const cur = this.form.owner;
+        if (cur !== undefined && cur !== null && !list.some(o => o.value === cur)) {
+          const old = this.userOptions.find(o => o.value === cur);
+          list.push(old || { value: cur, label: this.record.ownerName || String(cur), deptId: this.record.ownerDept });
+        }
+        this.userOptions = list;
+      }).finally(() => { this.userLoading = false; });
+    },
     submit() {
       this.$refs.form.validate(valid => {
         if (!valid) return;
         const data = buildFormBody({ ...this.form, id: this.record.id }, this.form.hasTransport);
         this.saving = true;
-        updateAuth({ ...data, id: this.record.id }).then(() => {
+        // 管理员改了所属用户才提交 owner，并带上该用户的部门 ownerDept
+        const ownerData = this.isAdmin ? ownerFields(this.userOptions, this.form.owner, this.record.owner) : {};
+        updateAuth({ ...data, ...ownerData, id: this.record.id }).then(() => {
           this.$modal.msgSuccess('保存成功');
           return this.loadRecord();
         }).catch(e => this.$modal.msgError(authErrorMessage(e).msg)).finally(() => { this.saving = false; });
