@@ -321,7 +321,7 @@ export default {
 }
 .product-card__cover {
   position: relative;
-  height: 132px;
+  height: 92px;
   background: #f3f5f8;
   display: flex;
   align-items: center;
@@ -338,18 +338,18 @@ export default {
   ::v-deep .el-image__inner { object-fit: contain; }
 }
 .product-card__img { width: 100%; height: 100%; }
-.product-card__cover-icon { font-size: 52px; color: var(--current-color, #409eff); opacity: .45; }
+.product-card__cover-icon { font-size: 38px; color: var(--current-color, #409eff); opacity: .45; }
 .product-card__badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
+  top: 8px;
+  left: 8px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 11px;
-  font-size: 12px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  font-size: 11px;
   color: #606266;
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid #dcdfe6;
