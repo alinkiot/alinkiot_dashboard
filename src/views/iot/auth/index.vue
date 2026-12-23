@@ -75,6 +75,13 @@
             <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id" />
           </el-select>
         </el-form-item>
+        <el-form-item label="所属用户" prop="owner">
+          <!-- 管理员可选任意用户；非管理员固定为自己，不可改 -->
+          <el-select v-model="form.owner" placeholder="请选择所属用户" filterable remote :disabled="!isAdmin"
+                     :remote-method="searchUsers" :loading="userLoading" style="width:100%" @focus="isAdmin && searchUsers('')">
+            <el-option v-for="u in userOptions" :key="u.value" :label="u.label" :value="u.value" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="认证方式" prop="authMode">
           <el-radio-group v-model="form.authMode" class="auth-mode-group">
             <div v-for="o in authOptions" :key="o.value" class="auth-mode-item"
@@ -153,6 +160,9 @@ export default {
       productOptions: [],
       productLoading: false,
       productNames: {},
+      // 所属用户下拉选项 { value: 用户id, label: 昵称(用户名) }
+      userOptions: [],
+      userLoading: false,
       isMobile: window.innerWidth < 768,
       formOpen: false,
       saving: false,
@@ -206,7 +216,7 @@ export default {
   methods: {
     randomString,
     emptyForm() {
-      return { id: undefined, productId: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' };
+      return { id: undefined, owner: undefined, productId: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' };
     },
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
@@ -291,14 +301,40 @@ export default {
       if (preferred !== undefined && preferred !== null && preferred !== '') return preferred;
       return list && list.length ? list[0].value : undefined;
     },
+    // 用户选项：昵称(用户名)；昵称为空时只显示用户名
+    userOption(u) {
+      return { value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName };
+    },
+    // 按用户名/昵称搜索用户（两个条件分别查再合并，因为接口的 like 条件是「且」）
+    searchUsers(keyword) {
+      if (!this.isAdmin) return Promise.resolve();
+      const base = { pageNum: 1, pageSize: 20 };
+      const reqs = keyword
+        ? [queryObject('user', { ...base, 'userName[like]': keyword }), queryObject('user', { ...base, 'nickName[like]': keyword })]
+        : [queryObject('user', base)];
+      this.userLoading = true;
+      return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
+        const map = new Map();
+        results.forEach(res => ((res && res.rows) || []).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, this.userOption(u)); }));
+        // 当前选中的用户（默认是自己）必须留在选项里，否则下拉显示成 id
+        const cur = this.form.owner;
+        if (cur !== undefined && !map.has(cur)) {
+          const old = this.userOptions.find(o => o.value === cur);
+          map.set(cur, old || { value: cur, label: cur === this.user.id ? (this.user.name || String(cur)) : String(cur) });
+        }
+        this.userOptions = Array.from(map.values());
+      }).finally(() => { this.userLoading = false; });
+    },
     openForm() {
       this.form = {
         ...this.emptyForm(),
+        owner: this.user.id,
         productId: this.queryParams.productId,
         protocol: this.defaultOption(this.dict.type.iot_protocol_id),
         autoRegister: this.defaultOption(this.dict.type.iot_auto_register),
         pk: randomString(8), ps: randomString(16)
       };
+      this.userOptions = this.user.id !== undefined ? [{ value: this.user.id, label: this.user.name || String(this.user.id) }] : [];
       this.searchProducts('');
       this.formOpen = true;
       this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
@@ -309,7 +345,7 @@ export default {
         const f = this.form;
         const data = buildFormBody(f, this.transportSupported);
         this.saving = true;
-        createAuth({ ...data, productId: f.productId }).then(() => {
+        createAuth({ ...data, productId: f.productId, ...(this.isAdmin && f.owner !== undefined ? { owner: f.owner } : {}) }).then(() => {
           this.$modal.msgSuccess('保存成功');
           this.formOpen = false;
           return this.getList();

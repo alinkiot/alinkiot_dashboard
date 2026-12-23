@@ -8,6 +8,9 @@
             <span>{{ productName || (pid != null ? '#' + pid : '--') }}</span>
             <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
           </el-form-item>
+          <el-form-item label="所属用户">
+            <span>{{ record.ownerName || record.owner || '--' }}</span>
+          </el-form-item>
           <el-form-item label="认证方式" prop="authMode">
             <el-radio-group v-model="form.authMode" class="auth-mode-group">
               <div v-for="o in authOptions" :key="o.value" class="auth-mode-item"
