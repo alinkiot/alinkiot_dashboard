@@ -197,10 +197,11 @@
         <span>设备 <b>{{ resultData.devices || 0 }}</b> 台</span>
         <span>应用 <b>{{ resultData.apps || 0 }}</b> 个</span>
         <span>场景 <b>{{ resultData.scenes || 0 }}</b> 个</span>
-        <span>授权更新 <b>{{ resultAuth.updated || 0 }}</b></span>
-        <span>新建 <b>{{ resultAuth.created || 0 }}</b></span>
-        <span>改挂 <b>{{ resultAuth.repointed || 0 }}</b></span>
-        <span :class="{'is-kept': resultAuth.kept}">保留 <b>{{ resultAuth.kept || 0 }}</b></span>
+        <!-- 授权汇总：为 0 的项不显示 -->
+        <span v-if="resultAuth.updated">授权更新 <b>{{ resultAuth.updated }}</b></span>
+        <span v-if="resultAuth.created">新建 <b>{{ resultAuth.created }}</b></span>
+        <span v-if="resultAuth.repointed">改挂 <b>{{ resultAuth.repointed }}</b></span>
+        <span v-if="resultAuth.kept" class="is-kept">保留 <b>{{ resultAuth.kept }}</b></span>
       </div>
       <el-table v-if="resultNotices.length" :data="resultNotices" size="small" border max-height="360"
                 :row-class-name="({ row }) => row.action === 'kept' ? 'notice-kept' : ''">
@@ -210,8 +211,22 @@
         <el-table-column label="动作" width="90">
           <template slot-scope="{ row }">{{ actionLabel(row.action) }}</template>
         </el-table-column>
-        <el-table-column label="说明" min-width="220">
-          <template slot-scope="{ row }">{{ row.message || row.reason || '--' }}</template>
+        <el-table-column label="说明" min-width="240">
+          <template slot-scope="{ row }">
+            <!-- message 有值优先显示，reason 作为标签；没有 message 时用 reason 的说明 -->
+            <el-tag v-if="row.reason" size="mini" effect="plain" :type="row.action === 'kept' ? 'warning' : 'info'" class="reason-tag">{{ reasonLabel(row.reason).tag }}</el-tag>
+            <span>{{ row.message || reasonLabel(row.reason).text || (row.reason ? '' : '--') }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="授权记录" width="130">
+          <template slot-scope="{ row }">
+            <!-- 分配前 → 分配后设备解析到的记录；null 显示「无」，有 id 的可点开授权详情 -->
+            <a v-if="hasId(row.previousRecordId)" class="record-link" @click="openRecord(row.previousRecordId, row.productId)">#{{ row.previousRecordId }}</a>
+            <span v-else>无</span>
+            <span class="record-arrow">→</span>
+            <a v-if="hasId(row.recordId)" class="record-link" @click="openRecord(row.recordId, row.productId)">#{{ row.recordId }}</a>
+            <span v-else>无</span>
+          </template>
         </el-table-column>
         <el-table-column label="涉及设备" min-width="150">
           <template slot-scope="{ row }">
@@ -238,7 +253,15 @@ import {validate2Check} from "@/assets/js/iot";
 import {detectAuthRecords} from "@/views/iot/product/components/authSupport";
 
 // 授权处理动作（后端 authRecords.notices[].action）；未知值原样显示
-const ACTION_LABELS = { updated: '更新', created: '新建', repointed: '改挂', kept: '保留' };
+const ACTION_LABELS = { updated: '更新', kept: '保留' };
+// notices[].reason：标签 + 没有 message 时的说明；未知 reason 原样显示
+const REASON_LABELS = {
+  shared_product_secret: { tag: '一型一密共用', text: '一型一密被项目外设备共用' },
+  shared_record: { tag: '授权共用', text: '授权被项目外设备共用' },
+  target_exists: { tag: '已有授权', text: '新管理员在该产品已有授权，设备将使用它' },
+  product_owner_record: { tag: '产品创建者授权', text: '设备用的是产品创建者的授权，不变' },
+  fallback_record: { tag: '回退授权', text: '设备回退使用产品创建者的授权' }
+};
 export default {
   name: "Project",
   components: { InputTableSelect },
@@ -439,6 +462,19 @@ export default {
       this.assignOpen = true;
       detectAuthRecords().then(v => { this.hasAuthRecords = !!v; });
     },
+    reasonLabel(reason) {
+      if (!reason) return { tag: '', text: '' };
+      return REASON_LABELS[reason] || { tag: reason, text: '' };
+    },
+    hasId(id) {
+      return id !== undefined && id !== null && id !== '';
+    },
+    // 打开授权详情（与授权列表「详情」同一方式：带 id 和 productId）
+    openRecord(id, productId) {
+      const project = this.$route.params.project;
+      this.resultOpen = false;
+      this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id, productId } });
+    },
     actionLabel(action) {
       return ACTION_LABELS[action] || action || '--';
     },
@@ -558,6 +594,9 @@ export default {
 
 <style lang="scss" scoped>
 .result-kept-tip { margin-bottom: 12px; }
+.reason-tag { margin-right: 6px; }
+.record-link { color: var(--current-color, #409eff); cursor: pointer; }
+.record-arrow { margin: 0 4px; color: var(--ui-text-tertiary, #909399); }
 .result-summary {
   display: flex;
   flex-wrap: wrap;

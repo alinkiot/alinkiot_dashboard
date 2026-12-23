@@ -27,21 +27,41 @@ export function detectAuthRecords() {
   return promise;
 }
 
-// 读取设备所属的登录方式记录（设备详情页用）：优先按 device.authId 取；authId 为空时，
-// 该产品恰好只有一条记录才采用。探测不可用、无记录或请求失败都返回 null，且不弹任何提示。
-export async function loadDeviceAuthRecord(device) {
+// 读取设备对应的登录方式记录（设备详情页用）。规则（不再用设备的 authId）：
+//   1. 先找 (设备的产品, 设备的 owner) 的记录；
+//   2. 没有，再找 (设备的产品, 产品的 owner) 的记录；
+//   3. 都没有返回 null。
+// product 是已加载的产品对象（可选，没有就按设备的产品 id 查一次）。
+// 探测不可用、无记录或请求失败都返回 null，且不弹任何提示。
+export async function loadDeviceAuthRecord(device, product) {
   if (!device || !(await detectAuthRecords())) return null;
+  const productId = device.product && typeof device.product === 'object' ? device.product.id : device.product;
+  if (productId === undefined || productId === null || productId === '') return null;
   silentProbe.on = true;
   silentProbe.path = '/system/' + AUTH_TABLE + '/';
   try {
-    if (device.authId) {
-      const res = await getObject(AUTH_TABLE, device.authId);
-      return res && res.code === 200 && res.data ? res.data : null;
+    const has = v => v !== undefined && v !== null && v !== '';
+    // 按 (产品, owner) 取一条；列表接口若忽略了过滤参数，返回的行 owner 不符就不采用
+    const find = async owner => {
+      const res = await queryObject(AUTH_TABLE, { productId, owner, pageNum: 1, pageSize: 1 });
+      const rows = res && res.code === 200 && Array.isArray(res.rows) ? res.rows : [];
+      const row = rows[0];
+      if (!row) return null;
+      if (has(row.owner) && String(row.owner) !== String(owner)) return null;
+      if (has(row.productId) && String(row.productId) !== String(productId)) return null;
+      return row;
+    };
+    if (has(device.owner)) {
+      const rec = await find(device.owner);
+      if (rec) return rec;
     }
-    if (!device.product) return null;
-    const res = await queryObject(AUTH_TABLE, { productId: device.product, pageNum: 1, pageSize: 1 });
-    const rows = res && res.code === 200 && Array.isArray(res.rows) ? res.rows : [];
-    return rows.length === 1 && (res.total === undefined || res.total === 1) ? rows[0] : null;
+    let productOwner = product && product.owner;
+    if (!has(productOwner)) {
+      const res = await getObject('product', productId);
+      productOwner = res && res.data ? res.data.owner : undefined;
+    }
+    if (!has(productOwner) || (has(device.owner) && String(productOwner) === String(device.owner))) return null;
+    return await find(productOwner);
   } catch (e) {
     return null;
   } finally {

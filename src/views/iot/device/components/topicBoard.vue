@@ -243,7 +243,7 @@ export default {
       this.authRecord = null;
       // 场景页的 TopicBoard 没有设备，不探测
       if (!target || !target.id) return;
-      loadDeviceAuthRecord(target).then(rec => {
+      loadDeviceAuthRecord(target, this.product).then(rec => {
         if (this.device === target) this.authRecord = rec;
       });
     },
