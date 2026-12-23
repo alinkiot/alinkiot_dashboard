@@ -170,7 +170,7 @@
           :queryId="assignProject && assignProject.owner"
           @selectDone="selectAssignOwnerDone"
         />
-        <el-form-item label="产品">
+        <el-form-item v-if="!hasAuthRecords" label="产品">
           <el-radio-group v-model="assignProductMode">
             <el-radio label="copy">复制</el-radio>
             <el-radio label="move">迁移</el-radio>
@@ -179,12 +179,51 @@
       </el-form>
       <div class="assign-tip">
         项目下的设备、应用、场景会一并迁移。
-        <template v-if="assignProductMode === 'copy'">设备用到的产品复制一份给新管理员（不含产品密钥，需自行重新生成），设备改用复制出的产品，原产品保留给原管理员。</template>
+        <template v-if="hasAuthRecords">设备用到的一型一密授权会随设备处理，分配后会列出处理结果。</template>
+        <template v-else-if="assignProductMode === 'copy'">设备用到的产品复制一份给新管理员（不含产品密钥，需自行重新生成），设备改用复制出的产品，原产品保留给原管理员。</template>
         <template v-else>设备用到的产品直接改归新管理员，产品密钥不变；其他项目的设备如果也用这些产品，产品同样会归新管理员。</template>
       </div>
       <div slot="footer">
         <el-button size="mini" type="primary" :loading="assigning" @click="submitAssign">确 定</el-button>
         <el-button size="mini" @click="assignOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 分配结果：汇总 + 授权处理明细（后端返回 authRecords 时显示） -->
+    <el-dialog title="分配结果" :visible.sync="resultOpen" width="820px" append-to-body>
+      <el-alert v-if="resultKept.length" type="warning" show-icon :closable="false" class="result-kept-tip"
+                title="以下一型一密授权仍被项目外设备共用，未转给新管理员，需要人工处理" />
+      <div class="result-summary">
+        <span>设备 <b>{{ resultData.devices || 0 }}</b> 台</span>
+        <span>应用 <b>{{ resultData.apps || 0 }}</b> 个</span>
+        <span>场景 <b>{{ resultData.scenes || 0 }}</b> 个</span>
+        <span>授权更新 <b>{{ resultAuth.updated || 0 }}</b></span>
+        <span>新建 <b>{{ resultAuth.created || 0 }}</b></span>
+        <span>改挂 <b>{{ resultAuth.repointed || 0 }}</b></span>
+        <span :class="{'is-kept': resultAuth.kept}">保留 <b>{{ resultAuth.kept || 0 }}</b></span>
+      </div>
+      <el-table v-if="resultNotices.length" :data="resultNotices" size="small" border max-height="360"
+                :row-class-name="({ row }) => row.action === 'kept' ? 'notice-kept' : ''">
+        <el-table-column label="产品" min-width="130" show-overflow-tooltip>
+          <template slot-scope="{ row }">{{ row.productName || row.productId || '--' }}</template>
+        </el-table-column>
+        <el-table-column label="动作" width="90">
+          <template slot-scope="{ row }">{{ actionLabel(row.action) }}</template>
+        </el-table-column>
+        <el-table-column label="说明" min-width="220">
+          <template slot-scope="{ row }">{{ row.message || row.reason || '--' }}</template>
+        </el-table-column>
+        <el-table-column label="涉及设备" min-width="150">
+          <template slot-scope="{ row }">
+            <el-tooltip v-if="deviceText(row.devices).full" placement="top" :content="deviceText(row.devices).full">
+              <span>{{ deviceText(row.devices).short }}</span>
+            </el-tooltip>
+            <span v-else>{{ deviceText(row.devices).short }}</span>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div slot="footer">
+        <el-button size="mini" type="primary" @click="resultOpen = false">知道了</el-button>
       </div>
     </el-dialog>
   </div>
@@ -196,6 +235,10 @@ import { checkPermi } from "@/utils/permission";
 import {toProject, getProject, transferProject} from "@/api/iot/system";
 import InputTableSelect from "@/components/InputTableSelect";
 import {validate2Check} from "@/assets/js/iot";
+import {detectAuthRecords} from "@/views/iot/product/components/authSupport";
+
+// 授权处理动作（后端 authRecords.notices[].action）；未知值原样显示
+const ACTION_LABELS = { updated: '更新', created: '新建', repointed: '改挂', kept: '保留' };
 export default {
   name: "Project",
   components: { InputTableSelect },
@@ -210,6 +253,11 @@ export default {
       assignOwner: undefined,
       assignOwnerName: '',
       assignProductMode: 'copy',
+      // 有 auth_device 的环境没有「复制/迁移产品」选项，也不传 productMode
+      hasAuthRecords: false,
+      resultOpen: false,
+      resultData: {},
+      resultAuth: {},
       desc: '项目',
       // 遮罩层
       loading: true,
@@ -254,6 +302,8 @@ export default {
     };
   },
   computed:{
+    resultNotices() { return (this.resultAuth && this.resultAuth.notices) || []; },
+    resultKept() { return this.resultNotices.filter(n => n.action === 'kept'); },
     theme() {
       return this.$store.state.settings.theme;
     }
@@ -387,6 +437,21 @@ export default {
       this.assignOwnerName = '';
       this.assignProductMode = 'copy';
       this.assignOpen = true;
+      detectAuthRecords().then(v => { this.hasAuthRecords = !!v; });
+    },
+    actionLabel(action) {
+      return ACTION_LABELS[action] || action || '--';
+    },
+    // 涉及设备：数组（取前 5 个，其余折叠）或数量都兼容
+    deviceText(devices) {
+      if (Array.isArray(devices)) {
+        const names = devices.map(d => (d && typeof d === 'object') ? (d.name || d.addr || d.id) : d);
+        if (!names.length) return { short: '--', full: '' };
+        const head = names.slice(0, 5).join('、');
+        return names.length > 5 ? { short: head + ' 等 ' + names.length + ' 台', full: names.join('、') } : { short: head, full: '' };
+      }
+      if (devices === undefined || devices === null || devices === '') return { short: '--', full: '' };
+      return { short: typeof devices === 'number' ? devices + ' 台' : String(devices), full: '' };
     },
     selectAssignOwnerDone(row) {
       if (row && row.userId !== undefined) {
@@ -403,14 +468,22 @@ export default {
       // 允许分配给当前管理员：项目后来新增的设备、应用、场景可能不属于他，再分配一次会把它们补迁过去
       const same = this.assignOwner === project.owner;
       const mode = this.assignProductMode;
-      const productText = mode === 'move' ? '设备用到的产品直接迁移给该管理员' : '设备用到的产品复制一份给该管理员';
+      const productText = this.hasAuthRecords ? '设备用到的一型一密授权会随之处理' : mode === 'move' ? '设备用到的产品直接迁移给该管理员' : '设备用到的产品复制一份给该管理员';
       const head = same
         ? '「' + this.assignOwnerName + '」已是项目「' + project.title + '」的管理员，确认重新分配？项目下还不属于他的设备、应用、场景会迁移给他，'
         : '确认将项目「' + project.title + '」分配给「' + this.assignOwnerName + '」？项目下的设备、应用、场景会一并迁移，';
       this.$modal.confirm(head + productText + '（已属于该管理员的产品不处理）。').then(() => {
         this.assigning = true;
-        return transferProject({ id: project.id, owner: this.assignOwner, productMode: mode }).then(res => {
+        return transferProject(Object.assign({ id: project.id, owner: this.assignOwner }, this.hasAuthRecords ? {} : { productMode: mode })).then(res => {
           const r = (res && res.data) || {};
+          if (r.authRecords) {
+            this.resultData = r;
+            this.resultAuth = r.authRecords;
+            this.assignOpen = false;
+            this.resultOpen = true;
+            this.getList();
+            return;
+          }
           this.$modal.msgSuccess("已迁移：设备 " + (r.devices || 0) + " 台，应用 " + (r.apps || 0)
             + " 个，场景 " + (r.scenes || 0) + " 个，" + (mode === 'move' ? '迁移' : '复制') + "产品 " + (r.products || 0) + " 个");
           this.assignOpen = false;
@@ -484,6 +557,18 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.result-kept-tip { margin-bottom: 12px; }
+.result-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--ui-text-secondary, #606266);
+  b { color: var(--ui-text-primary, #303133); font-size: 15px; }
+  .is-kept b { color: var(--ui-warning-text, #e6a23c); }
+}
+::v-deep .notice-kept td { background: var(--ui-warning-bg, #fdf6ec) !important; color: var(--ui-warning-text, #e6a23c); }
 
 .el-row {
   display: flex;

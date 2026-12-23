@@ -254,12 +254,11 @@ export default {
         if (!this.productOptions.some(p => String(p.id) === String(id))) this.productOptions.push({ id, name: this.productNames[id] });
       });
     },
-    // 可选产品 = 自己的 + 公共的（scope = public）
+    // 可选产品以后端返回的产品列表为准（自己的、公共的、自己名下设备在用的），前端不再按 owner / scope 过滤
     searchProducts(keyword) {
       const base = { pageNum: 1, pageSize: 50 };
       if (keyword) base['name[like]'] = keyword;
-      const reqs = [queryObject('product', { ...base, scope: 'public' })];
-      if (this.user.id !== undefined) reqs.unshift(queryObject('product', { ...base, owner: this.user.id }));
+      const reqs = [queryObject('product', base)];
       this.productLoading = true;
       return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
         const map = new Map();

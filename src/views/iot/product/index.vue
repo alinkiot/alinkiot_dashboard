@@ -62,7 +62,7 @@
               <span v-if="item.scope === 'public'" class="product-card__badge product-card__badge--public">
                 <i class="el-icon-share"></i>公共<template v-if="isForeignPublic(item)"> · 只读</template>
               </span>
-              <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有</span>
+              <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有<template v-if="isForeignPublic(item)"> · 只读</template></span>
             </div>
             <div class="product-card__main">
               <div class="product-card__title">
@@ -253,7 +253,7 @@ export default {
     },
     deleteTip(row) {
       if (!this.canRemove) return '无删除权限';
-      return isForeignPublic(row) ? '公共产品仅创建者可删除' : '';
+      return isForeignPublic(row) ? '仅产品创建者可删除' : '';
     },
     dictLabel(type, value) {
       if (value === undefined || value === null || value === '') return '';

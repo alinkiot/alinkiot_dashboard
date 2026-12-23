@@ -39,7 +39,7 @@ import ControlEditor from "./components/controlEditor";
 import TopicEditor from "./components/topicEditor";
 import {updateObject} from "@/api/iot/table";
 import {cloneProduct} from "@/api/iot/product";
-import {isForeignPublic, CLONE_TIP} from "./components/productShare";
+import {isForeignPublic, CLONE_TIP, FOREIGN_PRIVATE_TIP} from "./components/productShare";
 import BaseInfo from "@/views/iot/product/components/baseInfo.vue";
 
 export default {
@@ -68,7 +68,6 @@ export default {
       loading: true,
       productId: undefined,
       cloning: false,
-      cloneTip: CLONE_TIP,
 
       // 选中数组
       ids: [],
@@ -101,6 +100,10 @@ export default {
   },
   computed: {
     // 他人共享的公共产品且当前用户不是管理员：整页只读
+    // 只读提示：他人的公共产品 / 自己名下设备在用的他人私有产品
+    cloneTip() {
+      return this.product && this.product.scope === 'public' ? CLONE_TIP : FOREIGN_PRIVATE_TIP;
+    },
     readonly() {
       return isForeignPublic(this.product);
     }
