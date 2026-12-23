@@ -1,82 +1,62 @@
 <template>
-  <div class="protocol-tip-dialog protocol-help" v-html="rendered" @click="onClick"></div>
+  <div class="protocol-tip-dialog md-body" v-html="rendered" @click="onClick"></div>
 </template>
 <script>
-// 协议说明的展示容器：说明内容是 HTML 片段（<p>/<pre>/<code>），这里按固定约定整理成层级清楚的版式：
-//  · 只含粗体的段落（"1. 取值路径"）→ 小节标题，带序号徽标
-//  · 以"作用"开头的段落 → 引导文字（左侧主题色竖条）
-//  · 以"· "开头的段落 → 列表项
-//  · <pre> → 代码示例块，代码与说明文字分开显示
-// 内容文字不改，只加 class。
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const CJK = /[\u3400-\u9fff]/;
+// 协议使用说明的展示容器。内容是 Markdown（见 protocolHelpMd.js），用 markdown-it 渲染：
+// 不允许原始 HTML，链接新窗口打开，```json 代码块用 highlight.js 高亮并带「复制」按钮。
+// 兼容：传入以 < 开头的 HTML 片段（产品详情里认证方式说明等）时原样显示。
+import MarkdownIt from 'markdown-it';
+import hljs from 'highlight.js/lib/highlight';
+import json from 'highlight.js/lib/languages/json';
 
-function renderPre(text) {
-  const lines = String(text).replace(/\n$/, '').split('\n').map(line => {
-    if (!line.trim()) return '<span class="pt-line pt-line--blank"></span>';
-    const m = line.match(/^(.*?\S)\s{3,}(\S.*)$/);
-    if (m && CJK.test(m[2])) return '<span class="pt-line"><span class="pt-k">' + esc(m[1]) + '</span><span class="pt-c">' + esc(m[2]) + '</span></span>';
-    if (CJK.test(line.charAt(line.search(/\S/)))) return '<span class="pt-line"><span class="pt-c">' + esc(line.trim()) + '</span></span>';
-    return '<span class="pt-line"><span class="pt-k">' + esc(line) + '</span></span>';
-  });
-  return '<pre class="pt-code"><button type="button" class="pt-copy">复制</button><code>' + lines.join('') + '</code></pre>';
-}
+hljs.registerLanguage('json', json);
 
-function decorate(html) {
-  if (!html || typeof DOMParser === 'undefined') return html || '';
-  const doc = new DOMParser().parseFromString('<div id="r">' + html + '</div>', 'text/html');
-  const root = doc.getElementById('r');
-  Array.prototype.slice.call(root.querySelectorAll('pre')).forEach(pre => {
-    const holder = doc.createElement('div');
-    holder.innerHTML = renderPre(pre.textContent);
-    pre.parentNode.replaceChild(holder.firstChild, pre);
-  });
-  Array.prototype.slice.call(root.querySelectorAll('p')).forEach(p => {
-    const first = p.firstElementChild;
-    const text = p.textContent.trim();
-    if (first && first.tagName === 'B' && p.firstChild === first) {
-      const bt = first.textContent.trim();
-      const num = bt.match(/^(\d+)\.\s*(.*)$/);
-      const only = text === bt;
-      if (only || num) {
-        // 小节标题；"6. xxx：说明" 这类标题后面带正文的，把正文拆成下一段
-        const rest = only ? '' : p.innerHTML.slice(first.outerHTML.length).replace(/^[：:]\s*/, '');
-        const h = doc.createElement('div');
-        h.className = 'pt-h';
-        h.innerHTML = (num ? '<span class="pt-n">' + esc(num[1]) + '</span>' : '') + '<span class="pt-t">' + esc(num ? num[2] : bt) + '</span>';
-        p.parentNode.insertBefore(h, p);
-        if (rest.trim()) { p.innerHTML = rest; } else { p.parentNode.removeChild(p); }
-        return;
-      }
-      if (bt === '作用') { p.className = 'pt-lead'; return; }
+const md = new MarkdownIt({
+  html: false,
+  linkify: false,
+  breaks: false,
+  highlight(code, lang) {
+    if (lang === 'json') {
+      try { return hljs.highlight('json', code, true).value; } catch (e) { /* 回退为纯文本 */ }
     }
-    if (/^·\s/.test(text)) {
-      const fc = p.firstChild;
-      if (fc && fc.nodeType === 3) fc.nodeValue = fc.nodeValue.replace(/^\s*·\s*/, '');
-      p.className = 'pt-li';
-    }
-  });
-  return root.innerHTML;
-}
+    return md.utils.escapeHtml(code);
+  }
+});
+
+// 代码块：pre.md-code > button.md-copy + code
+md.renderer.rules.fence = (tokens, idx, options) => {
+  const token = tokens[idx];
+  const lang = (token.info || '').trim().split(/\s+/)[0];
+  const body = options.highlight(token.content, lang) || md.utils.escapeHtml(token.content);
+  return '<pre class="md-code"><button type="button" class="md-copy">复制</button><code class="hljs' + (lang ? ' language-' + md.utils.escapeHtml(lang) : '') + '">' + body + '</code></pre>';
+};
+
+// 链接新窗口打开
+const defaultLinkOpen = md.renderer.rules.link_open || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+  tokens[idx].attrSet('target', '_blank');
+  tokens[idx].attrSet('rel', 'noopener');
+  return defaultLinkOpen(tokens, idx, options, env, self);
+};
 
 export default {
   name: 'ProtocolHelp',
   props: { html: { type: String, default: '' } },
   computed: {
-    rendered() { return decorate(this.html); }
+    rendered() {
+      const text = this.html || '';
+      return /^\s*</.test(text) ? text : md.render(text);
+    }
   },
   methods: {
-    // 代码块右上角「复制」：只复制代码部分（不含说明文字），剪贴板不可用时静默忽略
+    // 代码块右上角「复制」：剪贴板不可用时静默忽略
     onClick(e) {
-      const btn = e.target && e.target.closest ? e.target.closest('.pt-copy') : null;
+      const btn = e.target && e.target.closest ? e.target.closest('.md-copy') : null;
       if (!btn) return;
-      const lines = btn.parentNode.querySelectorAll('.pt-line');
-      const text = Array.prototype.map.call(lines, l => {
-        const k = l.querySelector('.pt-k');
-        return k ? k.textContent : '';
-      }).join('\n').replace(/\n+$/, '');
+      const code = btn.parentNode.querySelector('code');
+      if (!code) return;
       try {
-        navigator.clipboard.writeText(text).then(() => {
+        navigator.clipboard.writeText(code.textContent.replace(/\n$/, '')).then(() => {
           btn.textContent = '已复制';
           setTimeout(() => { btn.textContent = '复制'; }, 1500);
         }).catch(() => {});
@@ -85,83 +65,77 @@ export default {
   }
 };
 </script>
-<style lang="scss">
-.protocol-help .protocol-tip,
-.protocol-tip {
+<style lang="scss" scoped>
+.md-body {
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--ui-text-primary, #303133);
-  p { margin: 0 0 6px; }
-  p:last-child { margin-bottom: 0; }
-  b { font-weight: 600; }
-  // 行内代码：统一浅底圆角等宽，主题色文字
-  code {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--ui-surface-2, #f5f7fa);
-    color: var(--current-color, #409eff);
-    font-family: Menlo, Consolas, 'Courier New', monospace;
-    font-size: 12px;
-  }
-  .pt-lead {
-    margin: 0 0 14px;
-    padding: 4px 0 4px 12px;
-    border-left: 3px solid var(--current-color, #409eff);
-    color: var(--ui-text-primary, #303133);
-  }
-  .pt-h {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 18px 0 8px;
-    padding-top: 14px;
-    border-top: 1px solid var(--ui-border, #ebeef5);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ui-text-primary, #303133);
-  }
-  .pt-lead + .pt-h { margin-top: 4px; }
-  .pt-n {
-    flex: none;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    box-sizing: border-box;
-    border-radius: 10px;
-    background: var(--current-color, #409eff);
-    color: #fff;
-    font-size: 12px;
-    line-height: 20px;
-    text-align: center;
-  }
-  .pt-li {
-    position: relative;
-    margin: 0 0 6px;
-    padding-left: 14px;
-    &::before {
-      content: '';
-      position: absolute;
-      left: 2px;
-      top: 0.72em;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--ui-text-tertiary, #909399);
+  word-break: break-word;
+
+  ::v-deep {
+    > :first-child { margin-top: 0; }
+    > :last-child { margin-bottom: 0; }
+    p { margin: 0 0 8px; }
+    strong { font-weight: 600; }
+    a { color: var(--current-color, #409eff); text-decoration: none; &:hover { text-decoration: underline; } }
+
+    // 标题：### 小节标题，上方浅分割线
+    h1, h2, h3, h4 {
+      margin: 18px 0 8px;
+      font-weight: 600;
+      color: var(--ui-text-primary, #303133);
     }
-  }
-  .pt-code {
-    position: relative;
-    margin: 6px 0 10px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: var(--ui-surface-2, #f5f7fa);
-    border: 1px solid var(--ui-border, #ebeef5);
-    font-family: Menlo, Consolas, 'Courier New', monospace;
-    font-size: 12px;
-    line-height: 1.8;
-    overflow-x: auto;
-    code { display: block; padding: 0; background: none; color: inherit; font-size: inherit; }
-    .pt-copy {
+    h3 {
+      padding-top: 14px;
+      border-top: 1px solid var(--ui-border, #ebeef5);
+      font-size: 14px;
+    }
+    h3:first-child { padding-top: 0; border-top: 0; margin-top: 0; }
+    blockquote + h3 { margin-top: 4px; }
+
+    // 引导文字（> 开头）：左侧主题色竖条
+    blockquote {
+      margin: 0 0 14px;
+      padding: 4px 0 4px 12px;
+      border-left: 3px solid var(--current-color, #409eff);
+      color: var(--ui-text-primary, #303133);
+      p { margin: 0; }
+    }
+
+    ul, ol { margin: 0 0 8px; padding-left: 20px; }
+    li { margin: 0 0 6px; }
+    li::marker { color: var(--ui-text-tertiary, #909399); }
+
+    // 行内代码
+    code {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--ui-surface-2, #f5f7fa);
+      color: var(--current-color, #409eff);
+      font-family: Menlo, Consolas, 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    // 代码块：浅底圆角细边框，可横向滚动不折行
+    pre.md-code {
+      position: relative;
+      margin: 6px 0 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--ui-surface-2, #f5f7fa);
+      border: 1px solid var(--ui-border, #ebeef5);
+      overflow-x: auto;
+      code {
+        display: block;
+        padding: 0;
+        background: none;
+        color: var(--ui-text-primary, #303133);
+        font-size: 12px;
+        line-height: 1.8;
+        white-space: pre;
+      }
+    }
+    .md-copy {
       position: sticky;
       float: right;
       top: 0;
@@ -179,14 +153,40 @@ export default {
       opacity: 0;
       transition: opacity .15s;
     }
-    &:hover .pt-copy { opacity: 1; }
-    @media (max-width: 768px) { .pt-copy { opacity: 1; } }
+    pre.md-code:hover .md-copy { opacity: 1; }
+
+    // JSON 高亮：全部走主题变量
+    .hljs-attr { color: var(--current-color, #409eff); }
+    .hljs-string { color: var(--ui-success-text, #248a3d); }
+    .hljs-number { color: var(--ui-warning-text, #a65d00); }
+    .hljs-literal, .hljs-keyword { color: var(--ui-danger-text, #c02d26); }
+    .hljs-punctuation { color: var(--ui-text-tertiary, #909399); }
+
+    table { width: 100%; margin: 0 0 10px; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 6px 8px; border: 1px solid var(--ui-border, #ebeef5); text-align: left; }
+    th { background: var(--ui-surface-2, #f5f7fa); font-weight: 600; }
+    hr { border: 0; border-top: 1px solid var(--ui-border, #ebeef5); margin: 14px 0; }
   }
-  .pt-line { display: block; white-space: pre; }
-  .pt-line--blank { height: 0.9em; }
-  .pt-k { color: var(--ui-text-primary, #303133); }
-  .pt-c { margin-left: 2em; color: var(--ui-text-tertiary, #909399); font-family: inherit; }
-  .pt-line > .pt-c:only-child { margin-left: 0; }
+}
+@media (max-width: 768px) {
+  .md-body ::v-deep .md-copy { opacity: 1; }
+}
+// 旧 HTML 片段（认证方式说明等）沿用的样式
+.protocol-tip-dialog.md-body { font-size: 14px; }
+</style>
+<style lang="scss">
+.protocol-tip {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ui-text-primary, #303133);
+  p { margin: 0 0 6px; }
+  p:last-child { margin-bottom: 0; }
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--ui-surface-2, #f5f7fa);
+    color: var(--current-color, #409eff);
+  }
   &__info { margin-bottom: 6px; }
 }
 .protocol-tip-dialog .protocol-tip { font-size: 14px; }
