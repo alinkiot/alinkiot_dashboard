@@ -4,9 +4,6 @@
     <el-tabs v-model="activeName" @tab-click="onTabClick">
       <el-tab-pane label="授权详情" name="baseInfo">
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
-          <el-form-item label="标注" prop="name">
-            <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
-          </el-form-item>
           <el-form-item label="产品">
             <span>{{ productName || (record.productId != null ? '#' + record.productId : '--') }}</span>
           </el-form-item>
@@ -54,6 +51,9 @@
           </el-form-item>
           <el-form-item label="创建时间">
             <span>{{ record.createTime ? parseTime(record.createTime) : '--' }}</span>
+          </el-form-item>
+          <el-form-item label="备注" prop="name">
+            <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" size="small" :loading="saving" @click="submit" v-hasPermi="['system:auth_device:edit']">保存</el-button>
@@ -203,7 +203,7 @@ export default {
         this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
       }).finally(() => { this.loading = false; });
     },
-    // 标签栏标题显示具体的授权标注
+    // 标签栏标题显示「产品名（所属用户）」
     updateTagTitle() {
       if (this.$route.name !== 'AuthEdit') return;
       updateDetailTag(this, this.pageTitle || '设备授权详情', 'iot/auth/index', 'documentation');

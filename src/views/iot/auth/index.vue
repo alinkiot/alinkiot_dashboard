@@ -50,14 +50,8 @@
           <dict-tag :options="dict.type.iot_auto_register" :value="scope.row.autoRegister" />
         </template>
       </el-table-column>
-      <el-table-column label="产品Key" align="center" width="100">
-        <template slot-scope="scope">{{ scope.row.authMode === 'product_secret' ? (scope.row.pk || '--') : '--' }}</template>
-      </el-table-column>
       <el-table-column v-if="isAdmin" label="所属用户" align="center" width="90" show-overflow-tooltip>
         <template slot-scope="scope">{{ scope.row.ownerName || scope.row.owner }}</template>
-      </el-table-column>
-      <el-table-column label="标注" align="center" prop="name" min-width="80" show-overflow-tooltip>
-        <template slot-scope="scope">{{ scope.row.name || '--' }}</template>
       </el-table-column>
       <el-table-column label="创建时间" align="center" prop="createTime" width="165">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
@@ -120,7 +114,7 @@
           <el-alert v-if="form.id" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" />
         </template>
         <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
-        <el-form-item label="标注" prop="name">
+        <el-form-item label="备注" prop="name">
           <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
         </el-form-item>
       </el-form>
