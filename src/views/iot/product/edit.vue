@@ -13,8 +13,7 @@
     <el-tabs v-model="activeName" :before-leave="beforeTabLeave" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
         <BaseInfo ref="baseInfo" :id="productId" :readonly="readonly" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()">
-          <!-- 与设备详情一致：登录方式、扩展字段与基本信息同在左侧 18 栏（小屏占满），右侧是产品图片 -->
-          <AuthRecords :product="product" :readonly="readonly" />
+          <!-- 与设备详情一致：扩展字段与基本信息同在左侧 18 栏（小屏占满），右侧是产品图片 -->
           <ExtendEditor ref="extendEditor" :readonly="readonly" table="product" :id="productId" />
         </BaseInfo>
       </el-tab-pane>
@@ -45,7 +44,6 @@ import TopicEditor from "./components/topicEditor";
 import {updateObject} from "@/api/iot/table";
 import {cloneProduct} from "@/api/iot/product";
 import {isForeignPublic, CLONE_TIP} from "./components/productShare";
-import AuthRecords from "./components/authRecords";
 import BaseInfo from "@/views/iot/product/components/baseInfo.vue";
 
 export default {
@@ -60,7 +58,6 @@ export default {
   ],
   components: {
     BaseInfo,
-    AuthRecords,
     InputTableSelect,
     ThingEditor,
     ExtendEditor,
