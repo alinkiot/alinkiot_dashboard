@@ -1,8 +1,10 @@
 <template>
-  <el-dialog :title="'协议转换配置（' + protocolName + '）'" :visible.sync="visible" width="1040px" append-to-body
-             top="6vh" @closed="$emit('closed')">
+  <!-- inline：不包弹窗，直接在页面里显示（左配置区、右说明区）；默认仍是弹窗 -->
+  <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
+  <div :class="{'inline-layout': inline}">
+  <div :class="{'inline-main': inline}">
     <div class="tabs-wrap" v-loading="loading">
-      <el-button type="text" icon="el-icon-question" class="help-btn" @click="helpVisible = true">使用说明</el-button>
+      <el-button v-if="!inline" type="text" icon="el-icon-question" class="help-btn" @click="helpVisible = true">使用说明</el-button>
       <el-tabs v-model="mode" :before-leave="beforeLeave">
         <el-tab-pane label="可视化配置" name="visual">
           <el-alert v-if="error && mode === 'visual'" :title="error" type="error" show-icon :closable="false" class="err" />
@@ -106,14 +108,24 @@
         </el-tab-pane>
       </el-tabs>
     </div>
-    <el-drawer title="使用说明" :visible.sync="helpVisible" append-to-body size="560px">
+    <div v-if="inline" class="inline-footer">
+      <el-button size="small" @click="open">重置</el-button>
+      <el-button size="small" type="primary" :loading="saving" @click="save" v-hasPermi="['system:auth_device:edit']">保存</el-button>
+    </div>
+  </div>
+  <aside v-if="inline" class="inline-help">
+    <div class="inline-help__title"><i class="el-icon-question"></i>使用说明</div>
+    <ProtocolHelp :html="helpHtml" />
+  </aside>
+  </div>
+    <el-drawer v-if="!inline" title="使用说明" :visible.sync="helpVisible" append-to-body size="560px">
       <div class="help-body"><ProtocolHelp :html="helpHtml" /></div>
     </el-drawer>
-    <div slot="footer">
+    <div v-if="!inline" slot="footer">
       <el-button size="small" @click="visible = false">取消</el-button>
       <el-button size="small" type="primary" :loading="saving" @click="save">保存</el-button>
     </div>
-  </el-dialog>
+  </component>
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
@@ -138,7 +150,9 @@ export default {
     // 登录方式记录模式：传入记录所在表（auth_device）和记录 id 时，读写该记录的 protocolConfig
     // （base64 的 JSON 字符串）；不传则沿用产品扩展字段 protocolConfig
     recordTable: { type: String, default: '' },
-    recordId: { type: [String, Number], default: undefined }
+    recordId: { type: [String, Number], default: undefined },
+    // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
+    inline: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -161,6 +175,12 @@ export default {
     };
   },
   computed: {
+    dialogProps() {
+      return { title: '协议转换配置（' + this.protocolName + '）', visible: this.visible, width: '1040px', appendToBody: true, top: '6vh' };
+    },
+    dialogListeners() {
+      return { 'update:visible': v => { this.visible = v; }, closed: () => this.$emit('closed') };
+    },
     recordMode() {
       return !!this.recordTable && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
     },
@@ -219,6 +239,9 @@ export default {
       const r = this.parseJsonText();
       return r.error || '';
     }
+  },
+  mounted() {
+    if (this.inline) this.open();
   },
   methods: {
     describeFormat,
@@ -360,7 +383,7 @@ export default {
         this.saving = true;
         updateObject(this.recordTable, { id: this.recordId, protocolConfig: encode(JSON.stringify(r.obj)) }).then(() => {
           this.$modal.msgSuccess('保存成功');
-          this.visible = false;
+          if (!this.inline) this.visible = false;
           this.$emit('saved');
         }).finally(() => { this.saving = false; });
         return;
@@ -384,6 +407,7 @@ export default {
     }
   },
   watch: {
+    recordId() { if (this.inline) this.open(); },
     jsonText() { if (this.mode === 'json') this.error = ''; }
   }
 };
@@ -394,25 +418,48 @@ export default {
 .err { margin-bottom: 10px; }
 .actions { margin-top: 10px; }
 .box {
-  margin-bottom: 12px; padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 4px; background: #fafafa;
+  margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--ui-border, #ebeef5); border-radius: 4px; background: var(--ui-surface-2, #fafafa);
   &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
   &__row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-  &__label { width: 130px; flex: none; font-size: 13px; color: #606266; }
+  &__label { width: 130px; flex: none; font-size: 13px; color: var(--ui-text-secondary, #606266); }
 }
 .pre-desc { line-height: 1.6; }
 .f-title { font-weight: 500; }
-.f-name { color: #909399; font-size: 12px; font-family: Menlo, Consolas, monospace; }
+.f-name { color: var(--ui-text-tertiary, #909399); font-size: 12px; font-family: Menlo, Consolas, monospace; }
 .detail {
   padding: 8px 20px 12px 40px;
   &__name { margin-bottom: 8px; }
-  &__label { margin-right: 8px; font-size: 13px; color: #606266; }
+  &__label { margin-right: 8px; font-size: 13px; color: var(--ui-text-secondary, #606266); }
   &__groups { border-top: 0; }
 }
-.group-sum { margin-left: 12px; color: #909399; font-size: 12px; font-weight: normal; }
+.group-sum { margin-left: 12px; color: var(--ui-text-tertiary, #909399); font-size: 12px; font-weight: normal; }
 .help-body { padding: 0 20px 20px; overflow: auto; }
-.sum { color: #606266; font-size: 12px; font-family: Menlo, Consolas, monospace; word-break: break-all; }
+.inline-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.inline-main { min-width: 0; }
+.inline-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ui-border, #ebeef5); text-align: right; }
+.inline-help {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border, #ebeef5);
+  border-radius: 8px;
+  background: var(--ui-surface-2, #fafafa);
+  &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--ui-text-primary, #303133); i { margin-right: 4px; } }
+}
+@media (max-width: 768px) {
+  .inline-layout { grid-template-columns: minmax(0, 1fr); }
+  .inline-help { position: static; max-height: none; }
+}
+.sum { color: var(--ui-text-secondary, #606266); font-size: 12px; font-family: Menlo, Consolas, monospace; word-break: break-all; }
 .mono ::v-deep textarea { font-family: Menlo, Consolas, monospace; font-size: 13px; }
-.muted { color: #909399; font-size: 12px; }
+.muted { color: var(--ui-text-tertiary, #909399); font-size: 12px; }
 .danger { color: #ff3b30; }
 .json-area ::v-deep textarea { font-family: Menlo, Consolas, monospace; font-size: 13px; }
 </style>

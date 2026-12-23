@@ -15,7 +15,7 @@ export default {
   p { margin: 0 0 6px; }
   p:last-child { margin-bottom: 0; }
   code {
-    background: #f5f7fa;
+    background: var(--ui-surface-2, #f5f7fa);
     padding: 1px 4px;
     border-radius: 3px;
     color: #d14;
@@ -23,7 +23,7 @@ export default {
   pre {
     margin: 6px 0;
     padding: 8px 10px;
-    background: #f5f7fa;
+    background: var(--ui-surface-2, #f5f7fa);
     border-radius: 4px;
     font-size: 12px;
     white-space: pre-wrap;
