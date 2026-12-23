@@ -42,17 +42,6 @@
             v-hasPermi="['system:product:add']"
         >新增</el-button>
       </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="danger"
-
-            icon="el-icon-delete"
-            size="mini"
-            :disabled="multiple"
-            @click="handleDelete"
-            v-hasPermi="['system:product:remove']"
-        >删除</el-button>
-      </el-col>
       <right-toolbar
         :table="table"
         :showSearch.sync="showSearch"
@@ -74,8 +63,6 @@
                 <i class="el-icon-share"></i>公共<template v-if="isForeignPublic(item)"> · 只读</template>
               </span>
               <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有</span>
-              <el-checkbox v-if="!isForeignPublic(item)" v-hasPermi="['system:product:remove']" class="product-card__check"
-                           :value="ids.includes(item.id)" @change="checked => toggleSelect(item, checked)" @click.native.stop />
             </div>
             <div class="product-card__main">
               <div class="product-card__title">
@@ -145,12 +132,6 @@ export default {
       desc: '产品',
       // 遮罩层
       loading: true,
-      // 选中数组
-      ids: [],
-      // 非单个禁用
-      single: true,
-      // 非多个禁用
-      multiple: true,
       // 显示搜索条件
       showSearch: true,
       // 总条数
@@ -214,9 +195,6 @@ export default {
         const rows = response.rows;
         const total = response.total;
         this.tableList = rows;
-        this.ids = [];
-        this.single = true;
-        this.multiple = true;
         this.total = total;
         this.loading = false;
       });
@@ -243,12 +221,6 @@ export default {
     resetQuery() {
       this.resetForm("queryForm");
       this.handleQuery();
-    },
-    // 卡片勾选：维护选中的产品 id（顶部「删除」按钮批量删除）
-    toggleSelect(item, checked) {
-      this.ids = checked ? this.ids.concat(item.id) : this.ids.filter(id => id !== item.id);
-      this.single = this.ids.length !== 1;
-      this.multiple = !this.ids.length;
     },
     /** 修改按钮操作 */
     handleUpdate(row) {
@@ -303,7 +275,7 @@ export default {
     },
     /** 删除按钮操作 */
     handleDelete(row) {
-      const ids = row.id || this.ids;
+      const ids = row.id;
       const table = this.table;
       this.$modal.confirm('是否确认删除'+this.desc+'ID为"' + ids + '"的数据项？').then(function() {
         return delObject(table, ids);
@@ -383,7 +355,6 @@ export default {
   border: 1px solid #dcdfe6;
   &--public { color: #1e8e3e; border-color: #b7e1c1; background: #f0f9eb; }
 }
-.product-card__check { position: absolute; top: 10px; right: 10px; }
 .product-card__main { padding: 14px 16px 8px; flex: 1; }
 .product-card__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .product-card__name {
