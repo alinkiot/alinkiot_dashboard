@@ -2,13 +2,15 @@
   <div class="topic-board">
     <div class="section">
       <div class="section-header">
-        <el-radio-group v-model="activeProtocol" size="mini">
+        <el-radio-group v-if="!fixedProtocol" v-model="activeProtocol" size="mini">
           <el-radio-button label="mqtt">MQTT 接入</el-radio-button>
           <el-radio-button label="tcp">TCP 透传接入</el-radio-button>
         </el-radio-group>
+        <span v-else class="section-title access-title">{{ accessTitle }}</span>
       </div>
 
-      <div class="auth-group">
+      <div v-if="isCustom" class="custom-access" v-html="customHelpHtml"></div>
+      <div v-else class="auth-group">
         <div class="auth-block" v-for="block in authBlocks" :key="block.key">
           <div class="auth-block-head">
             <div class="auth-block-title">{{ block.title }}</div>
@@ -88,7 +90,15 @@
 </template>
 
 <script>
+import {loadDeviceAuthRecord} from "@/views/iot/product/components/authSupport";
+
+// 字典 remark 转 HTML：先转义，再把换行换成 <br/>
+const escHtml = str => String(str).replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[c]);
+
 export default {
+  dicts: ['iot_auth_transport'],
   props: {
     device: {
       type: Object,
@@ -102,10 +112,42 @@ export default {
   data() {
     return {
       activeProtocol: 'mqtt',
+      authRecord: null,
       tabTopic: []
     };
   },
   computed: {
+    // 登录方式记录的通讯协议；无记录（含青云等无接口环境）为空串
+    transport() {
+      return (this.authRecord && this.authRecord.transport) || '';
+    },
+    // 按通讯协议固定接入方式：mqtt -> MQTT接入；uzy_tcp -> TCP接入；custom -> 自定义协议说明；
+    // 为空、无登录方式记录（青云等）-> 空，保持 MQTT/TCP 两个切换按钮
+    fixedProtocol() {
+      if (this.transport === 'mqtt') return 'mqtt';
+      if (this.transport === 'uzy_tcp') return 'tcp';
+      if (this.transport === 'custom') return 'custom';
+      return '';
+    },
+    isCustom() {
+      return this.fixedProtocol === 'custom';
+    },
+    customDictItem() {
+      const list = (this.dict && this.dict.type && this.dict.type.iot_auth_transport) || [];
+      return list.find(d => d.value === 'custom') || null;
+    },
+    accessTitle() {
+      if (this.fixedProtocol === 'mqtt') return 'MQTT接入';
+      if (this.fixedProtocol === 'tcp') return 'TCP接入';
+      return (this.customDictItem && this.customDictItem.label) || '自定义协议';
+    },
+    // 自定义协议：显示字典项 remark；remark 为空时显示简短提示
+    customHelpHtml() {
+      const item = this.customDictItem;
+      const remark = item && item.raw ? item.raw.remark : '';
+      if (remark) return escHtml(remark).replace(/\r?\n/g, '<br/>');
+      return '请按设备协议文档接入';
+    },
     deviceCredentials() {
       if (this.activeProtocol === 'mqtt') {
         return [
@@ -193,8 +235,18 @@ export default {
   },
   created() {
     this.updateTopic();
+    this.loadAuthRecord();
   },
   methods: {
+    loadAuthRecord() {
+      const target = this.device;
+      this.authRecord = null;
+      // 场景页的 TopicBoard 没有设备，不探测
+      if (!target || !target.id) return;
+      loadDeviceAuthRecord(target).then(rec => {
+        if (this.device === target) this.authRecord = rec;
+      });
+    },
     onCopySuccess() {
       this.$message({ message: '已复制到剪贴板', type: 'success', duration: 1500 });
     },
@@ -222,8 +274,10 @@ export default {
       const project = this.project || '${projectId}';
       const scene = this.scene || '${sceneId}';
       const topics = [];
+      // 通讯协议为有智云TCP/自定义：只列平台侧 Topic，不列设备侧 d/out、d/in 和产品自定义 Topic
+      const platformOnly = this.transport === 'uzy_tcp' || this.transport === 'custom';
       // d/out、d/in 为 MQTT 设备特有，仅 MQTT 接入时展示
-      if (this.activeProtocol === 'mqtt') {
+      if (!platformOnly && this.activeProtocol === 'mqtt') {
         topics.push(
           { topic: `d/out/${addr}`, action: 'publish', desc: '设备上报到平台' },
           { topic: `d/in/${addr}`, action: 'subscribe', desc: '平台下发给设备，设备订阅' }
@@ -235,7 +289,7 @@ export default {
         { topic: 'p/in', action: 'subscribe', desc: '平台订阅，如设备控制，数据同步' }
       );
       // 产品级自定义 Topic：把 {addr} 替换为真实设备地址
-      const custom = this.parseCustomTopics(this.product && this.product.topic);
+      const custom = platformOnly ? [] : this.parseCustomTopics(this.product && this.product.topic);
       custom.forEach(item => {
         if (!item || !item.topic) return;
         topics.push({
@@ -248,6 +302,15 @@ export default {
     }
   },
   watch: {
+    device() {
+      this.loadAuthRecord();
+    },
+    fixedProtocol(v) {
+      if (v === 'mqtt' || v === 'tcp') this.activeProtocol = v;
+    },
+    transport() {
+      this.updateTopic();
+    },
     'device.addr'() {
       this.updateTopic();
     },
@@ -285,6 +348,15 @@ export default {
   .section-title {
     font-size: 15px;
     font-weight: 500;
+  }
+
+  .custom-access {
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.8;
+    border-radius: 6px;
+    background: var(--credential-bg, rgba(0, 0, 0, 0.03));
+    word-break: break-word;
   }
 
   .auth-group {
@@ -486,7 +558,8 @@ export default {
 .theme-dark-blue,
 .theme-green {
   .topic-board {
-    .credential-row {
+    .credential-row,
+    .custom-access {
       background: rgba(255, 255, 255, 0.05);
     }
     .auth-placeholder {
