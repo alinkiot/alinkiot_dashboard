@@ -114,7 +114,7 @@
     </div>
     <div v-if="inline" class="inline-footer">
       <el-button size="small" @click="open">重置</el-button>
-      <el-button size="small" type="primary" :loading="saving" @click="save" :disabled="readonly" v-hasPermi="['system:auth_device:edit']">保存</el-button>
+      <el-button size="small" type="primary" :loading="saving" @click="save" :disabled="readonly">保存</el-button>
     </div>
   </div>
   <el-dialog v-if="inline" title="JSON 编辑" :visible.sync="jsonDialog" width="640px" append-to-body :close-on-click-modal="false" custom-class="proto-json-dialog">

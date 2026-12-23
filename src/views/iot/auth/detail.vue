@@ -119,7 +119,10 @@ export default {
       return entry ? entry.editor : ProtocolConfigEditor;
     },
     protocolEditorProps() {
-      return this.protocolEditorComp === ProtocolConfigEditor ? { recordTable: AUTH_TABLE, recordId: this.record.id } : {};
+      // 没有授权编辑权限时只读：JSON 弹窗只读、不能保存（Modbus 类编辑器按产品是否只读自行处理）
+      return this.protocolEditorComp === ProtocolConfigEditor
+        ? { recordTable: AUTH_TABLE, recordId: this.record.id, readonly: !this.$auth.hasPermi('system:auth_device:edit') }
+        : {};
     },
     // 产品 id：后端详情接口可能返回 productId / product_id，或把产品放在 product（对象或 id）里
     pid() {
