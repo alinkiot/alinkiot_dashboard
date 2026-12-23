@@ -122,7 +122,7 @@ export const constantRoutes = [
         path: "",
         component: () => import("@/views/iot/auth/detail"),
         name: "AuthEdit",
-        meta: { title: "授权详情", multiTab: true, activeComponent: "iot/auth/index" },
+        meta: { title: "授权详情", multiTab: true, activeMenu: "/device/auth", activeComponent: "iot/auth/index" },
       },
     ],
   },
