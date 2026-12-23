@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 
-// TODO: 克隆接口路径未最终确定，只在这里改。假定 POST /system/product/clone/{id}，返回 { code:200, data:<新产品id> }
+// 克隆接口（后端 PR #28）：POST /system/product/clone/{id}，成功返回 data = 新产品 id（整数）。失败信息由请求拦截器原样提示
 export const PRODUCT_CLONE_URL = '/system/product/clone/';
 
 // 克隆产品：新产品归当前用户、私有。resolve 新产品 id（兼容 data 是 id 或 { id }）
