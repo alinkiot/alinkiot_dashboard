@@ -1,6 +1,6 @@
 <template>
   <div class="app-container">
-    <div class="auth-title">{{ record.name || (record.id ? '未标注' : '') }}</div>
+    <div class="auth-title">{{ pageTitle }}</div>
     <el-tabs v-model="activeName" @tab-click="onTabClick">
       <el-tab-pane label="授权详情" name="baseInfo">
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
@@ -8,7 +8,7 @@
             <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
           </el-form-item>
           <el-form-item label="产品">
-            <span>{{ productName }}</span>
+            <span>{{ productName || (record.productId != null ? '#' + record.productId : '--') }}</span>
           </el-form-item>
           <el-form-item label="认证方式" prop="authMode">
             <el-radio-group v-model="form.authMode" class="auth-mode-group">
@@ -145,6 +145,14 @@ export default {
     };
   },
   computed: {
+    // 标题：产品名（所属用户）；没有用户只显示产品名，没有产品名用 #id
+    pageTitle() {
+      const r = this.record;
+      if (!r || r.id === undefined) return '';
+      const name = this.productName || (r.productId !== undefined && r.productId !== null ? '#' + r.productId : '#' + r.id);
+      const owner = r.ownerName || r.owner;
+      return owner !== undefined && owner !== null && owner !== '' ? `${name}（${owner}）` : name;
+    },
     protocolLabel() {
       const p = this.record.protocol;
       if (p === undefined || p === null || p === '') return '--';
@@ -187,9 +195,9 @@ export default {
           hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
           pk, ps, origPk: pk, origPs: ps
         };
-        this.productName = rec.productName || String(rec.productId || '');
+        this.productName = rec.productName || '';
         if (!rec.productName && rec.productId !== undefined) {
-          getObject('product', rec.productId).then(r => { if (r && r.data) this.productName = r.data.name; }).catch(() => {});
+          getObject('product', rec.productId).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
         }
         this.updateTagTitle();
         this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
@@ -198,7 +206,7 @@ export default {
     // 标签栏标题显示具体的授权标注
     updateTagTitle() {
       if (this.$route.name !== 'AuthEdit') return;
-      updateDetailTag(this, this.record.name || '设备授权详情', 'iot/auth/index', 'documentation');
+      updateDetailTag(this, this.pageTitle || '设备授权详情', 'iot/auth/index', 'documentation');
     },
     onTabClick(tab) {
       if (tab.name === 'deviceTab' && !this.devLoaded) this.getDevices();
