@@ -1,0 +1,275 @@
+<template>
+  <div class="app-container">
+    <div class="auth-title">{{ record.name || (record.id ? '未标注' : '') }}</div>
+    <el-tabs v-model="activeName" @tab-click="onTabClick">
+      <el-tab-pane label="授权详情" name="baseInfo">
+        <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
+          <el-form-item label="标注" prop="name">
+            <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
+          </el-form-item>
+          <el-form-item label="产品">
+            <span>{{ productName }}</span>
+          </el-form-item>
+          <el-form-item label="认证方式" prop="authMode">
+            <el-radio-group v-model="form.authMode" class="auth-mode-group">
+              <div v-for="o in authOptions" :key="o.value" class="auth-mode-item"
+                   :class="{'is-active': form.authMode === o.value}" @click="form.authMode = o.value">
+                <el-radio :label="o.value">{{ o.label }}</el-radio>
+                <div class="auth-mode-desc">{{ o.desc }}</div>
+              </div>
+            </el-radio-group>
+            <div v-if="form.authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
+          </el-form-item>
+          <template v-if="form.authMode === 'product_secret'">
+            <el-form-item label="产品Key" prop="pk">
+              <el-input v-model="form.pk" placeholder="8位字母数字">
+                <el-button slot="append" icon="el-icon-refresh" @click="form.pk = randomString(8)" />
+              </el-input>
+            </el-form-item>
+            <el-form-item label="产品密钥" prop="ps">
+              <el-input v-model="form.ps" placeholder="16位字母数字">
+                <el-button slot="append" icon="el-icon-refresh" @click="form.ps = randomString(16)" />
+              </el-input>
+            </el-form-item>
+            <el-alert title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
+          </template>
+          <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
+          <el-form-item label="协议标识" prop="protocol">
+            <el-select v-model="form.protocol" placeholder="协议标识" style="width:100%">
+              <el-option v-for="d in dict.type.iot_protocol_id" :key="d.value" :label="`${d.label}(${d.value})`" :value="d.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item v-if="form.hasTransport" label="通讯协议" prop="transport">
+            <el-select v-model="form.transport" clearable placeholder="通讯协议" style="width:100%">
+              <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="注册类型" prop="autoRegister">
+            <el-select v-model="form.autoRegister" placeholder="请选择注册类型" style="width:100%">
+              <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="所有者">
+            <span>{{ record.ownerName || record.owner || '--' }}</span>
+          </el-form-item>
+          <el-form-item label="创建时间">
+            <span>{{ record.createTime ? parseTime(record.createTime) : '--' }}</span>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" size="small" :loading="saving" @click="submit" v-hasPermi="['system:auth_device:edit']">保存</el-button>
+          </el-form-item>
+        </el-form>
+      </el-tab-pane>
+
+      <el-tab-pane label="协议配置" name="protocolTab">
+        <div class="protocol-pane">
+          <div class="protocol-line">当前协议：<b>{{ protocolLabel }}</b></div>
+          <div class="auth-hint protocol-tip">配置设备上报报文到物模型字段的转换规则。</div>
+          <el-button type="primary" size="small" icon="el-icon-setting" :disabled="!record.id" @click="openProtocol"
+                     v-hasPermi="['system:auth_device:edit']">打开协议配置</el-button>
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="设备列表" name="deviceTab">
+        <el-table v-loading="deviceLoading" :data="devices">
+          <el-table-column label="设备名称" align="center" prop="name" min-width="140" show-overflow-tooltip>
+            <template slot-scope="scope">
+              <el-button type="text" size="mini" @click="goDevice(scope.row)">{{ scope.row.name || scope.row.addr }}</el-button>
+            </template>
+          </el-table-column>
+          <el-table-column label="设备地址" align="center" prop="addr" min-width="140" show-overflow-tooltip />
+          <el-table-column label="所属产品" align="center" min-width="120" show-overflow-tooltip>
+            <template slot-scope="scope">{{ (scope.row.product && scope.row.product.name) || productName }}</template>
+          </el-table-column>
+          <el-table-column label="创建时间" align="center" prop="createTime" width="165">
+            <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
+          </el-table-column>
+        </el-table>
+        <pagination v-show="deviceTotal>0" :total="deviceTotal" :page.sync="devQuery.pageNum" :limit.sync="devQuery.pageSize" @pagination="getDevices" />
+      </el-tab-pane>
+    </el-tabs>
+
+    <component
+      :is="editorComp"
+      v-if="editorProduct && editorComp"
+      ref="protocolEditor"
+      :product="editorProduct"
+      :protocol-name="protocolName"
+      :help-html="helpHtml"
+      v-bind="editorProps"
+      @saved="loadRecord" />
+  </div>
+</template>
+
+<script>
+import { queryObject, getObject } from '@/api/iot/table';
+import { updateDetailTag } from '@/utils/detailTag';
+import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
+import { findProtocol } from '@/views/iot/product/components/protocolRegistry';
+import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
+import { AUTH_TABLE, readPkPs, buildFormBody, updateAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { checkRegx, randomString } from '@/assets/js/iot';
+
+// 设备授权详情：与产品详情一致的 tab 结构（授权详情 / 协议配置 / 设备列表）
+export default {
+  name: 'AuthEdit',
+  dicts: ['iot_protocol_id', 'iot_auto_register', 'iot_auth_transport'],
+  data() {
+    return {
+      authId: undefined,
+      activeName: 'baseInfo',
+      loading: false,
+      saving: false,
+      record: {},
+      form: { name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' },
+      productName: '',
+      authOptions: AUTH_OPTIONS,
+      addrRiskTip: AUTH_ADDR_RISK_TIP,
+      devices: [],
+      deviceTotal: 0,
+      deviceLoading: false,
+      devLoaded: false,
+      devQuery: { pageNum: 1, pageSize: 10 },
+      editorComp: null,
+      editorProps: {},
+      editorProduct: null,
+      protocolName: '',
+      helpHtml: '',
+      rules: {
+        authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
+        protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
+        autoRegister: [{ required: true, message: '请选择注册类型', trigger: 'change' }],
+        pk: [{ required: true, len: 8, validator: checkRegx, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
+        ps: [{ required: true, len: 16, validator: checkRegx, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
+      }
+    };
+  },
+  computed: {
+    protocolLabel() {
+      const p = this.record.protocol;
+      if (p === undefined || p === null || p === '') return '--';
+      const hit = (this.dict.type.iot_protocol_id || []).find(o => String(o.value) === String(p));
+      return hit ? `${hit.label}(${p})` : String(p);
+    }
+  },
+  created() {
+    this.authId = this.$route.query.id;
+    if (this.$route.query.tab) this.activeName = this.$route.query.tab;
+    this.loadRecord();
+    if (this.activeName === 'deviceTab') this.getDevices();
+  },
+  watch: {
+    // 同一路径标签页被复用（keep-alive），切换授权时 query.id 变化需同步刷新
+    '$route.query.id'(id) {
+      if (!id || this.$route.name !== 'AuthEdit') return;
+      this.authId = id;
+      this.devLoaded = false;
+      this.devQuery.pageNum = 1;
+      this.loadRecord();
+      if (this.activeName === 'deviceTab') this.getDevices();
+    }
+  },
+  methods: {
+    randomString,
+    keyHint(mode) {
+      return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
+        : mode === 'addr_only' ? '地址认证：设备凭设备地址登录，无需密钥。' : '';
+    },
+    loadRecord() {
+      if (!this.authId) return Promise.resolve();
+      this.loading = true;
+      return getObject(AUTH_TABLE, this.authId).then(res => {
+        const rec = (res && res.data) || {};
+        this.record = rec;
+        const { pk, ps } = readPkPs(rec);
+        this.form = {
+          name: rec.name || '', authMode: rec.authMode || 'product_secret', protocol: rec.protocol, autoRegister: rec.autoRegister,
+          hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
+          pk, ps, origPk: pk, origPs: ps
+        };
+        this.productName = rec.productName || String(rec.productId || '');
+        if (!rec.productName && rec.productId !== undefined) {
+          getObject('product', rec.productId).then(r => { if (r && r.data) this.productName = r.data.name; }).catch(() => {});
+        }
+        this.updateTagTitle();
+        this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
+      }).finally(() => { this.loading = false; });
+    },
+    // 标签栏标题显示具体的授权标注
+    updateTagTitle() {
+      if (this.$route.name !== 'AuthEdit') return;
+      updateDetailTag(this, this.record.name || '设备授权详情', 'iot/auth/index', 'documentation');
+    },
+    onTabClick(tab) {
+      if (tab.name === 'deviceTab' && !this.devLoaded) this.getDevices();
+    },
+    submit() {
+      this.$refs.form.validate(valid => {
+        if (!valid) return;
+        const data = buildFormBody({ ...this.form, id: this.record.id }, this.form.hasTransport);
+        this.saving = true;
+        updateAuth({ ...data, id: this.record.id }).then(() => {
+          this.$modal.msgSuccess('保存成功');
+          return this.loadRecord();
+        }).catch(e => this.$modal.msgError(authErrorMessage(e).msg)).finally(() => { this.saving = false; });
+      });
+    },
+    // 设备列表：GET /system/device/list?authId=<id>（参数必须是驼峰 authId）
+    getDevices() {
+      if (!this.authId) return;
+      this.deviceLoading = true;
+      return queryObject('device', { ...this.devQuery, authId: this.authId, 'orderBy[desc]': 'createTime' }).then(res => {
+        this.devices = (res && res.rows) || [];
+        this.deviceTotal = (res && res.total) || 0;
+        this.devLoaded = true;
+      }).finally(() => { this.deviceLoading = false; });
+    },
+    goDevice(row) {
+      const project = this.$route.params.project;
+      this.$router.push({ path: (project ? '/' + project : '') + '/device/deviceEdit', query: { id: row.id } });
+    },
+    // 协议配置：转换配置编辑器按记录模式读写这一行的 protocolConfig；Modbus 等写产品物模型的编辑器仍按产品打开
+    openProtocol() {
+      const rec = this.record;
+      const { entry, hit } = findProtocol(rec.protocol, this.dict.type.iot_protocol_id);
+      this.protocolName = hit && hit.label ? hit.label : String(rec.protocol);
+      this.helpHtml = entry ? entry.help : '';
+      if (entry && entry.editor !== ProtocolConfigEditor) {
+        return getObject('product', rec.productId).then(res => {
+          if (!res || !res.data) return;
+          this.editorProps = {};
+          this.editorComp = entry.editor;
+          this.editorProduct = res.data;
+          this.$nextTick(() => this.$refs.protocolEditor.open());
+        });
+      }
+      this.editorProps = { recordTable: AUTH_TABLE, recordId: rec.id };
+      this.editorComp = ProtocolConfigEditor;
+      this.editorProduct = { id: rec.productId, name: this.productName };
+      this.$nextTick(() => this.$refs.protocolEditor.open());
+    }
+  }
+};
+</script>
+
+<style lang="scss" scoped>
+.auth-title { font-weight: 500; font-size: 21px; padding: 4px 0; }
+.auth-detail-form { max-width: 640px; }
+.auth-hint { margin: 0 0 10px 100px; font-size: 13px; color: #909399; }
+.auth-key-warn { margin: 0 0 18px 100px; width: calc(100% - 100px); }
+.auth-risk-tip { margin: 8px 0; font-size: 13px; color: #e6a23c; line-height: 1.5; i { margin-right: 4px; } }
+.auth-mode-group { display: block; width: 100%; }
+.auth-mode-item {
+  padding: 10px 14px; margin-bottom: 10px; border: 1px solid #dcdfe6; border-radius: 4px; cursor: pointer;
+  line-height: 1.5; transition: border-color .2s, background-color .2s;
+  &:hover { border-color: #c0c4cc; }
+  &.is-active { border-color: #409eff; background-color: #ecf5ff; }
+}
+.auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: #909399; white-space: normal; word-break: break-all; }
+.protocol-pane { padding: 8px 0; }
+.protocol-line { margin-bottom: 6px; }
+.protocol-tip { margin-left: 0; }
+@media (max-width: 767px) {
+  .auth-hint, .auth-key-warn { margin-left: 0; width: 100%; }
+}
+</style>

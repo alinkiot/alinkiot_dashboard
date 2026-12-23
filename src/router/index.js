@@ -113,6 +113,19 @@ export const constantRoutes = [
       },
     ],
   },
+  {
+    path: "/:project?/device/authEdit",
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: "",
+        component: () => import("@/views/iot/auth/detail"),
+        name: "AuthEdit",
+        meta: { title: "授权详情", multiTab: true, activeComponent: "iot/auth/index" },
+      },
+    ],
+  },
 ];
 
 // 动态路由，基于用户权限动态去加载

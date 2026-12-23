@@ -32,7 +32,7 @@
 
     <el-table v-loading="loading" :data="tableList">
       <el-table-column label="产品" align="center" min-width="140" show-overflow-tooltip>
-        <template slot-scope="scope">{{ productLabel(scope.row) }}</template>
+        <template slot-scope="scope"><el-button type="text" size="mini" @click="handleDetail(scope.row)">{{ productLabel(scope.row) }}</el-button></template>
       </el-table-column>
       <el-table-column label="认证方式" align="center" width="100">
         <template slot-scope="scope">{{ authLabel(scope.row.authMode) }}</template>
@@ -62,11 +62,9 @@
       <el-table-column label="创建时间" align="center" prop="createTime" width="165">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" align="left" :fixed="isMobile ? false : 'right'" class-name="small-padding fixed-width auth-ops" width="320">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width auth-ops">
         <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-edit" @click="openForm(scope.row)" v-hasPermi="['system:auth_device:edit']">编辑</el-button>
-          <el-button size="mini" type="text" icon="el-icon-setting" @click="openProtocol(scope.row)" v-hasPermi="['system:auth_device:edit']">协议配置</el-button>
-          <el-button size="mini" type="text" icon="el-icon-view" @click="goDevices(scope.row)">查看设备</el-button>
+          <el-button size="mini" type="text" icon="el-icon-info" @click="handleDetail(scope.row)">详情</el-button>
           <el-button size="mini" type="text" style="color:red;" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:auth_device:remove']">删除</el-button>
         </template>
       </el-table-column>
@@ -74,7 +72,7 @@
 
     <pagination v-show="total>0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
 
-    <el-drawer :title="form.id ? '编辑设备授权' : '新增设备授权'" :visible.sync="formOpen" direction="rtl"
+    <el-drawer title="新增设备授权" :visible.sync="formOpen" direction="rtl"
                :size="isMobile ? '92%' : '480px'" append-to-body :wrapper-closable="false">
       <el-form ref="form" :model="form" :rules="rules" label-width="90px" class="auth-form">
         <el-form-item label="产品" prop="productId">
@@ -132,26 +130,14 @@
       </div>
     </el-drawer>
 
-    <component
-      :is="editorComp"
-      v-if="editorProduct && editorComp"
-      ref="protocolEditor"
-      :product="editorProduct"
-      :protocol-name="protocolName"
-      :help-html="helpHtml"
-      v-bind="editorProps"
-      @saved="getList" />
   </div>
 </template>
 
 <script>
 import { queryObject, getObject } from '@/api/iot/table';
-import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
-import { findProtocol } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, buildFormBody, createAuth, updateAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, buildFormBody, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
-import { findDeviceListPath } from '@/utils/deviceListRoute';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
@@ -177,11 +163,6 @@ export default {
       formOpen: false,
       saving: false,
       form: this.emptyForm(),
-      editorComp: null,
-      editorProps: {},
-      editorProduct: null,
-      protocolName: '',
-      helpHtml: '',
       rules: {
         productId: [{ required: true, message: '请选择产品', trigger: 'change' }],
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
@@ -309,25 +290,14 @@ export default {
       if (preferred !== undefined && preferred !== null && preferred !== '') return preferred;
       return list && list.length ? list[0].value : undefined;
     },
-    openForm(rec) {
-      if (rec) {
-        const { pk, ps } = readPkPs(rec);
-        this.form = {
-          id: rec.id, productId: rec.productId, name: rec.name || '', authMode: rec.authMode || 'product_secret',
-          protocol: rec.protocol, autoRegister: rec.autoRegister,
-          hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
-          pk, ps, origPk: pk, origPs: ps
-        };
-        this.ensureProductName(rec.productId);
-      } else {
-        this.form = {
-          ...this.emptyForm(),
-          productId: this.queryParams.productId,
-          protocol: this.defaultOption(this.dict.type.iot_protocol_id),
-          autoRegister: this.defaultOption(this.dict.type.iot_auto_register),
-          pk: randomString(8), ps: randomString(16)
-        };
-      }
+    openForm() {
+      this.form = {
+        ...this.emptyForm(),
+        productId: this.queryParams.productId,
+        protocol: this.defaultOption(this.dict.type.iot_protocol_id),
+        autoRegister: this.defaultOption(this.dict.type.iot_auto_register),
+        pk: randomString(8), ps: randomString(16)
+      };
       this.searchProducts('');
       this.formOpen = true;
       this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
@@ -338,8 +308,7 @@ export default {
         const f = this.form;
         const data = buildFormBody(f, this.transportSupported);
         this.saving = true;
-        const req = f.id ? updateAuth({ ...data, id: f.id }) : createAuth({ ...data, productId: f.productId });
-        req.then(() => {
+        createAuth({ ...data, productId: f.productId }).then(() => {
           this.$modal.msgSuccess('保存成功');
           this.formOpen = false;
           return this.getList();
@@ -355,12 +324,10 @@ export default {
         return this.getList();
       }
     },
-    // 查看设备：跳到设备列表，按本授权（authId）过滤；productId 与标注只用于提示
-    goDevices(rec) {
-      const query = { authId: rec.id };
-      if (rec.productId !== undefined && rec.productId !== null) query.productId = rec.productId;
-      query.authLabel = (rec.name || '未标注') + '/' + this.productLabel(rec);
-      this.$router.push({ path: findDeviceListPath(this), query });
+    // 进入授权详情页（与产品列表的「详情」一致）
+    handleDetail(rec) {
+      const project = this.$route.params.project;
+      this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id: rec.id } });
     },
     handleDelete(rec) {
       this.$modal.confirm('确认删除设备授权「' + (rec.name || rec.id) + '」？删除后使用它接入的设备将无法登录。').then(() => {
@@ -369,26 +336,6 @@ export default {
         this.$modal.msgSuccess('删除成功');
         return this.getList();
       }).catch(() => {});
-    },
-    // 协议配置：转换配置编辑器按记录模式读写这一行的 protocolConfig；Modbus 等写产品物模型的编辑器仍按产品打开
-    openProtocol(rec) {
-      const { entry, hit } = findProtocol(rec.protocol, this.dict.type.iot_protocol_id);
-      this.protocolName = hit && hit.label ? hit.label : String(rec.protocol);
-      this.helpHtml = entry ? entry.help : '';
-      const name = this.productLabel(rec);
-      if (entry && entry.editor !== ProtocolConfigEditor) {
-        return getObject('product', rec.productId).then(res => {
-          if (!res || !res.data) return;
-          this.editorProps = {};
-          this.editorComp = entry.editor;
-          this.editorProduct = res.data;
-          this.$nextTick(() => this.$refs.protocolEditor.open());
-        });
-      }
-      this.editorProps = { recordTable: AUTH_TABLE, recordId: rec.id };
-      this.editorComp = ProtocolConfigEditor;
-      this.editorProduct = { id: rec.productId, name };
-      this.$nextTick(() => this.$refs.protocolEditor.open());
     }
   }
 };
