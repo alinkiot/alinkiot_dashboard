@@ -9,7 +9,7 @@
           :item="productView"
           @click="onClick"
           @tip-click="onTipClick"
-          :buttons="shownButtons"
+          :buttons="buttons"
         />
         <!-- 扩展字段等后续区块放进同一左栏，右侧产品图片不会把它们顶到图片下方 -->
         <slot />
@@ -109,8 +109,6 @@ export default {
       product_columns: [],
       // 后端有 auth_device 且 AUTH_TABLE_LIVE 为 true（后端已改读新表）时为 true：认证/协议相关设置移到登录方式块，这里隐藏
       recordMode: false,
-      // 探测到 auth_device 接口（有智云）时为 true：显示「设备授权 →」链接
-      authApi: false,
       openAuthDialog: false,
       authSaving: false,
       authForm: 'product_secret',
@@ -151,7 +149,7 @@ export default {
         {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
         {key: 'doc', title: '帮助文档', type: 'href'}
       ];
-    detectAuthRecords().then(ok => { this.authApi = ok; this.recordMode = ok && AUTH_TABLE_LIVE; });
+    detectAuthRecords().then(ok => { this.recordMode = ok && AUTH_TABLE_LIVE; });
     this.load();
   },
   computed: {
@@ -165,9 +163,6 @@ export default {
       if (!this.hasAuthKey) return '';
       const m = this.product && (this.product.authMode ?? this.product.auth_mode);
       return this.authOptions.some(o => o.value === m) ? m : '';
-    },
-    shownButtons() {
-      return this.authApi ? [...this.buttons, {key: 'goAuth', title: '设备授权 →'}] : this.buttons;
     },
     productView() {
       if (!this.product) return this.product;
@@ -244,8 +239,6 @@ export default {
       console.log(column);
       if(column.key === 'editProduct'){
         this.openEditDialog = true;
-      }else if(column.key === 'goAuth'){
-        this.goAuthPage();
       }else if(column.key === 'goDevices'){
         this.goDeviceList();
       }else if(column.key === 'authModeLabel'){
@@ -274,20 +267,6 @@ export default {
       const project = this.$route.params.project;
       const target = hit ? hit.path : (project ? '/' + project : '') + '/device/deviceIndex';
       this.$router.push({ path: target, query: { product: this.product.id } });
-    },
-    // 在侧边栏菜单里找设备授权页（组件 iot/auth/index），带上产品过滤条件跳转；菜单里没有时给出提示
-    goAuthPage() {
-      let hit;
-      const walk = (routes, base) => {
-        (routes || []).forEach(r => {
-          const full = path.resolve(base, r.path || '');
-          if (!hit && r.meta && r.meta.component === 'iot/auth/index') hit = full;
-          if (r.children) walk(r.children, full);
-        });
-      };
-      walk(this.$store.getters.sidebarRouters, '/');
-      if (!hit) { this.$modal.msgWarning('没有设备授权菜单权限'); return; }
-      this.$router.push({ path: hit, query: { productId: this.product.id } });
     },
     createSecret: function(){
       this.secret.value = randomString(16);
