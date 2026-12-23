@@ -25,7 +25,7 @@
 
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button type="primary" icon="el-icon-plus" size="mini" @click="openForm()" v-hasPermi="['iot:auth:add']">新增</el-button>
+        <el-button type="primary" icon="el-icon-plus" size="mini" @click="openForm()" v-hasPermi="['system:auth_device:add']">新增</el-button>
       </el-col>
       <right-toolbar :table="table" :showSearch.sync="showSearch" @queryTable="getList" />
     </el-row>
@@ -64,11 +64,11 @@
       </el-table-column>
       <el-table-column label="操作" align="left" :fixed="isMobile ? false : 'right'" class-name="small-padding fixed-width auth-ops" width="300">
         <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-edit" @click="openForm(scope.row)" v-hasPermi="['iot:auth:edit']">编辑</el-button>
-          <el-button size="mini" type="text" icon="el-icon-setting" @click="openProtocol(scope.row)" v-hasPermi="['iot:auth:edit']">协议配置</el-button>
+          <el-button size="mini" type="text" icon="el-icon-edit" @click="openForm(scope.row)" v-hasPermi="['system:auth_device:edit']">编辑</el-button>
+          <el-button size="mini" type="text" icon="el-icon-setting" @click="openProtocol(scope.row)" v-hasPermi="['system:auth_device:edit']">协议配置</el-button>
           <el-button v-if="scope.row.authMode === 'product_secret'" size="mini" type="text" icon="el-icon-key"
-                     @click="openSecret(scope.row)" v-hasPermi="['iot:auth:edit']">修改密钥</el-button>
-          <el-button size="mini" type="text" style="color:red;" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['iot:auth:remove']">删除</el-button>
+                     @click="openSecret(scope.row)" v-hasPermi="['system:auth_device:edit']">修改密钥</el-button>
+          <el-button size="mini" type="text" style="color:red;" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:auth_device:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
