@@ -111,7 +111,7 @@
               <el-button slot="append" icon="el-icon-refresh" @click="form.ps = randomString(16)" />
             </el-input>
           </el-form-item>
-          <el-alert v-if="form.id" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" />
+          <el-alert class="auth-key-warn" v-if="form.id" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" />
         </template>
         <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
         <el-form-item label="备注" prop="name">
@@ -340,16 +340,17 @@ export default {
 ::v-deep .auth-ops .cell { white-space: nowrap; }
 .auth-form { padding: 0 20px; }
 .auth-form-footer { padding: 10px 20px; text-align: right; }
-.auth-hint { margin: 0 0 10px 90px; font-size: 13px; color: #909399; }
-.auth-risk-tip { margin: 8px 0; font-size: 13px; color: #e6a23c; line-height: 1.5; i { margin-right: 4px; } }
+.auth-key-warn.el-alert--warning { background-color: var(--ui-warning-bg, #fdf6ec); ::v-deep .el-alert__title { color: var(--ui-warning-text, #e6a23c); } }
+.auth-hint { margin: 0 0 10px 90px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
+.auth-risk-tip { margin: 8px 0; font-size: 13px; color: var(--ui-warning-text, #e6a23c); line-height: 1.5; i { margin-right: 4px; } }
 .auth-mode-group { display: block; width: 100%; }
 .auth-mode-item {
-  padding: 10px 14px; margin-bottom: 10px; border: 1px solid #dcdfe6; border-radius: 4px; cursor: pointer;
+  padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--ui-border, #dcdfe6); border-radius: 4px; cursor: pointer;
   line-height: 1.5; transition: border-color .2s, background-color .2s;
-  &:hover { border-color: #c0c4cc; }
-  &.is-active { border-color: #409eff; background-color: #ecf5ff; }
+  &:hover { border-color: var(--ui-text-tertiary, #c0c4cc); }
+  &.is-active { border-color: var(--current-color, #409eff); background-color: var(--ui-info-bg, #ecf5ff); }
 }
-.auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: #909399; white-space: normal; word-break: break-all; }
+.auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: var(--ui-text-tertiary, #909399); white-space: normal; word-break: break-all; }
 </style>
 <style lang="scss">
 .auth-dialog { max-width: 92vw; }

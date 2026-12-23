@@ -70,10 +70,10 @@
                 <el-tag v-if="item.status === '1'" type="danger" size="mini">禁用</el-tag>
               </div>
               <div class="product-card__tags">
-                <el-tag size="mini" effect="plain" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
-                <el-tag size="mini" effect="plain" type="info" v-if="dictLabel('iot_net_type', item.netType)">{{ dictLabel('iot_net_type', item.netType) }}</el-tag>
-                <el-tag size="mini" effect="plain" type="info" v-if="dictLabel('iot_protocol_id', item.protocol)">{{ dictLabel('iot_protocol_id', item.protocol) }}</el-tag>
-                <el-tag size="mini" effect="plain" type="info" v-if="authLabel(item)">{{ authLabel(item) }}</el-tag>
+                <el-tag size="mini" effect="plain" class="product-card__tag product-card__tag--type" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="dictLabel('iot_net_type', item.netType)">{{ dictLabel('iot_net_type', item.netType) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="dictLabel('iot_protocol_id', item.protocol)">{{ dictLabel('iot_protocol_id', item.protocol) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="authLabel(item)">{{ authLabel(item) }}</el-tag>
               </div>
               <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
             </div>
@@ -318,9 +318,9 @@ export default {
 }
 .product-card {
   position: relative;
-  background: #fff;
+  background: var(--ui-surface-raised, #fff);
   border-radius: 12px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--ui-border, #ebeef5);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   overflow: hidden;
   height: 100%;
@@ -338,7 +338,7 @@ export default {
 .product-card__cover {
   position: relative;
   height: 92px;
-  background: #f3f5f8;
+  background: var(--ui-surface-2, #f3f5f8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -366,10 +366,10 @@ export default {
   padding: 0 7px;
   border-radius: 10px;
   font-size: 11px;
-  color: #606266;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #dcdfe6;
-  &--public { color: #1e8e3e; border-color: #b7e1c1; background: #f0f9eb; }
+  color: var(--ui-text-secondary, #606266);
+  background: var(--ui-surface-raised, #fff);
+  border: 1px solid var(--ui-border, #dcdfe6);
+  &--public { color: var(--ui-success-text, #1e8e3e); border-color: var(--ui-success-bg, #b7e1c1); background: var(--ui-success-bg, #f0f9eb); }
 }
 .product-card__main { padding: 14px 16px 8px; flex: 1; }
 .product-card__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -377,21 +377,21 @@ export default {
   min-width: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #1d2129;
+  color: var(--ui-text-primary, #1d2129);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .product-card__tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.product-card__owner { margin-top: 8px; font-size: 12px; color: #909399; i { margin-right: 4px; } }
+.product-card__owner { margin-top: 8px; font-size: 12px; color: var(--ui-text-tertiary, #909399); i { margin-right: 4px; } }
 .product-card__stat {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 16px;
   font-size: 12px;
-  color: #86868b;
-  border-top: 1px dashed #ebeef5;
+  color: var(--ui-text-tertiary, #86868b);
+  border-top: 1px dashed var(--ui-border, #ebeef5);
   i { margin-right: 4px; }
 }
 .product-card__actions {
@@ -400,7 +400,7 @@ export default {
   align-items: center;
   height: 42px;
   padding: 0 16px;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
   cursor: default;
 }
 .product-card__more {
@@ -424,21 +424,30 @@ export default {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #909399;
+  color: var(--ui-text-secondary, #909399);
   font-size: 13px;
   line-height: 28px;
   cursor: pointer;
   white-space: nowrap;
   transition: color .15s, background-color .15s;
-  &:hover { background: #f4f5f7; }
+  &:hover { background: var(--ui-surface-2, #f4f5f7); }
   &--clone:hover { color: var(--current-color, #409eff); }
-  &--del { margin-left: 4px; color: #f2a0a0; }
-  &--del:hover { color: #f56c6c; background: #fef0f0; }
-  &:disabled { color: #c0c4cc; cursor: not-allowed; background: transparent; }
+  &--del { margin-left: 4px; color: var(--ui-danger-text, #f56c6c); opacity: .7; }
+  &--del:hover { opacity: 1; background: var(--ui-danger-bg, #fef0f0); }
+  &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); opacity: .6; cursor: not-allowed; background: transparent; }
 }
 @media (min-width: 769px) {
   .product-card .product-card__ops { opacity: .65; }
   .product-card:hover .product-card__ops { opacity: 1; }
+}
+.product-card__tags ::v-deep .product-card__tag {
+  background: var(--ui-surface-2, #f4f4f5);
+  border-color: transparent;
+  color: var(--ui-text-secondary, #909399);
+}
+.product-card__tags ::v-deep .product-card__tag--type {
+  background: var(--ui-info-bg, #ecf5ff);
+  color: var(--current-color, #409eff);
 }
 ::v-deep .el-tag {
   border-radius: 4px;

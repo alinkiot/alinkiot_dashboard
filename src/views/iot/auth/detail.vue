@@ -249,17 +249,18 @@ export default {
 <style lang="scss" scoped>
 .auth-title { font-weight: 500; font-size: 21px; padding: 4px 0; }
 .auth-detail-form { max-width: 640px; }
-.auth-hint { margin: 0 0 10px 100px; font-size: 13px; color: #909399; }
+.auth-hint { margin: 0 0 10px 100px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
 .auth-key-warn { margin: 0 0 18px 100px; width: calc(100% - 100px); }
-.auth-risk-tip { margin: 8px 0; font-size: 13px; color: #e6a23c; line-height: 1.5; i { margin-right: 4px; } }
+.auth-key-warn.el-alert--warning { background-color: var(--ui-warning-bg, #fdf6ec); ::v-deep .el-alert__title { color: var(--ui-warning-text, #e6a23c); } }
+.auth-risk-tip { margin: 8px 0; font-size: 13px; color: var(--ui-warning-text, #e6a23c); line-height: 1.5; i { margin-right: 4px; } }
 .auth-mode-group { display: block; width: 100%; }
 .auth-mode-item {
-  padding: 10px 14px; margin-bottom: 10px; border: 1px solid #dcdfe6; border-radius: 4px; cursor: pointer;
+  padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--ui-border, #dcdfe6); border-radius: 4px; cursor: pointer;
   line-height: 1.5; transition: border-color .2s, background-color .2s;
-  &:hover { border-color: #c0c4cc; }
-  &.is-active { border-color: #409eff; background-color: #ecf5ff; }
+  &:hover { border-color: var(--ui-text-tertiary, #c0c4cc); }
+  &.is-active { border-color: var(--current-color, #409eff); background-color: var(--ui-info-bg, #ecf5ff); }
 }
-.auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: #909399; white-space: normal; word-break: break-all; }
+.auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: var(--ui-text-tertiary, #909399); white-space: normal; word-break: break-all; }
 .device-link { margin-left: 12px; vertical-align: baseline; }
 .protocol-pane { padding: 8px 0; }
 .protocol-line { margin-bottom: 6px; }
