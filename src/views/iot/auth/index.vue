@@ -182,10 +182,16 @@ export default {
     }
   },
   watch: {
-    // 页面标签被缓存复用，从产品详情带不同产品跳转过来时重新过滤；只处理指向本实例自己路由的跳转
-    '$route.query.productId'(id) {
-      if (!id || this.$route.path !== this.ownPath) return;
-      this.applyProductFilter(id);
+    // 页面标签被缓存复用：从产品详情带 ?productId= 跳转过来时按该产品过滤；
+    // 从侧边栏点菜单进来（没有参数）时恢复为全部；点顶部标签回来（参数与上次应用的相同）不重置。
+    // 只处理指向本实例自己路由的跳转
+    '$route.query'(q) {
+      if (this.$route.path !== this.ownPath) return;
+      const id = (q && q.productId) || '';
+      if (String(id) === this.appliedProductId) return;
+      this.appliedProductId = String(id);
+      if (id) this.applyProductFilter(id);
+      else this.queryParams.productId = undefined;
       this.queryParams.pageNum = 1;
       this.getList();
     }
@@ -193,6 +199,7 @@ export default {
   created() {
     this.ownPath = this.$route.path;
     const id = this.$route.query.productId;
+    this.appliedProductId = id ? String(id) : '';
     if (id) this.applyProductFilter(id);
     this.getList();
   },
