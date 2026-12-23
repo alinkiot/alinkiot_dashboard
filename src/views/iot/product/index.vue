@@ -62,9 +62,15 @@
     </el-row>
 
     <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column type="selection" width="55" align="center" :selectable="row => !isForeignPublic(row)" />
       <el-table-column label="ID" width="50" align="left" prop="id" />
-      <el-table-column label="产品名称" align="center" prop="name" min-width="140" show-overflow-tooltip />
+      <el-table-column label="产品名称" align="center" prop="name" min-width="140">
+        <template slot-scope="scope">
+          <span>{{ scope.row.name }}</span>
+          <el-tag v-if="scope.row.scope === 'public'" size="mini" type="success" effect="plain" class="public-tag">公共</el-tag>
+          <span v-if="isOthersPublic(scope.row) && scope.row.ownerName" class="owner-name">{{ scope.row.ownerName }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="注册类型" align="center" prop="autoRegister" width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_auto_register" :value="scope.row.autoRegister"/>
@@ -100,6 +106,14 @@
               v-hasPermi="['system:product:edit']"
           >详情</el-button>
           <el-button
+              v-if="scopeSupported"
+              size="mini"
+              type="text"
+              icon="el-icon-copy-document"
+              @click="handleClone(scope.row)"
+          >克隆</el-button>
+          <el-button
+              v-if="!isForeignPublic(scope.row)"
               size="mini"
               type="text"
               style="color:red;"
@@ -131,6 +145,8 @@
 import { queryObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
+import { cloneProduct } from "@/api/iot/product";
+import { isForeignPublic } from "@/views/iot/product/components/productShare";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -159,6 +175,7 @@ export default {
       total: 0,
       // 表格数据
       tableList: [],
+      cloning: false,
       // 弹出层标题
       title: "",
       // 是否显示弹出层
@@ -174,6 +191,12 @@ export default {
       // 表单参数
       form: {}
     };
+  },
+  computed: {
+    // 后端有 scope 列时，列表行带 scope 键；没有（青云、青云2）则不显示克隆
+    scopeSupported() {
+      return this.tableList.some(r => Object.prototype.hasOwnProperty.call(r, 'scope'));
+    }
   },
   created() {
     this.getList();
@@ -254,6 +277,26 @@ export default {
         })
       }
     },
+    isForeignPublic,
+    // 他人的公共产品（管理员也能看到所有者名称）
+    isOthersPublic(row) {
+      const uid = this.$store.state.user.id;
+      return row.scope === 'public' && row.owner !== undefined && row.owner !== null && String(row.owner) !== String(uid);
+    },
+    /** 克隆按钮操作：成功后进入新产品详情 */
+    handleClone(row) {
+      if (this.cloning) return;
+      this.$modal.confirm('是否确认克隆产品"' + row.name + '"？克隆后的产品归你所有，为私有产品。').then(() => {
+        this.cloning = true;
+        return cloneProduct(row.id);
+      }).then(newId => {
+        this.$modal.msgSuccess("克隆成功");
+        this.handleUpdate({ id: newId });
+      }).catch(err => {
+        // 取消确认框时 err 是 'cancel'；服务端报错已由请求拦截器提示，这里只处理前端自己的错误
+        if (err instanceof Error && err.message === '克隆成功但未返回新产品ID') this.$modal.msgError(err.message);
+      }).finally(() => { this.cloning = false; });
+    },
     /** 删除按钮操作 */
     handleDelete(row) {
       const ids = row.id || this.ids;
@@ -276,4 +319,12 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.public-tag {
+  margin-left: 6px;
+}
+.owner-name {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #909399;
+}
 </style>

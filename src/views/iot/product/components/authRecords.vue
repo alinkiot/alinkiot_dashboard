@@ -12,8 +12,8 @@
       @click="c => onClick(c, r.rec)"
       @tip-click="c => onTipClick(c, r.rec)"
     />
-    <TableShow v-if="!views.length" title="登录方式" :columns="[]" :buttons="addButtons" @click="onClick" />
-    <div v-else-if="!hasMine" class="auth-add-row">
+    <TableShow v-if="!views.length" title="登录方式" :columns="[]" :buttons="readonly ? [] : addButtons" @click="onClick" />
+    <div v-else-if="!hasMine && !readonly" class="auth-add-row">
       <el-button size="small" icon="el-icon-plus" @click="openForm()">添加登录方式</el-button>
     </div>
 
@@ -120,7 +120,8 @@ export default {
   dicts: ['iot_protocol_id', 'iot_auto_register', 'iot_auth_transport'],
   components: { TableShow, ProtocolHelp },
   props: {
-    product: { type: Object, default: undefined }
+    product: { type: Object, default: undefined },
+    readonly: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -209,7 +210,7 @@ export default {
         ];
         if (rec.authMode === 'product_secret') {
           columns.push({
-            key: 'pk', title: '产品Key', type: 'text', click: { icon: 'el-icon-edit' }
+            key: 'pk', title: '产品Key', type: 'text', click: this.readonly ? undefined : { icon: 'el-icon-edit' }
           });
         } else {
           columns.push({ key: 'keyHint', title: '密钥', type: 'text' });
@@ -219,7 +220,7 @@ export default {
         const title = isMine || this.rows.length === 1 ? '登录方式' : '登录方式（用户 ' + rec.owner + '）';
         return {
           id: rec.id, rec, item, columns, title,
-          buttons: [
+          buttons: this.readonly ? [] : [
             { icon: 'el-icon-edit-outline', key: 'edit', title: '编辑' },
             { icon: 'el-icon-delete', key: 'del', title: '删除', type: 'danger' }
           ]

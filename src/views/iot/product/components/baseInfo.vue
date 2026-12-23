@@ -9,13 +9,13 @@
           :item="productView"
           @click="onClick"
           @tip-click="onTipClick"
-          :buttons="buttons"
+          :buttons="readonly ? [] : buttons"
         />
         <!-- 登录方式、扩展字段等后续区块放进同一左栏，右侧产品图片不会把它们顶到图片下方 -->
         <slot />
       </el-col>
       <el-col :span="6" :xs="24" :sm="6" v-if="product" class="product-image-col" :class="{'is-empty': !product.img}">
-        <ImagePreview class="product-detail-image" :src="product.img" empty-text="编辑产品图片" @empty-click="openEditDialog = true"/>
+        <ImagePreview class="product-detail-image" :src="product.img" :empty-text="readonly ? '暂无产品图片' : '编辑产品图片'" @empty-click="!readonly && (openEditDialog = true)"/>
       </el-col>
     </el-row>
     <el-dialog v-if="hasAuthKey" title="设置认证方式" :visible.sync="openAuthDialog" width="480px" custom-class="auth-mode-dialog" append-to-body>
@@ -102,6 +102,11 @@ export default {
     id: {
       type: [String, Number],
       default: undefined
+    },
+    // 他人共享的公共产品：只读，隐藏所有编辑入口
+    readonly: {
+      type: Boolean,
+      default: false
     }
   },
   data() {
@@ -172,8 +177,9 @@ export default {
     shownColumns() {
       const hidePk = this.authMode === 'addr_only' || this.authMode === 'device_secret';
       const moved = ['autoRegister', 'pk', 'protocol'];
-      const cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk') && !(this.recordMode && moved.includes(c.key)));
-      const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', tip: true, click: {icon: 'el-icon-edit'}};
+      let cols = this.product_columns.filter(c => !(hidePk && c.key === 'pk') && !(this.recordMode && moved.includes(c.key)));
+      if (this.readonly) cols = cols.map(c => c.click ? {...c, click: undefined} : c);
+      const auth = {key: 'authModeLabel', title: '认证方式', type: 'text', tip: true, click: this.readonly ? undefined : {icon: 'el-icon-edit'}};
       if (!this.hasAuthKey) return cols;
       const i = cols.findIndex(c => c.key === 'pk');
       if (i >= 0) cols.splice(i, 0, auth); else cols.splice(Math.min(4, cols.length), 0, auth);
@@ -199,6 +205,12 @@ export default {
       const value = this.product.protocol;
       const { entry, hit } = findProtocol(value, column.options);
       this.protocolName = hit && hit.label ? hit.label : String(value);
+      if (entry && this.readonly) {
+        // 只读：只看协议说明，不打开配置编辑器
+        this.tipContent = entry.help;
+        this.tipDialogOpen = true;
+        return;
+      }
       if (entry && this.product.id) {
         this.editorComp = entry.editor;
         this.tipContent = entry.help;
@@ -237,6 +249,7 @@ export default {
     },
     onClick(column) {
       console.log(column);
+      if (this.readonly) return;
       if(column.key === 'editProduct'){
         this.openEditDialog = true;
       }else if(column.key === 'goDevices'){
