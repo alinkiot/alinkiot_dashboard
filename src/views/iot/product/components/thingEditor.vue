@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-button-group style="margin-bottom:12px;">
+    <el-button-group v-if="!readonly" style="margin-bottom:12px;">
       <el-button size="small" type="primary" @click="openThingDialog" icon="el-icon-plus">新增</el-button>
       <el-button size="small" type="primary" @click="openCloneThing=true" icon="el-icon-s-goods">克隆</el-button>
       <el-button size="small" type="primary"
@@ -8,7 +8,7 @@
                  icon="el-icon-share"
                  v-hasPermi="['system:dict:add']">分享</el-button>
     </el-button-group>
-    <ThingTable :things="things" @selectDone="editThing" @deleteThing="thingDelete"/>
+    <ThingTable :readonly="readonly" :things="things" @selectDone="editThing" @deleteThing="thingDelete"/>
     <el-dialog title="物模型编辑" :visible.sync="openThingEditor" width="680px">
       <el-form ref="thingForm" :model="dataThing" :rules="rulesThing" label-width="100px">
         <el-tabs v-model="activeName" type="border-card">
@@ -116,6 +116,10 @@ export default {
   dicts: ['iot_data_type', 'iot_data_unit', 'iot_data_access'],
   components: {IconSelect, ThingTable, DictDialog, DictTable, ThingFormula },
   props: {
+    readonly: {
+      type: Boolean,
+      default: false
+    },
     product: {
       type: Object
     },

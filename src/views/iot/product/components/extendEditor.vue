@@ -4,7 +4,7 @@
       title = '扩展字段'
       :columns="columns"
       :item="extend"
-      :buttons="buttons"
+      :buttons="readonly ? [] : buttons"
       @click="itemClick"
     />
     <el-dialog title="扩展字段" :visible.sync="open" >
@@ -87,6 +87,10 @@ export default {
   dicts: ['iot_data_type'],
   components: {TableShow},
   props: {
+    readonly: {
+      type: Boolean,
+      default: false
+    },
     id: {
       type: [Number,String],
       required: true
@@ -141,6 +145,9 @@ export default {
     this.getExtend();
   },
   watch: {
+    readonly() {
+      this.createData();
+    },
     id() {
       this.getExtend();
     }
@@ -157,7 +164,7 @@ export default {
           key: row.name,
           title: row.title,
           type: 'text',
-          click: { icon:'el-icon-edit-outline' }
+          click: this.readonly ? undefined : { icon:'el-icon-edit-outline' }
         }
         // 枚举型：列表展示对应选项的 label 而非原始 value
         if (row.valueType === 'enum' && Array.isArray(row.options)) {

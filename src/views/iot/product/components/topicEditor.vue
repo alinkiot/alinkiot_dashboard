@@ -19,7 +19,7 @@
     <div class="tip-bar">以上是系统内置的 Topic，无需配置、不可修改；<code>{addr}</code> 会在设备面板中替换为真实设备地址。</div>
 
     <div class="section-title custom-title">自定义 Topic</div>
-    <el-button-group style="margin-bottom:12px;">
+    <el-button-group v-if="!readonly" style="margin-bottom:12px;">
       <el-button size="small" type="primary" icon="el-icon-plus" @click="openTopicDialog">新增 Topic</el-button>
     </el-button-group>
 
@@ -40,7 +40,7 @@
       <el-table-column prop="desc" align="left" label="说明" min-width="180" show-overflow-tooltip>
         <template slot-scope="{ row }">{{ row.desc || '—' }}</template>
       </el-table-column>
-      <el-table-column align="center" label="操作" width="140">
+      <el-table-column v-if="!readonly" align="center" label="操作" width="140">
         <template slot-scope="{ row }">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="editTopic(row)">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-delete" style="color:red;" @click="confirmDelTopic(row)">删除</el-button>
@@ -85,6 +85,10 @@ import { updateObject, getObject } from "@/api/iot/table";
 
 export default {
   props: {
+    readonly: {
+      type: Boolean,
+      default: false
+    },
     id: {
       type: [Number, String],
       required: true

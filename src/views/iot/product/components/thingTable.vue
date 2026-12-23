@@ -55,14 +55,14 @@
         <template slot-scope="scope">
           <div class="row-actions">
           <el-button
-              v-if="type==='1'"
+              v-if="type==='1' && !readonly"
               size="mini"
               type="text"
               icon="el-icon-edit"
               @click="editThing(scope.$index, scope.row)">编辑
           </el-button>
           <el-button
-              v-if="type==='1'"
+              v-if="type==='1' && !readonly"
               size="mini"
               type="text"
               icon="el-icon-delete"
@@ -84,6 +84,10 @@
 
 export default {
   props: {
+    readonly: {
+      type: Boolean,
+      default: false
+    },
     type: {
       type: String,
       default: function() {

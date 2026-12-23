@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-button-group style="margin-bottom:12px;">
+    <el-button-group v-if="!readonly" style="margin-bottom:12px;">
       <el-button size="small" type="primary" icon="el-icon-plus" @click="openControlDialog">新增指令</el-button>
     </el-button-group>
     <el-table :data="cmdList" stripe>
@@ -36,7 +36,7 @@
           {{ row.desc || '—' }}
         </template>
       </el-table-column>
-      <el-table-column align="center" label="操作" width="150">
+      <el-table-column v-if="!readonly" align="center" label="操作" width="150">
         <template slot-scope="{ row }">
           <div class="row-actions">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="editControl(row)">编辑</el-button>
@@ -127,6 +127,10 @@ import {updateObject, getObject} from "@/api/iot/table";
 export default {
   dicts: ['iot_data_type', 'iot_data_access'],
   props: {
+    readonly: {
+      type: Boolean,
+      default: false
+    },
     id: {
       type: [Number, String],
       required: true

@@ -96,6 +96,13 @@
       <el-form-item label="说明链接" prop="doc">
         <el-input v-model="form.doc" placeholder="请输入该设备说明文档"/>
       </el-form-item>
+      <el-form-item v-if="scopeSupported" label="共享范围" prop="scope">
+        <el-radio-group v-model="form.scope" :disabled="!scopeEditable">
+          <el-radio label="private">私有</el-radio>
+          <el-radio label="public">公共</el-radio>
+        </el-radio-group>
+        <div class="scope-tip">{{ scopeEditable ? '公共产品所有人可见、可克隆，但只有你和管理员可以修改。' : '只有产品所有者或管理员可以修改共享范围。' }}</div>
+      </el-form-item>
       <el-form-item label="是否禁用" prop="status">
         <el-radio-group v-model="form.status">
           <el-radio
@@ -118,6 +125,7 @@ import {AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP} from "./authModes"
 import ImageUpload from "@/components/ImageUpload/index.vue";
 import InputTableSelect from "@/components/InputTableSelect";
 import {createObject, updateObject, getObject, queryObject} from "@/api/iot/table";
+import {hasScopeKey, canChangeScope} from "./productShare";
 
 const hasAuthKey = o => !!o && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(o, k));
 // 新建时无产品对象：探测一次后端是否支持 authMode 列（青云旧服务无此列），结果缓存
@@ -129,6 +137,17 @@ function detectAuthSupport() {
       .catch(() => { authSupportPromise = null; return false; });
   }
   return authSupportPromise;
+}
+
+// 同 authMode：新建时探测后端是否有 scope 列（青云、青云2 没有），结果缓存
+let scopeSupportPromise = null;
+function detectScopeSupport() {
+  if (!scopeSupportPromise) {
+    scopeSupportPromise = queryObject('product', {pageNum: 1, pageSize: 1})
+      .then(res => !!(res && res.rows && res.rows.length && hasScopeKey(res.rows[0])))
+      .catch(() => { scopeSupportPromise = null; return false; });
+  }
+  return scopeSupportPromise;
 }
 
 export default {
@@ -158,6 +177,7 @@ export default {
       autoApplied: { authMode: false, autoRegister: null },
       loading: false,
       authSupported: false,
+      scopeSupported: false,
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       authExclusiveTip: AUTH_EXCLUSIVE_TIP,
@@ -182,6 +202,9 @@ export default {
     };
   },
   computed: {
+    scopeEditable() {
+      return canChangeScope(this.product);
+    },
     autoRegisterTip() {
       const base = '决定未在平台建档的设备首次连接时是否自动创建（以所选项含义为准）';
       const opt = (this.dict.type.iot_auto_register || []).find(d => d.value === this.form.autoRegister);
@@ -225,6 +248,10 @@ export default {
         status: this.product.status,
         img: this.product.img
       }
+      if (hasScopeKey(this.product)) {
+        this.scopeSupported = true;
+        this.form.scope = this.product.scope || 'private';
+      }
       if (hasAuthKey(this.product)) {
         this.authSupported = true;
         this.form.authMode = this.product.authMode ?? this.product.auth_mode ?? 'product_secret';
@@ -233,6 +260,10 @@ export default {
       detectAuthSupport().then(ok => {
         this.authSupported = ok;
         if (ok && !this.form.authMode) this.$set(this.form, 'authMode', 'product_secret');
+      });
+      detectScopeSupport().then(ok => {
+        this.scopeSupported = ok;
+        if (ok && !this.form.scope) this.$set(this.form, 'scope', 'private');
       });
       this.setDefaultAutoRegister();
       this.setDefaultCategory();
@@ -300,6 +331,7 @@ export default {
       this.autoApplied = { authMode: false, autoRegister: null };
       this.form = { status : '0', nodeType: 'device' };
       if (this.authSupported) this.$set(this.form, 'authMode', 'product_secret');
+      if (this.scopeSupported) this.$set(this.form, 'scope', 'private');
       this.setDefaultAutoRegister();
       this.setDefaultCategory();
     },
@@ -321,6 +353,7 @@ export default {
       this.$refs["form"].validate(valid => {
         if (valid) {
           if (!this.authSupported) this.$delete(this.form, 'authMode');
+          if (!this.scopeSupported || !this.scopeEditable) this.$delete(this.form, 'scope');
           this.loading = true;
           if (this.product) {
             updateObject('product', this.form).then(response => {
@@ -350,6 +383,12 @@ export default {
   margin-left: 2px;
   color: #909399;
   cursor: pointer;
+}
+
+.scope-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #909399;
 }
 
 .auth-risk-tip {
