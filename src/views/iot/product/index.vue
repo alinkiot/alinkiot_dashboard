@@ -77,9 +77,9 @@
               </div>
               <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
             </div>
-            <div class="product-card__stat">
+            <div class="product-card__stat" v-if="deviceCount(item) !== null || item.createTime">
               <span v-if="deviceCount(item) !== null"><i class="el-icon-s-platform"></i>{{ deviceCount(item) }} 台设备</span>
-              <span><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
+              <span v-if="item.createTime"><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
             </div>
             <div class="product-card__actions" @click.stop>
               <a v-if="canDetail" class="product-card__more" @click.stop="handleUpdate(item)">查看详情 →</a>
