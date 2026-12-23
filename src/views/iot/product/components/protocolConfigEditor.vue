@@ -150,7 +150,7 @@
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
-import { fetchAuthRow, readAuthRow } from './authSupport';
+import { fetchAuthRow, readAuthRow, parseAuthProtocolConfig } from './authSupport';
 import ProtocolHelp from './protocolHelp.vue';
 import ProtocolSpecEditor from './protocolSpecEditor.vue';
 import { summarize, describeSource, describeFormat, describeRegex, describeTs } from './protocolSpec';
@@ -169,7 +169,7 @@ export default {
     protocolName: { type: String, default: '' },
     helpHtml: { type: String, default: '' },
     // 登录方式记录模式：传入记录所在表（auth_device）和记录 id 时，读写该记录的 protocolConfig
-    // （base64 的 JSON 字符串）；不传则沿用产品扩展字段 protocolConfig
+    // （明文 JSON {transform, modbus}，这里只写 transform 键）；不传则沿用产品扩展字段 protocolConfig（base64）
     recordTable: { type: String, default: '' },
     recordId: { type: [String, Number], default: undefined },
     // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
@@ -279,13 +279,8 @@ export default {
       if (this.recordMode) {
         // 不走单条接口：列表接口按 id 取行，取不到用详情页暂存的行数据
         fetchAuthRow(this.recordId).then(row => row || readAuthRow(this.recordId)).then(rec => {
-          const raw = rec && rec.protocolConfig;
-          let obj = {};
-          if (raw) {
-            try { obj = JSON.parse(decode(raw)); } catch (e) {
-              try { obj = JSON.parse(raw); } catch (e2) { obj = {}; }
-            }
-          }
+          // 授权记录的 protocolConfig 是明文 JSON {transform, modbus}（也兼容旧的 base64）；这里只读写 transform
+          let obj = parseAuthProtocolConfig(rec && rec.protocolConfig).transform;
           if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
           this.applyObject(obj);
           this.jsonText = JSON.stringify(this.withPre(obj), null, 2);
@@ -421,7 +416,7 @@ export default {
       this.error = '';
       if (this.recordMode) {
         this.saving = true;
-        updateObject(this.recordTable, { id: this.recordId, protocolConfig: encode(JSON.stringify(r.obj)) }).then(() => {
+        updateObject(this.recordTable, { id: this.recordId, protocolConfig: JSON.stringify({ transform: r.obj }) }).then(() => {
           this.$modal.msgSuccess('保存成功');
           if (!this.inline) this.visible = false;
           this.$emit('saved');

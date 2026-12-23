@@ -3,8 +3,7 @@
   <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
   <div :class="{'inline-layout': inline}">
   <div :class="{'inline-main': inline}">
-    <el-alert v-if="recordMode && unsupported" class="ro-tip" type="warning" show-icon :closable="false" title="当前环境暂不支持按授权保存 Modbus 配置" />
-    <el-alert v-else-if="recordMode && readonly" class="ro-tip" type="info" show-icon :closable="false" title="没有授权编辑权限，只能查看。" />
+    <el-alert v-if="recordMode && readonly" class="ro-tip" type="info" show-icon :closable="false" title="没有授权编辑权限，只能查看。" />
     <el-tabs v-model="mode">
       <el-tab-pane label="寄存器配置" name="table">
         <el-table :data="rows" size="small" border v-loading="loading" max-height="460"
@@ -89,24 +88,12 @@
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
 import ProtocolHelp from './protocolHelp.vue';
-import { fetchAuthRow, readAuthRow } from './authSupport';
+import { fetchAuthRow, readAuthRow, parseAuthProtocolConfig } from './authSupport';
 
 // 界面上维护的字段；modbus 对象里其它未知字段保存时原样保留
 const FIELDS = ['slaveId', 'rFunCode', 'wFunCode', 'start', 'quantity', 'signed', 'endianness'];
 const AUTH_TABLE = 'auth_device';
 
-// protocolParams 是 JSON 字符串（也容忍已是对象）；解析失败当空对象
-function parseParams(v) {
-  if (!v) return {};
-  if (typeof v === 'object') return v;
-  try {
-    const o = JSON.parse(v);
-    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-  } catch (e) {
-    console.warn('protocolParams 解析失败，按空配置处理', e);
-    return {};
-  }
-}
 const isEmpty = v => v === undefined || v === null || v === '';
 
 export default {
@@ -119,7 +106,7 @@ export default {
     helpHtml: { type: String, default: '' },
     // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
     inline: { type: Boolean, default: false },
-    // 授权记录 id：内联模式下传入时，配置读写这条授权的 protocolParams.modbus（不写产品物模型）
+    // 授权记录 id：内联模式下传入时，配置读写这条授权 protocolConfig 里的 modbus 键（不写产品物模型）
     recordId: { type: [String, Number], default: undefined },
     // 只读（没有授权编辑权限）
     readonly: { type: Boolean, default: false }
@@ -132,10 +119,7 @@ export default {
       mode: 'table',
       things: [],
       rows: [],
-      loaded: null,
-      // 记录里没有 protocolParams 键：后端还不支持按授权保存
-      unsupported: false,
-      baseParams: {}
+      loaded: null
     };
   },
   computed: {
@@ -147,9 +131,9 @@ export default {
     recordMode() {
       return this.inline && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
     },
-    // 无编辑权限，或后端不支持按授权保存：不能保存
+    // 没有授权编辑权限：不能改、不能保存
     locked() {
-      return this.recordMode && (this.readonly || this.unsupported);
+      return this.recordMode && this.readonly;
     },
     dialogProps() {
       return { title: '协议配置（' + this.protocolName + '）', visible: this.visible, width: '1100px', appendToBody: true };
@@ -172,7 +156,7 @@ export default {
       this.visible = true;
       this.mode = 'table';
       this.loading = true;
-      // 取最新物模型（属性列表和默认值）；按授权记录时再取这条授权已保存的 protocolParams
+      // 取最新物模型（属性列表和默认值）；按授权记录时再取这条授权已保存的 protocolConfig.modbus
       const rowReq = this.recordMode
         ? fetchAuthRow(this.recordId).then(r => r || readAuthRow(this.recordId)).catch(() => readAuthRow(this.recordId))
         : Promise.resolve(null);
@@ -183,9 +167,8 @@ export default {
         this.things = Array.isArray(list) ? list : [];
         let saved = {};
         if (this.recordMode) {
-          this.unsupported = !(authRow && Object.prototype.hasOwnProperty.call(authRow, 'protocolParams'));
-          this.baseParams = parseParams(authRow && authRow.protocolParams);
-          saved = (this.baseParams.modbus && typeof this.baseParams.modbus === 'object') ? this.baseParams.modbus : {};
+          const cfg = parseAuthProtocolConfig(authRow && authRow.protocolConfig);
+          saved = (cfg.modbus && typeof cfg.modbus === 'object') ? cfg.modbus : {};
         }
         this.rows = this.things.map(t => {
           // 授权里没有该属性时，用产品物模型里的 modbus 和 freq 预填（RTU 的 freq 在属性顶层，JY-R100 在 modbus.freq）
@@ -198,7 +181,7 @@ export default {
         });
       }).finally(() => { this.loading = false; });
     },
-    // 授权详情里保存：只 PUT 授权记录的 protocolParams，保留其它协议键，只替换 modbus 键；全部清空的属性不写入
+    // 授权详情里保存：只 PUT 授权记录 protocolConfig 的 modbus 键（后端按顶层键合并，不动 transform）；全部清空的属性不写入
     saveRecord() {
       if (this.locked) return;
       const modbus = {};
@@ -215,13 +198,9 @@ export default {
         }
         if (Object.keys(obj).length) modbus[row.name] = obj;
       });
-      const params = Object.assign({}, this.baseParams);
-      if (Object.keys(modbus).length) params.modbus = modbus;
-      else delete params.modbus;
       this.saving = true;
-      updateObject(AUTH_TABLE, { id: this.recordId, protocolParams: JSON.stringify(params) }).then(() => {
+      updateObject(AUTH_TABLE, { id: this.recordId, protocolConfig: JSON.stringify({ modbus }) }).then(() => {
         this.$modal.msgSuccess('保存成功');
-        this.baseParams = params;
         this.$emit('saved');
       }).finally(() => { this.saving = false; });
     },
