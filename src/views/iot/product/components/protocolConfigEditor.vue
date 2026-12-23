@@ -15,14 +15,14 @@
           <div class="box">
             <div class="box__title">报文处理</div>
             <div class="box__row">
-              <span class="box__label">预处理函数 $pre</span>
+              <span class="box__label">预处理函数</span>
               <el-select v-model="pre" clearable filterable size="small" placeholder="不使用预处理" style="width:260px;">
                 <el-option v-for="o in preOptions" :key="o.value" :value="o.value" :label="o.label" />
               </el-select>
               <span class="muted pre-desc" v-html="preDesc"></span>
             </div>
             <div class="box__row">
-              <span class="box__label">子设备地址 $sub_addr</span>
+              <span class="box__label">子设备地址</span>
               <template v-if="!sub.row || subSimple">
                 <el-input v-model="subPath" size="small" placeholder="非必需。子设备地址所在路径，如 sn" style="width:260px;">
                   <template slot="prepend">#</template>
