@@ -1,5 +1,5 @@
 <template>
-  <div class="protocol-tip-dialog protocol-help" v-html="rendered"></div>
+  <div class="protocol-tip-dialog protocol-help" v-html="rendered" @click="onClick"></div>
 </template>
 <script>
 // 协议说明的展示容器：说明内容是 HTML 片段（<p>/<pre>/<code>），这里按固定约定整理成层级清楚的版式：
@@ -19,7 +19,7 @@ function renderPre(text) {
     if (CJK.test(line.charAt(line.search(/\S/)))) return '<span class="pt-line"><span class="pt-c">' + esc(line.trim()) + '</span></span>';
     return '<span class="pt-line"><span class="pt-k">' + esc(line) + '</span></span>';
   });
-  return '<div class="pt-code">' + lines.join('') + '</div>';
+  return '<pre class="pt-code"><button type="button" class="pt-copy">复制</button><code>' + lines.join('') + '</code></pre>';
 }
 
 function decorate(html) {
@@ -64,6 +64,24 @@ export default {
   props: { html: { type: String, default: '' } },
   computed: {
     rendered() { return decorate(this.html); }
+  },
+  methods: {
+    // 代码块右上角「复制」：只复制代码部分（不含说明文字），剪贴板不可用时静默忽略
+    onClick(e) {
+      const btn = e.target && e.target.closest ? e.target.closest('.pt-copy') : null;
+      if (!btn) return;
+      const lines = btn.parentNode.querySelectorAll('.pt-line');
+      const text = Array.prototype.map.call(lines, l => {
+        const k = l.querySelector('.pt-k');
+        return k ? k.textContent : '';
+      }).join('\n').replace(/\n+$/, '');
+      try {
+        navigator.clipboard.writeText(text).then(() => {
+          btn.textContent = '已复制';
+          setTimeout(() => { btn.textContent = '复制'; }, 1500);
+        }).catch(() => {});
+      } catch (err) { /* 忽略 */ }
+    }
   }
 };
 </script>
@@ -132,8 +150,9 @@ export default {
     }
   }
   .pt-code {
+    position: relative;
     margin: 6px 0 10px;
-    padding: 8px 12px;
+    padding: 10px 12px;
     border-radius: 6px;
     background: var(--ui-surface-2, #f5f7fa);
     border: 1px solid var(--ui-border, #ebeef5);
@@ -141,6 +160,27 @@ export default {
     font-size: 12px;
     line-height: 1.8;
     overflow-x: auto;
+    code { display: block; padding: 0; background: none; color: inherit; font-size: inherit; }
+    .pt-copy {
+      position: sticky;
+      float: right;
+      top: 0;
+      right: 0;
+      margin: -4px -4px 0 8px;
+      padding: 0 8px;
+      height: 22px;
+      border: 1px solid var(--ui-border, #dcdfe6);
+      border-radius: 4px;
+      background: var(--ui-surface-raised, #fff);
+      color: var(--ui-text-secondary, #606266);
+      font-size: 12px;
+      line-height: 20px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity .15s;
+    }
+    &:hover .pt-copy { opacity: 1; }
+    @media (max-width: 768px) { .pt-copy { opacity: 1; } }
   }
   .pt-line { display: block; white-space: pre; }
   .pt-line--blank { height: 0.9em; }
