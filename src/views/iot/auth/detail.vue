@@ -57,26 +57,13 @@
       </el-tab-pane>
 
       <el-tab-pane label="协议配置" name="protocolTab">
-        <div v-if="record.id && !inlineSupported" class="protocol-pane">
-          <div class="protocol-line">当前协议：<b>{{ protocolLabel }}</b></div>
-          <el-button type="primary" size="small" icon="el-icon-setting" @click="openProtocol" v-hasPermi="['system:auth_device:edit']">打开协议配置</el-button>
-        </div>
-        <ProtocolConfigEditor v-else-if="record.id" :key="'pc-' + pid + '-' + authId" ref="protocolEditor" inline
+        <component :is="protocolEditorComp" v-if="record.id" :key="'pc-' + pid + '-' + authId + '-' + record.protocol" inline
           :product="{ id: pid, name: productName }" :protocol-name="protocolName" :help-html="helpHtml"
-          :record-table="AUTH_TABLE" :record-id="record.id" @saved="loadRecord" />
+          v-bind="protocolEditorProps" @saved="loadRecord" />
       </el-tab-pane>
 
     </el-tabs>
 
-    <component
-      :is="editorComp"
-      v-if="editorProduct && editorComp"
-      ref="protocolEditor"
-      :product="editorProduct"
-      :protocol-name="protocolName"
-      :help-html="helpHtml"
-      v-bind="editorProps"
-      @saved="loadRecord" />
   </div>
 </template>
 
@@ -85,7 +72,7 @@ import path from 'path';
 import { getObject } from '@/api/iot/table';
 import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
-import { findProtocol } from '@/views/iot/product/components/protocolRegistry';
+import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
 import { AUTH_TABLE, readPkPs, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
@@ -94,7 +81,6 @@ import { checkRegx, randomString } from '@/assets/js/iot';
 export default {
   name: 'AuthEdit',
   dicts: ['iot_protocol_id', 'iot_auto_register', 'iot_auth_transport'],
-  components: { ProtocolConfigEditor },
   data() {
     return {
       authId: undefined,
@@ -106,10 +92,6 @@ export default {
       productName: '',
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
-      editorComp: null,
-      editorProps: {},
-      editorProduct: null,
-      AUTH_TABLE,
       rules: {
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
         protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
@@ -128,13 +110,16 @@ export default {
       return hit && hit.label ? hit.label : String(this.record.protocol);
     },
     helpHtml() {
-      const entry = this.protocolHit.entry;
-      return entry ? entry.help : '';
+      const { entry, hit } = this.protocolHit;
+      return entry ? entry.help : plainProtocolHelp(this.protocolName, this.record.protocol, hit);
     },
-    // 转换配置编辑器可直接内联显示；Modbus 等写产品物模型的编辑器仍按产品用弹窗打开
-    inlineSupported() {
+    // 所有协议都内联显示：登记过的用各自的编辑器（转换配置按记录保存；Modbus 类写产品物模型），未登记的用转换配置编辑器
+    protocolEditorComp() {
       const entry = this.protocolHit.entry;
-      return !entry || entry.editor === ProtocolConfigEditor;
+      return entry ? entry.editor : ProtocolConfigEditor;
+    },
+    protocolEditorProps() {
+      return this.protocolEditorComp === ProtocolConfigEditor ? { recordTable: AUTH_TABLE, recordId: this.record.id } : {};
     },
     // 产品 id：后端详情接口可能返回 productId / product_id，或把产品放在 product（对象或 id）里
     pid() {
@@ -151,12 +136,6 @@ export default {
       const name = this.productName || (this.pid != null ? '#' + this.pid : '#' + r.id);
       const owner = r.ownerName || r.owner;
       return owner !== undefined && owner !== null && owner !== '' ? `${name}（${owner}）` : name;
-    },
-    protocolLabel() {
-      const p = this.record.protocol;
-      if (p === undefined || p === null || p === '') return '--';
-      const hit = (this.dict.type.iot_protocol_id || []).find(o => String(o.value) === String(p));
-      return hit ? `${hit.label}(${p})` : String(p);
     }
   },
   created() {
@@ -238,24 +217,6 @@ export default {
       const project = this.$route.params.project;
       const target = hit ? hit.path : (project ? '/' + project : '') + '/device/deviceIndex';
       this.$router.push({ path: target, query: { product: this.pid } });
-    },
-    // 协议配置：转换配置编辑器按记录模式读写这一行的 protocolConfig；Modbus 等写产品物模型的编辑器仍按产品打开
-    openProtocol() {
-      const rec = this.record;
-      const entry = this.protocolHit.entry;
-      if (entry && entry.editor !== ProtocolConfigEditor) {
-        return getObject('product', this.pid).then(res => {
-          if (!res || !res.data) return;
-          this.editorProps = {};
-          this.editorComp = entry.editor;
-          this.editorProduct = res.data;
-          this.$nextTick(() => this.$refs.protocolEditor.open());
-        });
-      }
-      this.editorProps = { recordTable: AUTH_TABLE, recordId: rec.id };
-      this.editorComp = ProtocolConfigEditor;
-      this.editorProduct = { id: this.pid, name: this.productName };
-      this.$nextTick(() => this.$refs.protocolEditor.open());
     }
   }
 };
@@ -277,9 +238,6 @@ export default {
 }
 .auth-mode-desc { margin: 4px 0 0 24px; font-size: 12px; line-height: 1.6; color: var(--ui-text-tertiary, #909399); white-space: normal; word-break: break-all; }
 .device-link { margin-left: 12px; vertical-align: baseline; }
-.protocol-pane { padding: 8px 0; }
-.protocol-line { margin-bottom: 6px; }
-.protocol-tip { margin-left: 0; }
 @media (max-width: 767px) {
   .auth-hint, .auth-key-warn { margin-left: 0; width: 100%; }
 }

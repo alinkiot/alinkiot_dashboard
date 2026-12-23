@@ -1,5 +1,9 @@
 <template>
-  <el-dialog :title="'协议配置（' + protocolName + '）'" :visible.sync="visible" width="1100px" append-to-body>
+  <!-- inline：不包弹窗，直接在页面里显示（左配置、右说明）；默认仍是弹窗 -->
+  <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
+  <div :class="{'inline-layout': inline}">
+  <div :class="{'inline-main': inline}">
+    <el-alert v-if="inline && readonly" class="ro-tip" type="info" show-icon :closable="false" title="这是他人共享的公共产品，只能查看。需要修改请先克隆。" />
     <el-tabs v-model="mode">
       <el-tab-pane label="寄存器配置" name="table">
         <el-table :data="rows" size="small" border v-loading="loading" max-height="460"
@@ -61,19 +65,30 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
-      <el-tab-pane label="使用说明" name="help">
+      <el-tab-pane v-if="!inline" label="使用说明" name="help">
         <ProtocolHelp :html="helpHtml" />
       </el-tab-pane>
     </el-tabs>
-    <div slot="footer">
+    <div v-if="inline" class="inline-footer">
+      <el-button size="small" @click="open">重置</el-button>
+      <el-button size="small" type="primary" :loading="saving" :disabled="loading || readonly" @click="save" v-hasPermi="['system:auth_device:edit']">保存</el-button>
+    </div>
+  </div>
+  <aside v-if="inline" class="inline-help">
+    <div class="inline-help__title"><i class="el-icon-question"></i>使用说明</div>
+    <ProtocolHelp :html="helpHtml" />
+  </aside>
+  </div>
+    <div v-if="!inline" slot="footer">
       <el-button size="small" @click="visible = false">取消</el-button>
       <el-button size="small" type="primary" :loading="saving" :disabled="loading" @click="save">保存</el-button>
     </div>
-  </el-dialog>
+  </component>
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
 import ProtocolHelp from './protocolHelp.vue';
+import { isForeignPublic } from './productShare';
 
 // 界面上维护的字段；modbus 对象里其它未知字段保存时原样保留
 const FIELDS = ['slaveId', 'rFunCode', 'wFunCode', 'start', 'quantity', 'signed', 'endianness'];
@@ -85,7 +100,9 @@ export default {
   props: {
     product: { type: Object, required: true },
     protocolName: { type: String, default: '' },
-    helpHtml: { type: String, default: '' }
+    helpHtml: { type: String, default: '' },
+    // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
+    inline: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -94,14 +111,28 @@ export default {
       saving: false,
       mode: 'table',
       things: [],
-      rows: []
+      rows: [],
+      loaded: null
     };
   },
   computed: {
     // 子设备产品使用子设备地址作为从站地址，不需要配置
     showSlave() {
-      return this.product.nodeType !== 'children';
+      return ((this.loaded || this.product).nodeType) !== 'children';
+    },
+    // 他人共享的公共产品（非管理员）只读：写物模型的保存被禁用
+    readonly() {
+      return !!this.loaded && isForeignPublic(this.loaded);
+    },
+    dialogProps() {
+      return { title: '协议配置（' + this.protocolName + '）', visible: this.visible, width: '1100px', appendToBody: true };
+    },
+    dialogListeners() {
+      return { 'update:visible': v => { this.visible = v; } };
     }
+  },
+  mounted() {
+    if (this.inline) this.open();
   },
   methods: {
     canRead(row) {
@@ -116,6 +147,7 @@ export default {
       this.loading = true;
       // 取最新物模型，避免覆盖功能定义里刚做的修改
       getObject('product', this.product.id).then(res => {
+        this.loaded = res.data || null;
         let list = [];
         try { list = JSON.parse(res.data.thing || '[]'); } catch (e) { list = []; }
         this.things = Array.isArray(list) ? list : [];
@@ -127,6 +159,7 @@ export default {
       }).finally(() => { this.loading = false; });
     },
     save() {
+      if (this.readonly) return;
       const things = this.things.map((t, i) => {
         const m = this.rows[i].m;
         const modbus = Object.assign({}, t.modbus);
@@ -149,7 +182,7 @@ export default {
       this.saving = true;
       updateObject('product', { id: this.product.id, thing: JSON.stringify(things) }).then(() => {
         this.$modal.msgSuccess('保存成功');
-        this.visible = false;
+        if (!this.inline) this.visible = false;
         this.$emit('saved');
       }).finally(() => { this.saving = false; });
     }
@@ -157,5 +190,29 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
-.muted { color: #909399; font-size: 12px; }
+.muted { color: var(--ui-text-tertiary, #909399); font-size: 12px; }
+.ro-tip { margin-bottom: 10px; }
+.inline-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.inline-main { min-width: 0; }
+.inline-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ui-border, #ebeef5); text-align: right; }
+.inline-help {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border, #ebeef5);
+  border-radius: 8px;
+  background: var(--ui-surface-2, #fafafa);
+  &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--ui-text-primary, #303133); i { margin-right: 4px; } }
+}
+@media (max-width: 768px) {
+  .inline-layout { grid-template-columns: minmax(0, 1fr); }
+  .inline-help { position: static; max-height: none; }
+}
 </style>

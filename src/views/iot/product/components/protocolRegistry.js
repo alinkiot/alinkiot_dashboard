@@ -110,3 +110,16 @@ export function findProtocol(value, options) {
   }
   return { entry: null, hit };
 }
+
+// 未登记协议的通用说明：协议名称、标识，加上字典项的 remark（授权详情「协议配置」tab 右侧使用）
+export function plainProtocolHelp(protocolName, value, hit) {
+  const esc = str => String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+  const remark = hit && hit.raw ? hit.raw.remark : '';
+  return '<div class="protocol-tip protocol-tip__info">' +
+    '<p><b>协议名称：</b>' + esc(protocolName) + '</p>' +
+    '<p><b>协议标识：</b><code>' + esc(value === undefined || value === null ? '--' : value) + '</code></p>' +
+    '<p><b>说明：</b></p></div>' +
+    '<div class="protocol-tip"><p>' + (remark ? esc(remark) : '该协议暂无特别说明。') + '</p></div>';
+}
