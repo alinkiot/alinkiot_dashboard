@@ -62,7 +62,7 @@
       <el-table-column label="创建时间" align="center" prop="createTime" width="165">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width auth-ops" width="290">
+      <el-table-column label="操作" align="left" :fixed="isMobile ? false : 'right'" class-name="small-padding fixed-width auth-ops" width="300">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="openForm(scope.row)" v-hasPermi="['iot:auth:edit']">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-setting" @click="openProtocol(scope.row)" v-hasPermi="['iot:auth:edit']">协议配置</el-button>
