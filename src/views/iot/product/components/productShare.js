@@ -17,9 +17,12 @@ export function currentUserId() {
   return store.state.user.id;
 }
 
-// 他人的公共产品：scope 为 public、owner 不是当前用户、当前用户不是管理员
+export const FOREIGN_PRIVATE_TIP = '这是你名下设备在用的他人产品，只能查看。';
+
+// 他人的产品（只读）：当前用户不是管理员、owner 不是当前用户，且后端有 scope 列（青云等旧环境没有，保持原行为）。
+// 包含他人的公共产品，以及普通用户列表里「自己名下设备在用的」他人私有产品。归属按产品的 owner 判断。
 export function isForeignPublic(product) {
-  if (!product || product.scope !== SCOPE_PUBLIC || isAdmin()) return false;
+  if (!product || !hasScopeKey(product) || isAdmin()) return false;
   const uid = currentUserId();
   if (uid === undefined || uid === null || product.owner === undefined || product.owner === null) return false;
   return String(product.owner) !== String(uid);

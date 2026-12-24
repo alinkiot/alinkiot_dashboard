@@ -1,5 +1,9 @@
 <template>
-  <el-dialog :title="'协议配置（' + protocolName + '）'" :visible.sync="visible" width="1100px" append-to-body>
+  <!-- inline：不包弹窗，直接在页面里显示（左配置、右说明）；默认仍是弹窗 -->
+  <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
+  <div :class="{'inline-layout': inline}">
+  <div :class="{'inline-main': inline}">
+    <el-alert v-if="recordMode && readonly" class="ro-tip" type="info" show-icon :closable="false" title="没有授权编辑权限，只能查看。" />
     <el-tabs v-model="mode">
       <el-tab-pane label="寄存器配置" name="table">
         <el-table :data="rows" size="small" border v-loading="loading" max-height="460"
@@ -12,41 +16,41 @@
           </el-table-column>
           <el-table-column v-if="showSlave" label="从站地址" width="100">
             <template slot-scope="{ row }">
-              <el-input v-model="row.m.slaveId" size="small" placeholder="如 01" />
+              <el-input :disabled="locked" v-model="row.m.slaveId" size="small" placeholder="如 01" />
             </template>
           </el-table-column>
           <el-table-column label="读功能码" width="170">
             <template slot-scope="{ row }">
-              <el-select v-if="canRead(row)" v-model="row.m.rFunCode" size="small" clearable placeholder="功能码">
+              <el-select :disabled="locked" v-if="canRead(row)" v-model="row.m.rFunCode" size="small" clearable placeholder="功能码">
                 <el-option v-for="d in dict.type.iot_modbus_code" :key="d.value" :label="d.label" :value="d.value" />
               </el-select>
             </template>
           </el-table-column>
           <el-table-column label="写功能码" width="170">
             <template slot-scope="{ row }">
-              <el-select v-if="canWrite(row)" v-model="row.m.wFunCode" size="small" clearable placeholder="功能码">
+              <el-select :disabled="locked" v-if="canWrite(row)" v-model="row.m.wFunCode" size="small" clearable placeholder="功能码">
                 <el-option v-for="d in dict.type.iot_modbus_code" :key="d.value" :label="d.label" :value="d.value" />
               </el-select>
             </template>
           </el-table-column>
           <el-table-column label="频率(秒)" width="100">
             <template slot-scope="{ row }">
-              <el-input v-if="canRead(row)" v-model.number="row.freq" type="number" min="0" size="small" placeholder="默认30" />
+              <el-input :disabled="locked" v-if="canRead(row)" v-model.number="row.freq" type="number" min="0" size="small" placeholder="默认30" />
             </template>
           </el-table-column>
           <el-table-column label="起始地址" width="110">
             <template slot-scope="{ row }">
-              <el-input v-model="row.m.start" size="small" placeholder="如 0010" />
+              <el-input :disabled="locked" v-model="row.m.start" size="small" placeholder="如 0010" />
             </template>
           </el-table-column>
           <el-table-column label="数量" width="90">
             <template slot-scope="{ row }">
-              <el-input v-model.number="row.m.quantity" type="number" min="1" size="small" placeholder="数量" />
+              <el-input :disabled="locked" v-model.number="row.m.quantity" type="number" min="1" size="small" placeholder="数量" />
             </template>
           </el-table-column>
           <el-table-column label="符号类型" width="110">
             <template slot-scope="{ row }">
-              <el-select v-model="row.m.signed" size="small" clearable placeholder="符号">
+              <el-select :disabled="locked" v-model="row.m.signed" size="small" clearable placeholder="符号">
                 <el-option label="有符号" value="signed" />
                 <el-option label="无符号" value="unsigned" />
               </el-select>
@@ -54,29 +58,43 @@
           </el-table-column>
           <el-table-column label="字节序" width="110">
             <template slot-scope="{ row }">
-              <el-select v-model="row.m.endianness" size="small" clearable placeholder="字节序">
+              <el-select :disabled="locked" v-model="row.m.endianness" size="small" clearable placeholder="字节序">
                 <el-option v-for="d in dict.type.iot_byte_order" :key="d.value" :label="d.label" :value="d.value" />
               </el-select>
             </template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
-      <el-tab-pane label="使用说明" name="help">
+      <el-tab-pane v-if="!inline" label="使用说明" name="help">
         <ProtocolHelp :html="helpHtml" />
       </el-tab-pane>
     </el-tabs>
-    <div slot="footer">
+    <div v-if="inline" class="inline-footer">
+      <el-button size="small" @click="open">重置</el-button>
+      <el-button size="small" type="primary" :loading="saving" :disabled="loading || locked" @click="save">保存</el-button>
+    </div>
+  </div>
+  <aside v-if="inline" class="inline-help">
+    <div class="inline-help__title"><i class="el-icon-question"></i>使用说明</div>
+    <ProtocolHelp :html="helpHtml" />
+  </aside>
+  </div>
+    <div v-if="!inline" slot="footer">
       <el-button size="small" @click="visible = false">取消</el-button>
       <el-button size="small" type="primary" :loading="saving" :disabled="loading" @click="save">保存</el-button>
     </div>
-  </el-dialog>
+  </component>
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
 import ProtocolHelp from './protocolHelp.vue';
+import { fetchAuthRow, readAuthRow, parseAuthProtocolConfig } from './authSupport';
 
 // 界面上维护的字段；modbus 对象里其它未知字段保存时原样保留
 const FIELDS = ['slaveId', 'rFunCode', 'wFunCode', 'start', 'quantity', 'signed', 'endianness'];
+const AUTH_TABLE = 'auth_device';
+
+const isEmpty = v => v === undefined || v === null || v === '';
 
 export default {
   name: 'ModbusConfigEditor',
@@ -85,7 +103,13 @@ export default {
   props: {
     product: { type: Object, required: true },
     protocolName: { type: String, default: '' },
-    helpHtml: { type: String, default: '' }
+    helpHtml: { type: String, default: '' },
+    // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
+    inline: { type: Boolean, default: false },
+    // 授权记录 id：内联模式下传入时，配置读写这条授权 protocolConfig 里的 modbus 键（不写产品物模型）
+    recordId: { type: [String, Number], default: undefined },
+    // 只读（没有授权编辑权限）
+    readonly: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -94,14 +118,32 @@ export default {
       saving: false,
       mode: 'table',
       things: [],
-      rows: []
+      rows: [],
+      loaded: null
     };
   },
   computed: {
     // 子设备产品使用子设备地址作为从站地址，不需要配置
     showSlave() {
-      return this.product.nodeType !== 'children';
+      return ((this.loaded || this.product).nodeType) !== 'children';
+    },
+    // 按授权记录读写（授权详情里）；否则是产品详情的弹窗，读写产品物模型
+    recordMode() {
+      return this.inline && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
+    },
+    // 没有授权编辑权限：不能改、不能保存
+    locked() {
+      return this.recordMode && this.readonly;
+    },
+    dialogProps() {
+      return { title: '协议配置（' + this.protocolName + '）', visible: this.visible, width: '1100px', appendToBody: true };
+    },
+    dialogListeners() {
+      return { 'update:visible': v => { this.visible = v; } };
     }
+  },
+  mounted() {
+    if (this.inline) this.open();
   },
   methods: {
     canRead(row) {
@@ -114,19 +156,56 @@ export default {
       this.visible = true;
       this.mode = 'table';
       this.loading = true;
-      // 取最新物模型，避免覆盖功能定义里刚做的修改
-      getObject('product', this.product.id).then(res => {
+      // 取最新物模型（属性列表和默认值）；按授权记录时再取这条授权已保存的 protocolConfig.modbus
+      const rowReq = this.recordMode
+        ? fetchAuthRow(this.recordId).then(r => r || readAuthRow(this.recordId)).catch(() => readAuthRow(this.recordId))
+        : Promise.resolve(null);
+      Promise.all([getObject('product', this.product.id), rowReq]).then(([res, authRow]) => {
+        this.loaded = res.data || null;
         let list = [];
         try { list = JSON.parse(res.data.thing || '[]'); } catch (e) { list = []; }
         this.things = Array.isArray(list) ? list : [];
+        let saved = {};
+        if (this.recordMode) {
+          const cfg = parseAuthProtocolConfig(authRow && authRow.protocolConfig);
+          saved = (cfg.modbus && typeof cfg.modbus === 'object') ? cfg.modbus : {};
+        }
         this.rows = this.things.map(t => {
+          // 授权里没有该属性时，用产品物模型里的 modbus 和 freq 预填（RTU 的 freq 在属性顶层，JY-R100 在 modbus.freq）
+          const own = this.recordMode ? saved[t.name] : undefined;
+          const src = own && typeof own === 'object' ? own : (t.modbus || {});
           const m = {};
-          FIELDS.forEach(k => { m[k] = (t.modbus && t.modbus[k] !== undefined) ? t.modbus[k] : undefined; });
-          return { name: t.name, title: t.title || t.name, access: t.access, m, freq: t.freq };
+          FIELDS.forEach(k => { m[k] = src[k] !== undefined ? src[k] : undefined; });
+          const freq = own && typeof own === 'object' ? own.freq : (t.freq !== undefined ? t.freq : (t.modbus && t.modbus.freq));
+          return { name: t.name, title: t.title || t.name, access: t.access, m, freq, base: own && typeof own === 'object' ? own : Object.assign({}, t.modbus) };
         });
       }).finally(() => { this.loading = false; });
     },
+    // 授权详情里保存：只 PUT 授权记录 protocolConfig 的 modbus 键（后端按顶层键合并，不动 transform）；全部清空的属性不写入
+    saveRecord() {
+      if (this.locked) return;
+      const modbus = {};
+      this.rows.forEach(row => {
+        const obj = Object.assign({}, row.base);
+        FIELDS.forEach(k => {
+          const v = row.m[k];
+          if (isEmpty(v)) delete obj[k];
+          else obj[k] = typeof v === 'string' ? v.trim() : v;
+        });
+        if (this.canRead(row)) {
+          if (isEmpty(row.freq)) delete obj.freq;
+          else obj.freq = row.freq;
+        }
+        if (Object.keys(obj).length) modbus[row.name] = obj;
+      });
+      this.saving = true;
+      updateObject(AUTH_TABLE, { id: this.recordId, protocolConfig: JSON.stringify({ modbus }) }).then(() => {
+        this.$modal.msgSuccess('保存成功');
+        this.$emit('saved');
+      }).finally(() => { this.saving = false; });
+    },
     save() {
+      if (this.recordMode) return this.saveRecord();
       const things = this.things.map((t, i) => {
         const m = this.rows[i].m;
         const modbus = Object.assign({}, t.modbus);
@@ -149,7 +228,7 @@ export default {
       this.saving = true;
       updateObject('product', { id: this.product.id, thing: JSON.stringify(things) }).then(() => {
         this.$modal.msgSuccess('保存成功');
-        this.visible = false;
+        if (!this.inline) this.visible = false;
         this.$emit('saved');
       }).finally(() => { this.saving = false; });
     }
@@ -157,5 +236,29 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
-.muted { color: #909399; font-size: 12px; }
+.muted { color: var(--ui-text-tertiary, #909399); font-size: 12px; }
+.ro-tip { margin-bottom: 10px; }
+.inline-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.inline-main { min-width: 0; }
+.inline-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ui-border, #ebeef5); text-align: right; }
+.inline-help {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border, #ebeef5);
+  border-radius: 8px;
+  background: var(--ui-surface-2, #fafafa);
+  &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--ui-text-primary, #303133); i { margin-right: 4px; } }
+}
+@media (max-width: 768px) {
+  .inline-layout { grid-template-columns: minmax(0, 1fr); }
+  .inline-help { position: static; max-height: none; }
+}
 </style>

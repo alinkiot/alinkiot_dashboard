@@ -27,21 +27,41 @@ export function detectAuthRecords() {
   return promise;
 }
 
-// 读取设备所属的登录方式记录（设备详情页用）：优先按 device.authId 取；authId 为空时，
-// 该产品恰好只有一条记录才采用。探测不可用、无记录或请求失败都返回 null，且不弹任何提示。
-export async function loadDeviceAuthRecord(device) {
+// 读取设备对应的登录方式记录（设备详情页用）。规则（不再用设备的 authId）：
+//   1. 先找 (设备的产品, 设备的 owner) 的记录；
+//   2. 没有，再找 (设备的产品, 产品的 owner) 的记录；
+//   3. 都没有返回 null。
+// product 是已加载的产品对象（可选，没有就按设备的产品 id 查一次）。
+// 探测不可用、无记录或请求失败都返回 null，且不弹任何提示。
+export async function loadDeviceAuthRecord(device, product) {
   if (!device || !(await detectAuthRecords())) return null;
+  const productId = device.product && typeof device.product === 'object' ? device.product.id : device.product;
+  if (productId === undefined || productId === null || productId === '') return null;
   silentProbe.on = true;
   silentProbe.path = '/system/' + AUTH_TABLE + '/';
   try {
-    if (device.authId) {
-      const res = await getObject(AUTH_TABLE, device.authId);
-      return res && res.code === 200 && res.data ? res.data : null;
+    const has = v => v !== undefined && v !== null && v !== '';
+    // 按 (产品, owner) 取一条；列表接口若忽略了过滤参数，返回的行 owner 不符就不采用
+    const find = async owner => {
+      const res = await queryObject(AUTH_TABLE, { productId, owner, pageNum: 1, pageSize: 1 });
+      const rows = res && res.code === 200 && Array.isArray(res.rows) ? res.rows : [];
+      const row = rows[0];
+      if (!row) return null;
+      if (has(row.owner) && String(row.owner) !== String(owner)) return null;
+      if (has(row.productId) && String(row.productId) !== String(productId)) return null;
+      return row;
+    };
+    if (has(device.owner)) {
+      const rec = await find(device.owner);
+      if (rec) return rec;
     }
-    if (!device.product) return null;
-    const res = await queryObject(AUTH_TABLE, { productId: device.product, pageNum: 1, pageSize: 1 });
-    const rows = res && res.code === 200 && Array.isArray(res.rows) ? res.rows : [];
-    return rows.length === 1 && (res.total === undefined || res.total === 1) ? rows[0] : null;
+    let productOwner = product && product.owner;
+    if (!has(productOwner)) {
+      const res = await getObject('product', productId);
+      productOwner = res && res.data ? res.data.owner : undefined;
+    }
+    if (!has(productOwner) || (has(device.owner) && String(productOwner) === String(device.owner))) return null;
+    return await find(productOwner);
   } catch (e) {
     return null;
   } finally {
@@ -62,7 +82,7 @@ export function readPkPs(rec) {
   return { pk: (rec && rec.pk) || cfg.pk || '', ps: cfg.ps || '' };
 }
 
-// 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；
+// 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；编辑时 pk/ps 只提交变化的；
 // 一型一密：pk 为顶层字段，authConfig={"ps"}；其它方式不传 pk（新建时后端生成），authConfig="{}"
 // transport（通讯协议）：仅当字段可用且（有值或相对原值有变化，含清空）时提交，否则不带该键
 export function buildFormBody(f, transportSupported = true) {
@@ -70,20 +90,14 @@ export function buildFormBody(f, transportSupported = true) {
   const cur = f.transport || '';
   if (transportSupported && (cur || cur !== (f.origTransport || ''))) data.transport = cur;
   if (f.authMode === 'product_secret') {
-    if (f.pk) data.pk = f.pk;
-    data.authConfig = JSON.stringify({ ps: f.ps });
+    // 编辑：pk / ps 只在相对原值有变化时提交；新建（无 id）照常提交
+    const edit = !!f.id;
+    if (f.pk && (!edit || f.pk !== (f.origPk || ''))) data.pk = f.pk;
+    if (!edit || f.ps !== (f.origPs || '')) data.authConfig = JSON.stringify({ ps: f.ps });
   } else {
     data.authConfig = '{}';
   }
   return data;
-}
-
-// 产品Key/密钥对话框的请求体：只提交变化的字段；没有变化返回 null
-export function buildSecretBody(id, orig, key, value) {
-  const data = { id };
-  if (key && key !== orig.pk) data.pk = key;
-  if (value !== orig.ps) data.authConfig = JSON.stringify({ ps: value });
-  return Object.keys(data).length > 1 ? data : null;
 }
 
 // 写操作：失败时请求层不弹提示（rawError），由 authErrorMessage 翻译后统一提示
@@ -102,4 +116,68 @@ export function authErrorMessage(err) {
   if (/uk_pk/.test(text)) return { msg: MSG_PK_USED, duplicateOwner: false };
   if (/uk_product_owner/.test(text)) return { msg: MSG_HAS_RECORD, duplicateOwner: true };
   return { msg: text || '操作失败', duplicateOwner: text.indexOf(MSG_HAS_RECORD) >= 0 };
+}
+
+// 授权详情页不再调单条接口：列表点「详情」时把行数据暂存到 sessionStorage，详情页先用它，
+// 再用列表接口按 id 过滤取最新；刷新页面后缓存仍在（同一标签会话内）。
+const ROW_KEY = id => 'authRow:' + id;
+export function rememberAuthRow(row) {
+  if (!row || row.id === undefined || row.id === null) return;
+  try { sessionStorage.setItem(ROW_KEY(row.id), JSON.stringify(row)); } catch (e) { /* 存储不可用时忽略 */ }
+}
+export function readAuthRow(id) {
+  try {
+    const v = sessionStorage.getItem(ROW_KEY(id));
+    return v ? JSON.parse(v) : null;
+  } catch (e) { return null; }
+}
+// 按 id 从列表接口取一行；后端不支持 id 过滤时返回 null（由调用方用缓存兜底）
+export function fetchAuthRow(id) {
+  return queryObject(AUTH_TABLE, { id, pageNum: 1, pageSize: 10 }).then(res => {
+    const rows = (res && res.rows) || [];
+    return rows.find(r => String(r.id) === String(id)) || null;
+  });
+}
+
+// 授权记录 protocolConfig 的解析（兼容新旧两种存法）：
+//  新：明文 JSON 字符串，按用途分键 {"transform": {...}, "modbus": {"<属性名>": {...}}}，键都可能缺
+//  旧：报文转换定义的 base64(JSON)，按 {transform: 定义} 返回
+// 空 / "" 返回 {}；都解析失败返回 {} 并 console.warn。产品表自己的 protocolConfig（扩展字段，仍是 base64）不走这里。
+export function parseAuthProtocolConfig(raw) {
+  if (raw === undefined || raw === null || raw === '') return {};
+  if (typeof raw === 'object') return Array.isArray(raw) ? {} : raw;
+  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+  try {
+    const o = JSON.parse(raw);
+    if (isObj(o)) return o;
+  } catch (e) { /* 不是 JSON：按旧的 base64 处理 */ }
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    if (isObj(o)) return { transform: o };
+  } catch (e) { /* 下面统一提示 */ }
+  console.warn('授权 protocolConfig 解析失败，按空配置处理');
+  return {};
+}
+
+// 所属用户选择：选项 { value: 用户id, label: 昵称(用户名), deptId }。用户列表需要 system:user:list（仅管理员有）
+export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName, deptId: u.deptId });
+// 按用户名/昵称搜索：like 条件是「且」，所以分别查再合并去重
+export function searchUserOptions(keyword) {
+  const base = { pageNum: 1, pageSize: 20 };
+  const reqs = keyword
+    ? [queryObject('user', { ...base, 'userName[like]': keyword }), queryObject('user', { ...base, 'nickName[like]': keyword })]
+    : [queryObject('user', base)];
+  return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
+    const map = new Map();
+    results.forEach(res => ((res && res.rows) || []).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, userOption(u)); }));
+    return Array.from(map.values());
+  });
+}
+// 把选中的用户换成提交字段：只在不是默认用户（自己 / 记录原值）时传 owner，同时传该用户的 deptId 作为 ownerDept
+export function ownerFields(options, owner, defaultOwner) {
+  if (owner === undefined || owner === null || owner === '' || String(owner) === String(defaultOwner)) return {};
+  const o = (options || []).find(i => String(i.value) === String(owner));
+  const data = { owner };
+  if (o && o.deptId !== undefined && o.deptId !== null) data.ownerDept = o.deptId;
+  return data;
 }

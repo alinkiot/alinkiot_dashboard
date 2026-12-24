@@ -1,27 +1,37 @@
 <template>
-  <el-dialog :title="'协议转换配置（' + protocolName + '）'" :visible.sync="visible" width="1040px" append-to-body
-             top="6vh" @closed="$emit('closed')">
-    <div class="tabs-wrap" v-loading="loading">
-      <el-button type="text" icon="el-icon-question" class="help-btn" @click="helpVisible = true">使用说明</el-button>
+  <!-- inline：不包弹窗，直接在页面里显示（左配置区、右说明区）；默认仍是弹窗 -->
+  <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
+  <div :class="{'inline-layout': inline}">
+  <div :class="{'inline-main': inline}">
+    <div v-if="inline" class="inline-head">
+      <span class="inline-head__title">可视化配置</span>
+      <el-button size="mini" plain icon="el-icon-edit-outline" @click="openJsonDialog">JSON 编辑</el-button>
+    </div>
+    <div class="tabs-wrap" :class="{'tabs-wrap--inline': inline}" v-loading="loading">
+      <el-button v-if="!inline" type="text" icon="el-icon-question" class="help-btn" @click="helpVisible = true">使用说明</el-button>
       <el-tabs v-model="mode" :before-leave="beforeLeave">
         <el-tab-pane label="可视化配置" name="visual">
           <el-alert v-if="error && mode === 'visual'" :title="error" type="error" show-icon :closable="false" class="err" />
           <div class="box">
             <div class="box__title">报文处理</div>
             <div class="box__row">
-              <span class="box__label">预处理函数 $pre</span>
+              <span class="box__label">预处理函数</span>
               <el-select v-model="pre" clearable filterable size="small" placeholder="不使用预处理" style="width:260px;">
                 <el-option v-for="o in preOptions" :key="o.value" :value="o.value" :label="o.label" />
               </el-select>
-              <span class="muted pre-desc" v-html="preDesc"></span>
+              <el-tooltip v-if="preDesc" placement="top" raw-content :content="preDesc">
+                <i class="el-icon-question label-tip"></i>
+              </el-tooltip>
             </div>
             <div class="box__row">
-              <span class="box__label">子设备地址 $sub_addr</span>
+              <span class="box__label">子设备地址</span>
               <template v-if="!sub.row || subSimple">
                 <el-input v-model="subPath" size="small" placeholder="非必需。子设备地址所在路径，如 sn" style="width:260px;">
                   <template slot="prepend">#</template>
                 </el-input>
-                <span class="muted">必须是完整的子设备地址，不含 $pre</span>
+                <el-tooltip placement="top" content="必须是完整的子设备地址，不含 $pre">
+                  <i class="el-icon-question label-tip"></i>
+                </el-tooltip>
               </template>
               <template v-else>
                 <span class="sum">{{ subText }}</span>
@@ -31,6 +41,7 @@
             </div>
           </div>
 
+          <div class="box__title">字段映射</div>
           <el-table :data="rows" size="small" border row-key="id" :expand-row-keys="expandKeys"
                     empty-text="暂无字段，点击下方「添加字段」" @expand-change="onExpandChange">
             <el-table-column type="expand" width="40">
@@ -95,7 +106,7 @@
             <el-button size="mini" icon="el-icon-magic-stick" @click="addAllThings">按物模型生成字段</el-button>
           </div>
         </el-tab-pane>
-        <el-tab-pane label="JSON 编辑" name="json">
+        <el-tab-pane v-if="!inline" label="JSON 编辑" name="json">
           <el-input v-model="jsonText" type="textarea" :autosize="{ minRows: 12, maxRows: 22 }" class="json-area"
                     placeholder='{ "temperature": { "value": "#a/b/c" } }' />
           <el-alert v-if="jsonError" :title="jsonError" type="error" show-icon :closable="false" class="err" />
@@ -106,17 +117,40 @@
         </el-tab-pane>
       </el-tabs>
     </div>
-    <el-drawer title="使用说明" :visible.sync="helpVisible" append-to-body size="560px">
+    <div v-if="inline" class="inline-footer">
+      <el-button size="small" @click="open">重置</el-button>
+      <el-button size="small" type="primary" :loading="saving" @click="save" :disabled="readonly">保存</el-button>
+    </div>
+  </div>
+  <el-dialog v-if="inline" title="JSON 编辑" :visible.sync="jsonDialog" width="640px" append-to-body :close-on-click-modal="false" custom-class="proto-json-dialog">
+    <el-input v-model="jsonText" type="textarea" :autosize="{ minRows: 12, maxRows: 22 }" class="json-area" :readonly="readonly"
+              placeholder='{ "temperature": { "value": "#a/b/c" } }' />
+    <el-alert v-if="jsonError" :title="jsonError" type="error" show-icon :closable="false" class="err" />
+    <div class="actions" v-if="!readonly">
+      <el-button size="mini" type="text" :disabled="!!jsonError" @click="formatJson">格式化</el-button>
+    </div>
+    <div slot="footer">
+      <el-button size="small" @click="jsonDialog = false">{{ readonly ? '关闭' : '取消' }}</el-button>
+      <el-button v-if="!readonly" size="small" type="primary" @click="applyJsonDialog">确定</el-button>
+    </div>
+  </el-dialog>
+  <aside v-if="inline" class="inline-help">
+    <div class="inline-help__title"><i class="el-icon-question"></i>使用说明</div>
+    <ProtocolHelp :html="helpHtml" />
+  </aside>
+  </div>
+    <el-drawer v-if="!inline" title="使用说明" :visible.sync="helpVisible" append-to-body size="560px">
       <div class="help-body"><ProtocolHelp :html="helpHtml" /></div>
     </el-drawer>
-    <div slot="footer">
+    <div v-if="!inline" slot="footer">
       <el-button size="small" @click="visible = false">取消</el-button>
       <el-button size="small" type="primary" :loading="saving" @click="save">保存</el-button>
     </div>
-  </el-dialog>
+  </component>
 </template>
 <script>
 import { getObject, updateObject } from '@/api/iot/table';
+import { fetchAuthRow, readAuthRow, parseAuthProtocolConfig } from './authSupport';
 import ProtocolHelp from './protocolHelp.vue';
 import ProtocolSpecEditor from './protocolSpecEditor.vue';
 import { summarize, describeSource, describeFormat, describeRegex, describeTs } from './protocolSpec';
@@ -135,9 +169,13 @@ export default {
     protocolName: { type: String, default: '' },
     helpHtml: { type: String, default: '' },
     // 登录方式记录模式：传入记录所在表（auth_device）和记录 id 时，读写该记录的 protocolConfig
-    // （base64 的 JSON 字符串）；不传则沿用产品扩展字段 protocolConfig
+    // （明文 JSON {transform, modbus}，这里只写 transform 键）；不传则沿用产品扩展字段 protocolConfig（base64）
     recordTable: { type: String, default: '' },
-    recordId: { type: [String, Number], default: undefined }
+    recordId: { type: [String, Number], default: undefined },
+    // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
+    inline: { type: Boolean, default: false },
+    // 只读：JSON 弹窗只读、不能保存
+    readonly: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -146,6 +184,7 @@ export default {
       saving: false,
       helpVisible: false,
       mode: 'visual',
+      jsonDialog: false,
       rows: [],
       expandKeys: [],
       jsonText: '',
@@ -160,6 +199,12 @@ export default {
     };
   },
   computed: {
+    dialogProps() {
+      return { title: '协议转换配置（' + this.protocolName + '）', visible: this.visible, width: '1040px', appendToBody: true, top: '6vh' };
+    },
+    dialogListeners() {
+      return { 'update:visible': v => { this.visible = v; }, closed: () => this.$emit('closed') };
+    },
     recordMode() {
       return !!this.recordTable && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
     },
@@ -219,6 +264,9 @@ export default {
       return r.error || '';
     }
   },
+  mounted() {
+    if (this.inline) this.open();
+  },
   methods: {
     describeFormat,
     describeRegex,
@@ -229,14 +277,10 @@ export default {
       this.error = '';
       this.loading = true;
       if (this.recordMode) {
-        getObject(this.recordTable, this.recordId).then(res => {
-          const raw = res.data && res.data.protocolConfig;
-          let obj = {};
-          if (raw) {
-            try { obj = JSON.parse(decode(raw)); } catch (e) {
-              try { obj = JSON.parse(raw); } catch (e2) { obj = {}; }
-            }
-          }
+        // 不走单条接口：列表接口按 id 取行，取不到用详情页暂存的行数据
+        fetchAuthRow(this.recordId).then(row => row || readAuthRow(this.recordId)).then(rec => {
+          // 授权记录的 protocolConfig 是明文 JSON {transform, modbus}（也兼容旧的 base64）；这里只读写 transform
+          let obj = parseAuthProtocolConfig(rec && rec.protocolConfig).transform;
           if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
           this.applyObject(obj);
           this.jsonText = JSON.stringify(this.withPre(obj), null, 2);
@@ -324,6 +368,22 @@ export default {
       else this.applyObject(r.obj);
       return true;
     },
+    // 内联模式：先把可视化配置转成 JSON 放进弹窗；有错误时不打开，错误显示在配置区
+    openJsonDialog() {
+      const r = this.rowsToObject();
+      if (r.error) { this.error = r.error; return; }
+      this.error = '';
+      this.jsonText = JSON.stringify(r.obj, null, 2);
+      this.jsonDialog = true;
+    },
+    // 确定：JSON 校验通过才应用回可视化配置；失败提示且不关闭
+    applyJsonDialog() {
+      const r = this.parseJsonText();
+      if (r.error) { this.$modal.msgError(r.error); return; }
+      this.applyObject(r.obj);
+      this.error = '';
+      this.jsonDialog = false;
+    },
     formatJson() {
       const r = this.parseJsonText();
       if (r.error) return;
@@ -356,9 +416,9 @@ export default {
       this.error = '';
       if (this.recordMode) {
         this.saving = true;
-        updateObject(this.recordTable, { id: this.recordId, protocolConfig: encode(JSON.stringify(r.obj)) }).then(() => {
+        updateObject(this.recordTable, { id: this.recordId, protocolConfig: JSON.stringify({ transform: r.obj }) }).then(() => {
           this.$modal.msgSuccess('保存成功');
-          this.visible = false;
+          if (!this.inline) this.visible = false;
           this.$emit('saved');
         }).finally(() => { this.saving = false; });
         return;
@@ -382,35 +442,69 @@ export default {
     }
   },
   watch: {
+    recordId() { if (this.inline) this.open(); },
     jsonText() { if (this.mode === 'json') this.error = ''; }
   }
 };
 </script>
 <style lang="scss" scoped>
 .tabs-wrap { position: relative; }
+.tabs-wrap--inline ::v-deep .el-tabs__header { display: none; }
+.inline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid var(--ui-border, #e4e7ed);
+  &__title { font-size: 14px; font-weight: 600; color: var(--ui-text-primary, #303133); }
+}
 .help-btn { position: absolute; right: 0; top: 0; z-index: 1; }
 .err { margin-bottom: 10px; }
 .actions { margin-top: 10px; }
 .box {
-  margin-bottom: 12px; padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 4px; background: #fafafa;
+  margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--ui-border, #ebeef5); border-radius: 4px; background: var(--ui-surface-2, #fafafa);
   &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
   &__row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-  &__label { width: 130px; flex: none; font-size: 13px; color: #606266; }
+  &__label { width: 130px; flex: none; font-size: 13px; color: var(--ui-text-secondary, #606266); }
 }
-.pre-desc { line-height: 1.6; }
+.label-tip { margin-left: 0; font-size: 16px; color: var(--ui-text-tertiary, #909399); cursor: pointer; }
 .f-title { font-weight: 500; }
-.f-name { color: #909399; font-size: 12px; font-family: Menlo, Consolas, monospace; }
+.f-name { color: var(--ui-text-tertiary, #909399); font-size: 12px; font-family: Menlo, Consolas, monospace; }
 .detail {
   padding: 8px 20px 12px 40px;
   &__name { margin-bottom: 8px; }
-  &__label { margin-right: 8px; font-size: 13px; color: #606266; }
+  &__label { margin-right: 8px; font-size: 13px; color: var(--ui-text-secondary, #606266); }
   &__groups { border-top: 0; }
 }
-.group-sum { margin-left: 12px; color: #909399; font-size: 12px; font-weight: normal; }
+.group-sum { margin-left: 12px; color: var(--ui-text-tertiary, #909399); font-size: 12px; font-weight: normal; }
 .help-body { padding: 0 20px 20px; overflow: auto; }
-.sum { color: #606266; font-size: 12px; font-family: Menlo, Consolas, monospace; word-break: break-all; }
+.inline-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.inline-main { min-width: 0; }
+.inline-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ui-border, #ebeef5); text-align: right; }
+.inline-help {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border, #ebeef5);
+  border-radius: 8px;
+  background: var(--ui-surface-2, #fafafa);
+  &__title { font-weight: 600; font-size: 13px; margin-bottom: 8px; color: var(--ui-text-primary, #303133); i { margin-right: 4px; } }
+}
+@media (max-width: 768px) {
+  .inline-layout { grid-template-columns: minmax(0, 1fr); }
+  .inline-help { position: static; max-height: none; }
+}
+.sum { color: var(--ui-text-secondary, #606266); font-size: 12px; font-family: Menlo, Consolas, monospace; word-break: break-all; }
 .mono ::v-deep textarea { font-family: Menlo, Consolas, monospace; font-size: 13px; }
-.muted { color: #909399; font-size: 12px; }
+.muted { color: var(--ui-text-tertiary, #909399); font-size: 12px; }
 .danger { color: #ff3b30; }
 .json-area ::v-deep textarea { font-family: Menlo, Consolas, monospace; font-size: 13px; }
 </style>

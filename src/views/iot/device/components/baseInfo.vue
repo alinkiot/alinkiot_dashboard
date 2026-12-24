@@ -254,7 +254,7 @@ export default {
             this.device = device;
             this.authRecord = null;
             const target = device;
-            loadDeviceAuthRecord(device).then(rec => {
+            loadDeviceAuthRecord(device, this.product).then(rec => {
               if (this.device === target) this.authRecord = rec;
             });
             this.getDeviceStatus();

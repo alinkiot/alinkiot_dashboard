@@ -146,6 +146,7 @@ export default {
   async created() {
     // 记下本实例对应的路由路径，见 watch 中 $route.query.product 的说明
     this.ownPath = this.$route.path;
+    this.appliedQuerySig = JSON.stringify(this.$route.query || {});
     const projectId = this.$route.query.project;
     const productId = this.$route.query.product;
     const status = this.$route.query.status;
@@ -178,19 +179,38 @@ export default {
     this.getList();
   },
   watch: {
-    // 设备列表标签页被缓存复用，从产品详情带不同产品跳转过来时需重新过滤。
+    // 设备列表标签页被缓存复用：路由 query 变了就按新 query 重置筛选。
+    //  · 带参数跳转（产品详情/授权详情的「设备列表」链接，?product=）→ 按参数过滤
+    //  · 从侧边栏点菜单进来（菜单本身没有这些参数）→ 恢复为菜单默认（全部设备）
+    //  · 点顶部标签回来：query 与上次应用的相同，不重置，保留用户当前的筛选
     // 只处理指向本实例自己路由的跳转：快捷菜单（如 /p-xxx/device/xxx?product=85）
     // 也渲染这个组件、meta.component 相同，但它是另一个缓存实例。
-    // 如果只比 meta.component，缓存里的设备列表会被快捷菜单的 product 参数改掉，
-    // 回到设备列表时就变成已选了那个产品。
-    '$route.query.product'(id) {
-      if (!id || this.$route.path !== this.ownPath) return;
-      this.product = { id };
-      this.queryParams.pageNum = 1;
-      this.getList();
+    '$route.query'(q) {
+      if (this.$route.path !== this.ownPath) return;
+      const sig = JSON.stringify(q || {});
+      if (sig === this.appliedQuerySig) return;
+      this.appliedQuerySig = sig;
+      this.applyRouteQuery(q || {});
     }
   },
   methods: {
+    // 按路由 query 重置 product / status / nodeType / project 筛选和搜索框；没有的参数回到默认
+    applyRouteQuery(q) {
+      this.product = q.product ? { id: q.product } : {};
+      this.fixParams = this.fixParams.filter(i => i.key === 'project');
+      this.queryParams.status = q.status || '';
+      if (q.status) this.fixParams.push({ key: 'status', value: q.status });
+      this.nodeType = q.nodeType ? q.nodeType.split(',') : [];
+      if (q.nodeType) this.fixParams.push({ key: 'nodeType', value: this.nodeType });
+      if (q.project) {
+        this.project = { id: q.project };
+        this.projectId = q.project;
+        this.fixParams = this.fixParams.filter(i => i.key !== 'project').concat({ key: 'project', value: q.project });
+      }
+      this.queryParams.device = undefined;
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
     reset() {
       this.nodeType = [];
       this.queryParams = {

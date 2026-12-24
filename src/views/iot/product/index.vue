@@ -42,17 +42,6 @@
             v-hasPermi="['system:product:add']"
         >新增</el-button>
       </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="danger"
-
-            icon="el-icon-delete"
-            size="mini"
-            :disabled="multiple"
-            @click="handleDelete"
-            v-hasPermi="['system:product:remove']"
-        >删除</el-button>
-      </el-col>
       <right-toolbar
         :table="table"
         :showSearch.sync="showSearch"
@@ -61,69 +50,54 @@
         @download="handleExport"/>
     </el-row>
 
-    <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" :selectable="row => !isForeignPublic(row)" />
-      <el-table-column label="ID" width="50" align="left" prop="id" />
-      <el-table-column label="产品名称" align="center" prop="name" min-width="140">
-        <template slot-scope="scope">
-          <span>{{ scope.row.name }}</span>
-          <el-tag v-if="scope.row.scope === 'public'" size="mini" type="success" effect="plain" class="public-tag">公共</el-tag>
-          <span v-if="isOthersPublic(scope.row) && scope.row.ownerName" class="owner-name">{{ scope.row.ownerName }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="注册类型" align="center" prop="autoRegister" width="100">
-        <template slot-scope="scope">
-          <dict-tag :options="dict.type.iot_auto_register" :value="scope.row.autoRegister"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="通讯方式" align="center" prop="netType" width="150">
-        <template slot-scope="scope">
-          {{ selectDictLabel(dict.type.iot_net_type, scope.row.netType) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="设备类型" align="center" prop="nodeType" width="120">
-        <template slot-scope="scope">
-          {{ selectDictLabel(dict.type.iot_node_type, scope.row.nodeType) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="禁用状态" align="center" prop="status" width="100">
-        <template slot-scope="scope">
-          <dict-tag :options="dict.type.sys_normal_disable" :value="scope.row.status"/>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="165">
-        <template slot-scope="scope">
-          <span>{{ parseTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
-        <template slot-scope="scope">
-          <el-button
-              size="mini"
-              type="text"
-              icon="el-icon-info"
-              @click="handleUpdate(scope.row)"
-              v-hasPermi="['system:product:edit']"
-          >详情</el-button>
-          <el-button
-              v-if="scopeSupported"
-              size="mini"
-              type="text"
-              icon="el-icon-copy-document"
-              @click="handleClone(scope.row)"
-          >克隆</el-button>
-          <el-button
-              v-if="!isForeignPublic(scope.row)"
-              size="mini"
-              type="text"
-              style="color:red;"
-              icon="el-icon-delete"
-              @click="handleDelete(scope.row)"
-              v-hasPermi="['system:product:remove']"
-          >删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div v-loading="loading">
+      <el-row :gutter="16" v-if="tableList.length > 0">
+        <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
+          <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail}" @click="canDetail && handleUpdate(item)">
+            <div class="product-card__cover">
+              <div class="product-card__cover-img" @click.stop>
+                <ImagePreview :src="item.img" v-if="item.img" class="product-card__img"/>
+                <i v-else class="el-icon-box product-card__cover-icon"></i>
+              </div>
+              <span v-if="item.scope === 'public'" class="product-card__badge product-card__badge--public">
+                <i class="el-icon-share"></i>公共<template v-if="isForeignPublic(item)"> · 只读</template>
+              </span>
+              <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有<template v-if="isForeignPublic(item)"> · 只读</template></span>
+            </div>
+            <div class="product-card__main">
+              <div class="product-card__title">
+                <span class="product-card__name" :title="item.name">{{ item.name }}</span>
+                <el-tag v-if="item.status === '1'" type="danger" size="mini">禁用</el-tag>
+              </div>
+              <div class="product-card__tags">
+                <el-tag size="mini" effect="plain" class="product-card__tag product-card__tag--type" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="dictLabel('iot_net_type', item.netType)">{{ dictLabel('iot_net_type', item.netType) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="dictLabel('iot_protocol_id', item.protocol)">{{ dictLabel('iot_protocol_id', item.protocol) }}</el-tag>
+                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="authLabel(item)">{{ authLabel(item) }}</el-tag>
+              </div>
+              <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
+            </div>
+            <div class="product-card__stat" v-if="deviceCount(item) !== null || item.createTime">
+              <span v-if="deviceCount(item) !== null"><i class="el-icon-s-platform"></i>{{ deviceCount(item) }} 台设备</span>
+              <span v-if="item.createTime"><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
+            </div>
+            <div class="product-card__actions" @click.stop>
+              <a v-if="canDetail" class="product-card__more" @click.stop="handleUpdate(item)">查看详情 →</a>
+              <span v-else></span>
+              <div class="product-card__ops">
+                <button v-if="scopeSupported" type="button" class="product-card__op product-card__op--clone" @click.stop="handleClone(item)">克隆</button>
+                <el-tooltip :disabled="canDelete(item)" :content="deleteTip(item)" placement="top">
+                  <span>
+                    <button type="button" class="product-card__op product-card__op--del" :disabled="!canDelete(item)" @click.stop="handleDelete(item)">删除</button>
+                  </span>
+                </el-tooltip>
+              </div>
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+      <el-empty v-else-if="!loading" description="暂无产品"/>
+    </div>
 
     <pagination
         v-show="total>0"
@@ -147,6 +121,7 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic } from "@/views/iot/product/components/productShare";
+import { AUTH_OPTIONS } from "@/views/iot/product/components/authModes";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -163,12 +138,6 @@ export default {
       desc: '产品',
       // 遮罩层
       loading: true,
-      // 选中数组
-      ids: [],
-      // 非单个禁用
-      single: true,
-      // 非多个禁用
-      multiple: true,
       // 显示搜索条件
       showSearch: true,
       // 总条数
@@ -193,6 +162,13 @@ export default {
     };
   },
   computed: {
+    // 点击卡片进入详情：与「详情」按钮同一权限
+    canRemove() {
+      return this.$auth.hasPermi('system:product:remove');
+    },
+    canDetail() {
+      return this.$auth.hasPermi('system:product:edit');
+    },
     // 后端有 scope 列时，列表行带 scope 键；没有（青云、青云2）则不显示克隆
     scopeSupported() {
       return this.tableList.some(r => Object.prototype.hasOwnProperty.call(r, 'scope'));
@@ -255,12 +231,6 @@ export default {
       this.resetForm("queryForm");
       this.handleQuery();
     },
-    // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map(item => item.id)
-      this.single = selection.length!=1
-      this.multiple = !selection.length
-    },
     /** 修改按钮操作 */
     handleUpdate(row) {
       this.reset();
@@ -278,6 +248,28 @@ export default {
       }
     },
     isForeignPublic,
+    canDelete(row) {
+      return this.canRemove && !isForeignPublic(row);
+    },
+    deleteTip(row) {
+      if (!this.canRemove) return '无删除权限';
+      return isForeignPublic(row) ? '仅产品创建者可删除' : '';
+    },
+    dictLabel(type, value) {
+      if (value === undefined || value === null || value === '') return '';
+      return this.selectDictLabel(this.dict.type[type], value) || '';
+    },
+    // 认证方式：后端有 authMode 列才显示
+    authLabel(row) {
+      const m = row.authMode ?? row.auth_mode;
+      const o = AUTH_OPTIONS.find(i => i.value === m);
+      return o ? o.label : '';
+    },
+    // 产品下设备数：只在列表行带了数量字段时显示，不额外请求
+    deviceCount(row) {
+      const v = [row.deviceCount, row.deviceNum, row.device_count].find(x => x !== undefined && x !== null && x !== '');
+      return v === undefined ? null : v;
+    },
     // 他人的公共产品（管理员也能看到所有者名称）
     isOthersPublic(row) {
       const uid = this.$store.state.user.id;
@@ -299,9 +291,9 @@ export default {
     },
     /** 删除按钮操作 */
     handleDelete(row) {
-      const ids = row.id || this.ids;
+      const ids = row.id;
       const table = this.table;
-      this.$modal.confirm('是否确认删除'+this.desc+'ID为"' + ids + '"的数据项？').then(function() {
+      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？').then(function() {
         return delObject(table, ids);
       }).then(() => {
         this.getList();
@@ -319,12 +311,149 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.public-tag {
-  margin-left: 6px;
+// 产品卡片：型号/模板感（封面图居上、标签展示属性），与设备卡片（实例、在线状态）区分
+.el-row {
+  display: flex;
+  flex-wrap: wrap;
 }
-.owner-name {
-  margin-left: 6px;
+.product-card {
+  position: relative;
+  background: var(--ui-surface-raised, #fff);
+  border-radius: 12px;
+  border: 1px solid var(--ui-border, #ebeef5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow .2s, border-color .2s;
+
+  &--clickable { cursor: pointer; }
+  &--clickable:hover {
+    border-color: var(--current-color, #409eff);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  }
+  &--disabled .product-card__cover { filter: grayscale(1); opacity: .7; }
+}
+.product-card__cover {
+  position: relative;
+  height: 92px;
+  background: var(--ui-surface-2, #f3f5f8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-card__cover-img {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  ::v-deep .el-image { width: 100%; height: 100%; }
+  ::v-deep .el-image__inner { object-fit: contain; }
+}
+.product-card__img { width: 100%; height: 100%; }
+.product-card__cover-icon { font-size: 38px; color: var(--current-color, #409eff); opacity: .45; }
+.product-card__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--ui-text-secondary, #606266);
+  background: var(--ui-surface-raised, #fff);
+  border: 1px solid var(--ui-border, #dcdfe6);
+  &--public { color: var(--ui-success-text, #1e8e3e); border-color: var(--ui-success-bg, #b7e1c1); background: var(--ui-success-bg, #f0f9eb); }
+}
+.product-card__main { padding: 14px 16px 8px; flex: 1; }
+.product-card__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.product-card__name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ui-text-primary, #1d2129);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-card__tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.product-card__owner { margin-top: 8px; font-size: 12px; color: var(--ui-text-tertiary, #909399); i { margin-right: 4px; } }
+.product-card__stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
   font-size: 12px;
-  color: #909399;
+  color: var(--ui-text-tertiary, #86868b);
+  border-top: 1px dashed var(--ui-border, #ebeef5);
+  i { margin-right: 4px; }
+}
+.product-card__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 42px;
+  padding: 0 16px;
+  border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
+  cursor: default;
+}
+.product-card__more {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--current-color, #409eff);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.product-card__ops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  opacity: 1;
+  transition: opacity .15s;
+}
+.product-card__op {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-text-secondary, #909399);
+  font-size: 13px;
+  line-height: 28px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .15s, background-color .15s;
+  &:hover { background: var(--ui-surface-2, #f4f5f7); }
+  &--clone:hover { color: var(--current-color, #409eff); }
+  &--del { margin-left: 4px; color: var(--ui-danger-text, #f56c6c); opacity: .7; }
+  &--del:hover { opacity: 1; background: var(--ui-danger-bg, #fef0f0); }
+  &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); opacity: .6; cursor: not-allowed; background: transparent; }
+}
+@media (min-width: 769px) {
+  .product-card .product-card__ops { opacity: .65; }
+  .product-card:hover .product-card__ops { opacity: 1; }
+}
+.product-card__tags ::v-deep .product-card__tag {
+  background: var(--ui-surface-2, #f4f4f5);
+  border-color: transparent;
+  color: var(--ui-text-secondary, #909399);
+}
+.product-card__tags ::v-deep .product-card__tag--type {
+  background: var(--ui-info-bg, #ecf5ff);
+  color: var(--current-color, #409eff);
+}
+::v-deep .el-tag {
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 0 6px;
+  height: 22px;
+  line-height: 20px;
 }
 </style>
