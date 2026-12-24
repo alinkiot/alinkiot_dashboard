@@ -54,6 +54,16 @@
     </el-row>
 
     <div class="config-layout">
+      <div class="config-select">
+        <el-select v-model="queryParams.configKey" placeholder="请选择设置分类" @change="handleMenuSelect">
+          <el-option
+            v-for="dict in dict.type.iot_sys_config"
+            :key="dict.value"
+            :label="dict.label"
+            :value="dict.value"
+          />
+        </el-select>
+      </div>
       <div class="config-menu">
         <el-menu
           :default-active="queryParams.configKey"
@@ -519,6 +529,10 @@ export default {
   display: flex;
   gap: 12px;
 
+  .config-select {
+    display: none;
+  }
+
   .config-menu {
     width: 180px;
     flex-shrink: 0;
@@ -540,6 +554,24 @@ export default {
   .config-table {
     flex: 1;
     min-width: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .config-layout {
+    flex-direction: column;
+
+    .config-select {
+      display: block;
+
+      ::v-deep .el-select {
+        width: 100%;
+      }
+    }
+
+    .config-menu {
+      display: none;
+    }
   }
 }
 </style>
