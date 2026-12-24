@@ -131,7 +131,9 @@ export default {
   },
   computed: {
     authMode() {
-      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
+      // 优先授权记录的认证方式，无记录时回退产品
+      const rec = this.authRecord;
+      const m = (rec && rec.authMode) || (this.product && (this.product.authMode ?? this.product.auth_mode));
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     // 只有一机一密（或旧数据）才显示设备Key/设置设备密钥入口

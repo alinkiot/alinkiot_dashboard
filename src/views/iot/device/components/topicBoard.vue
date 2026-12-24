@@ -49,7 +49,7 @@
                 size="mini"
                 class="auth-placeholder__link"
                 @click="block.jump"
-              >前往产品详情中设置</el-button>
+              >{{ authRecord && authRecord.id ? '前往授权详情中设置' : '前往产品详情中设置' }}</el-button>
             </span>
           </div>
         </div>
@@ -90,7 +90,7 @@
 </template>
 
 <script>
-import {loadDeviceAuthRecord} from "@/views/iot/product/components/authSupport";
+import {loadDeviceAuthRecord, readPkPs, rememberAuthRow} from "@/views/iot/product/components/authSupport";
 
 // 字典 remark 转 HTML：先转义，再把换行换成 <br/>
 const escHtml = str => String(str).replace(/[&<>"']/g, c => ({
@@ -161,16 +161,22 @@ export default {
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
+    // 产品 Key/密钥：有授权记录读记录，否则回退产品
+    productPkPs() {
+      if (this.authRecord) return readPkPs(this.authRecord);
+      return { pk: (this.product && this.product.pk) || '', ps: (this.product && this.product.ps) || '' };
+    },
     productCredentials() {
+      const { pk, ps } = this.productPkPs;
       if (this.activeProtocol === 'mqtt') {
         return [
           { label: 'ClientID', value: `uzy_2_${this.device.addr}` },
-          { label: 'Username', value: this.product.pk },
-          { label: 'Password', value: this.product.ps }
+          { label: 'Username', value: pk },
+          { label: 'Password', value: ps }
         ];
       }
       return [
-        { label: '注册报文', value: `reg,2,${this.device.addr},${this.product.pk},${this.product.ps}\\r\\n` },
+        { label: '注册报文', value: `reg,2,${this.device.addr},${pk},${ps}\\r\\n` },
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
@@ -181,7 +187,8 @@ export default {
       return this.productCredentials.map(c => `${c.label}: ${c.value}`).join('\n');
     },
     authMode() {
-      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
+      const rec = this.authRecord;
+      const m = (rec && rec.authMode) || (this.product && (this.product.authMode ?? this.product.auth_mode));
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     addrCredentials() {
@@ -207,7 +214,7 @@ export default {
         }];
       }
       const deviceConfigured = !!(this.device.dk && this.device.ds);
-      const productConfigured = !!(this.product.pk && this.product.ps);
+      const productConfigured = !!(this.productPkPs.pk && this.productPkPs.ps);
       const blocks = [
         {
           key: 'device',
@@ -252,6 +259,14 @@ export default {
     },
     goProductSetting() {
       const project = this.$route.params.project;
+      if (this.authRecord && this.authRecord.id) {
+        rememberAuthRow(this.authRecord);
+        this.$router.push({
+          path: (project ? '/' + project : '') + '/device/authEdit',
+          query: { id: this.authRecord.id, productId: this.authRecord.productId || this.product.id }
+        });
+        return;
+      }
       const path = (project ? '/' + project : '') + '/device/productEdit';
       this.$router.push({
         path,
