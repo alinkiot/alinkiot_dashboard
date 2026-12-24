@@ -423,6 +423,25 @@ body.theme-green {
     }
   }
 
+  // 菜单项内图标与文字用 flex 垂直居中。原先 list-item + line-height 下，
+  // 文字行盒与 svg 的 vertical-align(-0.15em) 基线对齐，文字中心比项中心低约 0.8px，
+  // 与 top:50% 的指示条、图标三者中心不在一条线上。
+  .el-menu-item,
+  .el-submenu__title {
+    display: flex;
+    align-items: center;
+
+    > .svg-icon {
+      flex: none;
+    }
+
+    > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   // 统一各层级的当前项状态：主题色短轨 + 稍加粗文字，避免顶级菜单
   // 只有文字变色、子级却有明显标记的层级不一致。
   .el-menu-item.is-active {
@@ -437,8 +456,7 @@ body.theme-green {
       top: 50%;
       width: 3px;
       height: 18px;
-      // 视觉居中补偿：整体下移 2px
-      transform: translateY(calc(-50% + 2px));
+      transform: translateY(-50%);
       border-radius: 3px;
       background: var(--current-color-strong, var(--current-color, #0071e3));
     }
