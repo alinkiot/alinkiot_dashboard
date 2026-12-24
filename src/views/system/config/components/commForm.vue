@@ -28,6 +28,11 @@
       <el-form-item label="参数说明" prop="remark">
         <el-input v-model="form.remark" type="textarea" placeholder="请输入参数说明"/>
       </el-form-item>
+      <el-form-item v-if="showVisibility" label="前端配置">
+        <el-select v-model="form.visibility" style="width: 100%;">
+          <el-option v-for="item in visibilityOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </el-form-item>
     </template>
     <template v-else>
       <el-form-item label="参数名称">
@@ -40,6 +45,11 @@
         <el-button type="text"  @click.native="handleEdit">
           <i class="el-icon-edit-outline"></i>
         </el-button>
+      </el-form-item>
+      <el-form-item v-if="showVisibility" label="前端配置">
+        <el-select v-model="form.visibility" style="width: 100%;">
+          <el-option v-for="item in visibilityOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
       </el-form-item>
     </template>
   </div>
@@ -56,9 +66,18 @@ export default {
     isCreate: {
       type: Boolean,
       default: false
+    },
+    // 字典 site_config_visibility 选项；为空表示旧后端，不显示该项
+    visibilityOptions: {
+      type: Array,
+      default: () => []
     }
   },
   computed: {
+    showVisibility() {
+      return this.visibilityOptions.length > 0 && !!this.form &&
+        this.form.visibility !== undefined && this.form.visibility !== null
+    },
     sysConfigs() {
       const arr = this.$store.state.dict.dict.filter(item => {
         return item.key === 'iot_sys_config'

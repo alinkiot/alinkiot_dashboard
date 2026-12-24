@@ -293,6 +293,19 @@ const actions = {
       })
     });
   },
+  // 登录态下带 token 获取站点信息（含前端私密配置）；失败时回退为未登录的公开请求
+  SiteInfoAuth({ commit, dispatch }, project) {
+    return new Promise((resolve) => {
+      state.project = getProject(project);
+      siteInfo(project, true).then(res => {
+        const site_info = res.data
+        commit('SET_SITE', site_info)
+        resolve(site_info)
+      }).catch(() => {
+        dispatch('SiteInfo', project).then(resolve)
+      })
+    });
+  },
   // 修改布局设置
   changeSetting({ commit }, data) {
     commit('CHANGE_SETTING', data)
