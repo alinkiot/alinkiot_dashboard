@@ -144,6 +144,8 @@ export default {
       return {
         ...this.product,
         protocol: rec && rec.protocol ? rec.protocol : this.product.protocol,
+        // 注册类型以授权记录为准；记录无该键或为 null/空串时用产品的
+        autoRegister: rec && rec.autoRegister !== undefined && rec.autoRegister !== null && rec.autoRegister !== '' ? rec.autoRegister : this.product.autoRegister,
         transport: rec ? rec.transport : undefined
       };
     },
