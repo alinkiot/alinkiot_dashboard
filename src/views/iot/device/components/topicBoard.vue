@@ -285,14 +285,15 @@ export default {
         query: { id: rec.id, productId: rec.productId || this.product.id }
       });
     },
-    // 查不到授权记录：去设备授权列表，按产品筛选
+    // 查不到授权记录：去设备授权列表，按产品和设备所属用户筛选
     goAuthList() {
       const project = this.$route.params.project;
       const productId = this.product && this.product.id;
-      this.$router.push({
-        path: (project ? '/' + project : '') + '/device/auth',
-        query: productId ? { productId } : {}
-      });
+      const owner = this.device && this.device.owner;
+      const query = {};
+      if (productId) query.productId = productId;
+      if (owner !== undefined && owner !== null && owner !== '') query.owner = owner;
+      this.$router.push({ path: (project ? '/' + project : '') + '/device/auth', query });
     },
     // 解析产品级自定义 Topic（兼容 JSON 字符串 / 数组）
     parseCustomTopics(raw) {
