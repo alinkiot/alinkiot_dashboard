@@ -437,7 +437,8 @@ body.theme-green {
       top: 50%;
       width: 3px;
       height: 18px;
-      transform: translateY(-50%);
+      // 视觉居中补偿：整体下移 2px
+      transform: translateY(calc(-50% + 2px));
       border-radius: 3px;
       background: var(--current-color-strong, var(--current-color, #0071e3));
     }
