@@ -409,17 +409,8 @@ body.theme-green {
     position: relative;
 
     &::before {
-      content: '';
-      position: absolute;
       // 指示条贴近二级文字（文字起点 48px），跟随文字一起左移
       left: 36px;
-      top: 50%;
-      width: 3px;
-      height: 16px;
-      // 与下方通用规则的 translateY(-50%) 叠加会上移，居中只靠 transform
-      margin-top: 0;
-      border-radius: 2px;
-      background: var(--current-color, #0071e3);
     }
   }
 
