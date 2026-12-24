@@ -131,31 +131,31 @@ export default {
   },
   computed: {
     authMode() {
-      // 优先授权记录的认证方式，无记录时回退产品
-      const rec = this.authRecord;
-      const m = (rec && rec.authMode) || (this.product && (this.product.authMode ?? this.product.auth_mode));
+      const m = this.authRecord && this.authRecord.authMode;
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
-    // 只有一机一密（或旧数据）才显示设备Key/设置设备密钥入口
-    // 产品信息：协议标识以登录方式记录为准（后端从记录读协议），记录无协议时用产品的
+    // 产品信息：协议标识、注册类型、通讯协议只读授权记录（无记录显示 --），其余为产品自身属性
     productInfo() {
       if (!this.product) return this.product;
       const rec = this.authRecord;
       return {
         ...this.product,
-        protocol: rec && rec.protocol ? rec.protocol : this.product.protocol,
-        // 注册类型以授权记录为准；记录无该键或为 null/空串时用产品的
-        autoRegister: rec && rec.autoRegister !== undefined && rec.autoRegister !== null && rec.autoRegister !== '' ? rec.autoRegister : this.product.autoRegister,
+        protocol: rec ? rec.protocol : undefined,
+        autoRegister: rec ? rec.autoRegister : undefined,
         transport: rec ? rec.transport : undefined
       };
     },
     shownProductColumns() {
-      if (!this.authRecord) return this.product_columns;
       const cols = [];
-      this.product_columns.forEach(c => {
+      // 值为空（含无授权记录）时显示 --：dict 类型空值不显示 --，改为 text
+      const fromRecord = ['protocol', 'autoRegister'];
+      this.product_columns.forEach(raw => {
+        const v = this.productInfo && this.productInfo[raw.key];
+        const empty = v === undefined || v === null || v === '';
+        const c = empty && fromRecord.includes(raw.key) ? {...raw, type: 'text'} : raw;
         cols.push(c);
         if (c.key === 'protocol') {
-          cols.push({key: 'transport', title: '通讯协议', type: this.authRecord.transport ? 'dict' : 'text',
+          cols.push({key: 'transport', title: '通讯协议', type: this.authRecord && this.authRecord.transport ? 'dict' : 'text',
             options: this.dict.type.iot_auth_transport, showLabel: true});
         }
       });

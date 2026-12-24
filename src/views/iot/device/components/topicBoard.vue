@@ -1,6 +1,6 @@
 <template>
   <div class="topic-board">
-    <div class="section">
+    <div class="section" v-if="hasDevice">
       <div class="section-header">
         <el-radio-group v-if="!fixedProtocol" v-model="activeProtocol" size="mini">
           <el-radio-button label="mqtt">MQTT 接入</el-radio-button>
@@ -9,7 +9,19 @@
         <span v-else class="section-title access-title">{{ accessTitle }}</span>
       </div>
 
-      <div v-if="isCustom" class="custom-access" v-html="customHelpHtml"></div>
+      <div v-if="!authLoaded"></div>
+      <div v-else-if="!authRecord" class="auth-group">
+        <div class="auth-block">
+          <div class="auth-placeholder">
+            <i class="el-icon-key auth-placeholder__icon" />
+            <span class="auth-placeholder__text">
+              未找到该设备的授权记录
+              <el-button type="text" size="mini" class="auth-placeholder__link" @click="goAuthList">前往设备授权</el-button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="isCustom" class="custom-access" v-html="customHelpHtml"></div>
       <div v-else class="auth-group">
         <div class="auth-block" v-for="block in authBlocks" :key="block.key">
           <div class="auth-block-head">
@@ -49,7 +61,7 @@
                 size="mini"
                 class="auth-placeholder__link"
                 @click="block.jump"
-              >{{ authRecord && authRecord.id ? '前往授权详情中设置' : '前往产品详情中设置' }}</el-button>
+              >前往授权详情中设置</el-button>
             </span>
           </div>
         </div>
@@ -113,6 +125,7 @@ export default {
     return {
       activeProtocol: 'mqtt',
       authRecord: null,
+      authLoaded: false,
       tabTopic: []
     };
   },
@@ -161,10 +174,13 @@ export default {
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
-    // 产品 Key/密钥：有授权记录读记录，否则回退产品
+    // 场景页的 TopicBoard 没有设备，不展示设备鉴权
+    hasDevice() {
+      return !!(this.device && this.device.id);
+    },
+    // 产品 Key/密钥只读授权记录
     productPkPs() {
-      if (this.authRecord) return readPkPs(this.authRecord);
-      return { pk: (this.product && this.product.pk) || '', ps: (this.product && this.product.ps) || '' };
+      return readPkPs(this.authRecord);
     },
     productCredentials() {
       const { pk, ps } = this.productPkPs;
@@ -187,8 +203,7 @@ export default {
       return this.productCredentials.map(c => `${c.label}: ${c.value}`).join('\n');
     },
     authMode() {
-      const rec = this.authRecord;
-      const m = (rec && rec.authMode) || (this.product && (this.product.authMode ?? this.product.auth_mode));
+      const m = this.authRecord && this.authRecord.authMode;
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     addrCredentials() {
@@ -248,29 +263,35 @@ export default {
     loadAuthRecord() {
       const target = this.device;
       this.authRecord = null;
+      this.authLoaded = false;
       // 场景页的 TopicBoard 没有设备，不探测
       if (!target || !target.id) return;
       loadDeviceAuthRecord(target, this.product).then(rec => {
-        if (this.device === target) this.authRecord = rec;
+        if (this.device !== target) return;
+        this.authRecord = rec;
+        this.authLoaded = true;
       });
     },
     onCopySuccess() {
       this.$message({ message: '已复制到剪贴板', type: 'success', duration: 1500 });
     },
     goProductSetting() {
+      const rec = this.authRecord;
+      if (!rec || !rec.id) return;
+      rememberAuthRow(rec);
       const project = this.$route.params.project;
-      if (this.authRecord && this.authRecord.id) {
-        rememberAuthRow(this.authRecord);
-        this.$router.push({
-          path: (project ? '/' + project : '') + '/device/authEdit',
-          query: { id: this.authRecord.id, productId: this.authRecord.productId || this.product.id }
-        });
-        return;
-      }
-      const path = (project ? '/' + project : '') + '/device/productEdit';
       this.$router.push({
-        path,
-        query: { id: this.product.id, tab: 'baseInfo' }
+        path: (project ? '/' + project : '') + '/device/authEdit',
+        query: { id: rec.id, productId: rec.productId || this.product.id }
+      });
+    },
+    // 查不到授权记录：去设备授权列表，按产品筛选
+    goAuthList() {
+      const project = this.$route.params.project;
+      const productId = this.product && this.product.id;
+      this.$router.push({
+        path: (project ? '/' + project : '') + '/device/auth',
+        query: productId ? { productId } : {}
       });
     },
     // 解析产品级自定义 Topic（兼容 JSON 字符串 / 数组）
