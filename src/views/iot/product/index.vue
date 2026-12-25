@@ -189,7 +189,8 @@ export default {
       this.loading = true;
       const queryParams = {
         pageNum: this.queryParams.pageNum,
-        pageSize: this.queryParams.pageSize
+        pageSize: this.queryParams.pageSize,
+        'orderBy[desc]': 'createTime'
       }
       if(this.queryParams.name) {
         queryParams['name[like]'] = this.queryParams.name;
