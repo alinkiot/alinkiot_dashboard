@@ -40,7 +40,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="协议标识" prop="protocol">
+      <el-form-item v-if="product" label="协议标识" prop="protocol">
         <el-select v-model="form.protocol" placeholder="协议标识">
           <el-option
             v-for="dict in dict.type.iot_protocol_id"
@@ -128,18 +128,7 @@ import {createObject, updateObject, getObject, queryObject} from "@/api/iot/tabl
 import {hasScopeKey, canChangeScope} from "./productShare";
 
 const hasAuthKey = o => !!o && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(o, k));
-// 新建时无产品对象：探测一次后端是否支持 authMode 列（青云旧服务无此列），结果缓存
-let authSupportPromise = null;
-function detectAuthSupport() {
-  if (!authSupportPromise) {
-    authSupportPromise = queryObject('product', {pageNum: 1, pageSize: 1})
-      .then(res => !!(res && res.rows && res.rows.length && hasAuthKey(res.rows[0])))
-      .catch(() => { authSupportPromise = null; return false; });
-  }
-  return authSupportPromise;
-}
-
-// 同 authMode：新建时探测后端是否有 scope 列（青云、青云2 没有），结果缓存
+// 新建时探测后端是否有 scope 列（青云、青云2 没有），结果缓存
 let scopeSupportPromise = null;
 function detectScopeSupport() {
   if (!scopeSupportPromise) {
@@ -174,7 +163,7 @@ export default {
     return {
       form: { status : '0', nodeType: 'device' },
       // 记录哪些字段的值是“子设备默认值”自动设置的，仅当仍是自动值时才会被还原
-      autoApplied: { authMode: false, autoRegister: null },
+      autoApplied: { autoRegister: null },
       loading: false,
       authSupported: false,
       scopeSupported: false,
@@ -216,9 +205,6 @@ export default {
     'form.nodeType'() {
       this.applyNodeTypeDefaults();
     },
-    authSupported() {
-      this.applyNodeTypeDefaults();
-    },
     'dict.type.iot_auto_register': {
       handler(options) {
         if (!this.product && this.isEmptyAutoRegister() && options && options.length) {
@@ -257,10 +243,6 @@ export default {
         this.form.authMode = this.product.authMode ?? this.product.auth_mode ?? 'product_secret';
       }
     } else {
-      detectAuthSupport().then(ok => {
-        this.authSupported = ok;
-        if (ok && !this.form.authMode) this.$set(this.form, 'authMode', 'product_secret');
-      });
       detectScopeSupport().then(ok => {
         this.scopeSupported = ok;
         if (ok && !this.form.scope) this.$set(this.form, 'scope', 'private');
@@ -278,15 +260,11 @@ export default {
         || uniq(options.filter(d => ((d.raw && d.raw.remark) || '').includes('手动')))
         || uniq(options.filter(d => ['manual', 'hand'].includes(String(d.value).toLowerCase())));
     },
-    // 仅新建模式：设备类型为子设备时默认 地址认证 + 手动注册；切回其他类型时，若值仍是自动设置的则还原
+    // 仅新建模式：设备类型为子设备时默认手动注册；切回其他类型时，若值仍是自动设置的则还原
     applyNodeTypeDefaults() {
       if (this.product) return;
       const applied = this.autoApplied;
       if (this.form.nodeType === 'children') {
-        if (this.authSupported && !applied.authMode && this.form.authMode !== 'addr_only') {
-          this.$set(this.form, 'authMode', 'addr_only');
-          applied.authMode = true;
-        }
         if (applied.autoRegister === null) {
           const opt = this.findManualRegisterOption();
           if (opt && this.form.autoRegister !== opt.value) {
@@ -295,10 +273,6 @@ export default {
           }
         }
       } else {
-        if (applied.authMode) {
-          if (this.form.authMode === 'addr_only') this.$set(this.form, 'authMode', 'product_secret');
-          applied.authMode = false;
-        }
         if (applied.autoRegister !== null) {
           const options = this.dict.type.iot_auto_register;
           if (this.form.autoRegister === applied.autoRegister && options && options.length) {
@@ -328,9 +302,8 @@ export default {
       }
     },
     reset() {
-      this.autoApplied = { authMode: false, autoRegister: null };
+      this.autoApplied = { autoRegister: null };
       this.form = { status : '0', nodeType: 'device' };
-      if (this.authSupported) this.$set(this.form, 'authMode', 'product_secret');
       if (this.scopeSupported) this.$set(this.form, 'scope', 'private');
       this.setDefaultAutoRegister();
       this.setDefaultCategory();
