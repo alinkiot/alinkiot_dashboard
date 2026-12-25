@@ -15,16 +15,6 @@
             @keyup.enter.native="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="协议标识" prop="protocol">
-        <el-select v-model="queryParams.protocol" placeholder="请选择协议" clearable filterable>
-          <el-option
-              v-for="dict in dict.type.iot_protocol_id"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -153,7 +143,6 @@ export default {
       queryParams: {
         pageNum: 1,
         pageSize: 10,
-        protocol: undefined,
         // 查看范围：all 所有的，mine 只看我的（按产品 owner 过滤）
         scope: "mine"
       },
@@ -194,9 +183,6 @@ export default {
       }
       if(this.queryParams.name) {
         queryParams['name[like]'] = this.queryParams.name;
-      }
-      if(this.queryParams.protocol) {
-        queryParams.protocol = this.queryParams.protocol;
       }
       if(this.queryParams.scope === 'mine' && this.$store.state.user.id !== undefined) {
         queryParams.owner = this.$store.state.user.id;
