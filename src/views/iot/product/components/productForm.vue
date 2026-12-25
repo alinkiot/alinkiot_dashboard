@@ -50,7 +50,7 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item prop="autoRegister">
+      <el-form-item v-if="product" prop="autoRegister">
         <span slot="label">注册类型
           <el-tooltip placement="top" :content="autoRegisterTip">
             <i class="el-icon-question label-tip"></i>
@@ -80,7 +80,7 @@
         </el-select>
         <div v-if="form.authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
       </el-form-item>
-      <el-form-item label="通讯方式" prop="netType">
+      <el-form-item v-if="product" label="通讯方式" prop="netType">
         <el-select v-model="form.netType" placeholder="请选择通讯方式">
           <el-option
             v-for="dict in dict.type.iot_net_type"
@@ -162,8 +162,6 @@ export default {
   data() {
     return {
       form: { status : '0', nodeType: 'device' },
-      // 记录哪些字段的值是“子设备默认值”自动设置的，仅当仍是自动值时才会被还原
-      autoApplied: { autoRegister: null },
       loading: false,
       authSupported: false,
       scopeSupported: false,
@@ -202,16 +200,6 @@ export default {
     }
   },
   watch: {
-    'form.nodeType'() {
-      this.applyNodeTypeDefaults();
-    },
-    'dict.type.iot_auto_register': {
-      handler(options) {
-        if (!this.product && this.isEmptyAutoRegister() && options && options.length) {
-          this.form.autoRegister = options[0].value;
-        }
-      }
-    },
     'dict.type.iot_product_mgr': {
       handler() {
         if (!this.product) {
@@ -247,50 +235,10 @@ export default {
         this.scopeSupported = ok;
         if (ok && !this.form.scope) this.$set(this.form, 'scope', 'private');
       });
-      this.setDefaultAutoRegister();
       this.setDefaultCategory();
     }
   },
   methods: {
-    // 找到“手动注册”选项：优先按 label 含“手动”；唯一匹配才采用，否则再按 remark/value 判断
-    findManualRegisterOption() {
-      const options = this.dict.type.iot_auto_register || [];
-      const uniq = list => (list.length === 1 ? list[0] : null);
-      return uniq(options.filter(d => (d.label || '').includes('手动')))
-        || uniq(options.filter(d => ((d.raw && d.raw.remark) || '').includes('手动')))
-        || uniq(options.filter(d => ['manual', 'hand'].includes(String(d.value).toLowerCase())));
-    },
-    // 仅新建模式：设备类型为子设备时默认手动注册；切回其他类型时，若值仍是自动设置的则还原
-    applyNodeTypeDefaults() {
-      if (this.product) return;
-      const applied = this.autoApplied;
-      if (this.form.nodeType === 'children') {
-        if (applied.autoRegister === null) {
-          const opt = this.findManualRegisterOption();
-          if (opt && this.form.autoRegister !== opt.value) {
-            this.form.autoRegister = opt.value;
-            applied.autoRegister = opt.value;
-          }
-        }
-      } else {
-        if (applied.autoRegister !== null) {
-          const options = this.dict.type.iot_auto_register;
-          if (this.form.autoRegister === applied.autoRegister && options && options.length) {
-            this.form.autoRegister = options[0].value;
-          }
-          applied.autoRegister = null;
-        }
-      }
-    },
-    isEmptyAutoRegister() {
-      return this.form.autoRegister === undefined || this.form.autoRegister === null || this.form.autoRegister === '';
-    },
-    setDefaultAutoRegister() {
-      const options = this.dict.type.iot_auto_register;
-      if (this.isEmptyAutoRegister() && options && options.length) {
-        this.form.autoRegister = options[0].value;
-      }
-    },
     isEmptyCategory() {
       return this.form.category === undefined || this.form.category === null || this.form.category === '';
     },
@@ -302,10 +250,8 @@ export default {
       }
     },
     reset() {
-      this.autoApplied = { autoRegister: null };
       this.form = { status : '0', nodeType: 'device' };
       if (this.scopeSupported) this.$set(this.form, 'scope', 'private');
-      this.setDefaultAutoRegister();
       this.setDefaultCategory();
     },
     addDict(dictType) {
