@@ -28,7 +28,7 @@
         <template slot-scope="scope">{{ parseTime(scope.row.time) }}</template>
       </el-table-column>
       <el-table-column label="事件" align="center" width="100" :formatter="formatRow" prop="event"/>
-      <el-table-column label="消息" align="left" prop="data" show-overflow-tooltip/>
+      <el-table-column label="消息" align="left" prop="data" class-name="log-msg-cell"/>
       <el-table-column label="结果" align="center" width="140" :formatter="formatRow" prop="result"/>
     </el-table>
     <pagination
@@ -131,5 +131,9 @@ export default {
   display: flex;
   gap: 10px;
   margin-bottom: 12px;
+}
+::v-deep .log-msg-cell .cell {
+  white-space: normal;
+  word-break: break-all;
 }
 </style>
