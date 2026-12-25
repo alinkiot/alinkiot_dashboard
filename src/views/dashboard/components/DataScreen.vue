@@ -125,26 +125,7 @@
                   :plugin="mapPlugins"
                   :events="mapEvents"
                 >
-                  <el-amap-marker
-                    v-for="marker in deviceMarkers"
-                    :key="marker.id"
-                    :position="marker.position"
-                    :icon="marker.icon"
-                    :events="markerEvents(marker)"
-                  />
-                  <!-- 设备名称标注：固定在设备点上方，不参与点击 -->
-                  <el-amap-text
-                    v-for="marker in deviceMarkers"
-                    :key="'label-' + marker.id"
-                    :text="marker.name || '设备'"
-                    :position="marker.position"
-                    :offset="[0, -38]"
-                    :text-align="'center'"
-                    :vertical-align="'bottom'"
-                    :clickable="false"
-                    :z-index="110"
-                    :events="labelEvents"
-                  />
+                  <!-- 设备点由 AMap.MarkerClusterer 聚合渲染（见 renderCluster），不再逐个声明 el-amap-marker -->
                 </el-amap>
               </div>
             </div>
@@ -278,6 +259,10 @@ import { amapStyle } from '@/utils/builtinThemes'
 
 const MARQUEE_SPEED = 30 // 跑马灯速度：像素/秒
 const amapManager = new AMapManager()
+// 地图点聚合：缩放级别 <= CLUSTER_MAX_ZOOM 时聚合，更大时散开成单个设备；设备名标签放大到 LABEL_MIN_ZOOM 才显示
+const CLUSTER_MAX_ZOOM = 13
+const LABEL_MIN_ZOOM = 14
+const LABEL_MAX_COUNT = 150
 
 export default {
   name: 'DashboardScreen',
@@ -317,26 +302,13 @@ export default {
       showInfoWindow: false,
       pinScreenPos: { x: 0, y: 0 },
       mapEvents: {
-        complete: () => { this.bindPinPositionEvents() },
+        complete: () => {
+          this.bindPinPositionEvents()
+          this.renderCluster()
+        },
         click: () => {
           // 点击地图空白处关闭；点设备标记时会有短暂保护窗口，避免刚打开就被关掉
           if (Date.now() - (this._lastMarkerClickAt || 0) > 100) this.showInfoWindow = false
-        }
-      },
-      // AMap.Text 的 setStyle 接受 CSS 风格对象，统一深色底白字，明暗地图都能看清
-      labelEvents: {
-        init: (instance) => {
-          if (!instance || !instance.setStyle) return
-          instance.setStyle({
-            'background-color': 'rgba(15, 50, 104, 0.85)',
-            'border': '1px solid rgba(255, 255, 255, 0.25)',
-            'border-radius': '4px',
-            'color': '#ffffff',
-            'font-size': '12px',
-            'font-weight': '500',
-            'padding': '2px 6px',
-            'white-space': 'nowrap'
-          })
         }
       },
       statusVisible: false,
@@ -401,11 +373,15 @@ export default {
     if (screenfull.isEnabled) {
       screenfull.off('change', this.fullscreenChange)
     }
+    this.destroyCluster()
     clearInterval(this.clockTimer)
     clearInterval(this.refreshTimer)
     this.chartInstances.forEach((c) => c && c.dispose())
   },
   watch: {
+    deviceMarkers() {
+      this.renderCluster()
+    },
     // 主题切换：图表按新主题重建并重新取数；地图按新样式重建
     '$store.state.settings.sideTheme'() {
       this.$nextTick(() => {
@@ -425,6 +401,147 @@ export default {
     }
   },
   methods: {
+    // ---- 设备点聚合 ----
+    destroyCluster() {
+      const map = amapManager.getMap && amapManager.getMap()
+      if (map && map.off && this._clusterMapEvtBound) {
+        map.off('zoomend', this.scheduleLabelUpdate)
+        map.off('moveend', this.scheduleLabelUpdate)
+      }
+      this._clusterMapEvtBound = false
+      clearTimeout(this._labelTimer)
+      try {
+        if (this._labels) Object.keys(this._labels).forEach((k) => this._labels[k].setMap && this._labels[k].setMap(null))
+        if (this._cluster && this._cluster.setMap) this._cluster.setMap(null)
+        if (this._plainMarkers && map) map.remove(this._plainMarkers)
+      } catch (e) {}
+      this._labels = {}
+      this._cluster = null
+      this._plainMarkers = null
+      this._markerObjs = []
+    },
+
+    // 聚合气泡内容：数字=该簇设备数，颜色取当前主题强调色，数量越大气泡越大
+    clusterContent(count) {
+      const size = count < 10 ? 38 : count < 100 ? 46 : count < 1000 ? 54 : 62
+      const rgb = this.themePalette().accentRgb
+      return `<div style="width:${size}px;height:${size}px;line-height:${size - 6}px;border-radius:50%;` +
+        `text-align:center;color:#fff;font-size:${count < 1000 ? 14 : 12}px;font-weight:600;box-sizing:border-box;` +
+        `background:rgba(${rgb},0.75);border:3px solid rgba(${rgb},0.35);box-shadow:0 0 10px rgba(${rgb},0.6);` +
+        `cursor:pointer;">${count}</div>`
+    },
+
+    renderCluster() {
+      const map = amapManager.getMap && amapManager.getMap()
+      const AMap = window.AMap
+      if (!map || !AMap || !map.on) return
+      // 地图实例变了（主题切换重建）则丢弃旧聚合器
+      if (this._clusterMap && this._clusterMap !== map) this.destroyCluster()
+      this._clusterMap = map
+      if (!this._clusterMapEvtBound) {
+        map.on('zoomend', this.scheduleLabelUpdate)
+        map.on('moveend', this.scheduleLabelUpdate)
+        this._clusterMapEvtBound = true
+      }
+      const list = Array.isArray(this.deviceMarkers) ? this.deviceMarkers : []
+      // 数据刷新：旧标记、旧标签先清掉再重建
+      if (this._cluster && this._cluster.clearMarkers) this._cluster.clearMarkers()
+      if (this._plainMarkers) { map.remove(this._plainMarkers); this._plainMarkers = null }
+      Object.keys(this._labels || {}).forEach((k) => this._labels[k].setMap(null))
+      this._labels = {}
+      this._markerObjs = list.map((m) => {
+        const mk = new AMap.Marker({ position: m.position })
+        mk.on('click', () => this.markerEvents(m).click())
+        mk._dev = m
+        return mk
+      })
+      if (!this._markerObjs.length) return
+      if (AMap.MarkerClusterer) {
+        const self = this
+        if (!this._cluster) {
+          this._cluster = new AMap.MarkerClusterer(map, [], {
+            gridSize: 60,
+            maxZoom: CLUSTER_MAX_ZOOM,
+            minClusterSize: 2,
+            zoomOnClick: false,
+            renderClusterMarker(ctx) {
+              ctx.marker.setContent(self.clusterContent(ctx.count))
+              const half = (ctx.count < 10 ? 38 : ctx.count < 100 ? 46 : ctx.count < 1000 ? 54 : 62) / 2
+              ctx.marker.setOffset(new AMap.Pixel(-half, -half))
+              // 点击聚合气泡：缩放到该簇范围（簇内点重合时由 maxZoom 兜底）
+              ctx.marker._clusterMarkers = ctx.markers
+              if (!ctx.marker._clusterBound) {
+                ctx.marker._clusterBound = true
+                ctx.marker.on('click', () => {
+                  const mks = ctx.marker._clusterMarkers
+                  if (mks && mks.length) map.setFitView(mks, false, [60, 60, 60, 60], CLUSTER_MAX_ZOOM + 2)
+                })
+              }
+            }
+          })
+        }
+        this._cluster.addMarkers(this._markerObjs)
+      } else {
+        // 聚合插件不可用：降级为直接铺点
+        this._plainMarkers = this._markerObjs
+        map.add(this._markerObjs)
+      }
+      this.updateLabels()
+    },
+
+    scheduleLabelUpdate() {
+      clearTimeout(this._labelTimer)
+      this._labelTimer = setTimeout(() => this.updateLabels(), 120)
+    },
+
+    // 放大到 LABEL_MIN_ZOOM 以上，才给视野内的设备显示名称标签
+    updateLabels() {
+      const map = amapManager.getMap && amapManager.getMap()
+      const AMap = window.AMap
+      if (!map || !AMap || !map.getZoom) return
+      this._labels = this._labels || {}
+      const clear = () => {
+        Object.keys(this._labels).forEach((k) => this._labels[k].setMap(null))
+        this._labels = {}
+      }
+      if (map.getZoom() < LABEL_MIN_ZOOM || !(this._markerObjs || []).length) return clear()
+      const bounds = map.getBounds && map.getBounds()
+      const visible = {}
+      let n = 0
+      for (const mk of this._markerObjs) {
+        const m = mk._dev
+        if (bounds && !bounds.contains(new AMap.LngLat(m.position[0], m.position[1]))) continue
+        if (++n > LABEL_MAX_COUNT) break
+        visible[m.id] = m
+      }
+      Object.keys(this._labels).forEach((k) => {
+        if (!visible[k]) { this._labels[k].setMap(null); delete this._labels[k] }
+      })
+      Object.keys(visible).forEach((k) => {
+        if (this._labels[k]) return
+        const m = visible[k]
+        const t = new AMap.Text({
+          text: m.name || '设备',
+          position: m.position,
+          offset: new AMap.Pixel(0, -38),
+          anchor: 'bottom-center',
+          clickable: false,
+          zIndex: 110
+        })
+        t.setStyle({
+          'background-color': 'rgba(15, 50, 104, 0.85)',
+          'border': '1px solid rgba(255, 255, 255, 0.25)',
+          'border-radius': '4px',
+          'color': '#ffffff',
+          'font-size': '12px',
+          'font-weight': '500',
+          'padding': '2px 6px',
+          'white-space': 'nowrap'
+        })
+        t.setMap(map)
+        this._labels[k] = t
+      })
+    },
     markerEvents(marker) {
       const self = this
       return {
