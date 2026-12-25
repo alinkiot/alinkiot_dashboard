@@ -12,7 +12,6 @@
                 <el-tag type="danger" size="mini" v-if="isShow('status') && device.status==='1'">禁用</el-tag>
               </div>
               <div class="device-card__header-right">
-                <dict-tag class="device-card__net-type" :options="dict.type.iot_net_type" :value="device.product.netType" v-if="isShow('netType')"/>
                 <span class="device-card__online-dot" :class="device.online === 1 ? 'dot-online' : 'dot-offline'"></span>
                 <el-tooltip v-if="device.lastOnline && device.product.category !== 'ezviz'" effect="dark"
                             :content="'上线时间：'+parseTime(device.lastOnline)" placement="bottom">
@@ -98,11 +97,6 @@
           </template>
         </el-table-column>
         <el-table-column key="addr" label="设备地址" prop="addr" align="center"/>
-        <el-table-column v-if="isShow('netType')" label="连网类型" align="center" prop="netType">
-          <template slot-scope="scope">
-            <dict-tag :options="dict.type.iot_net_type" :value="scope.row.product.netType"/>
-          </template>
-        </el-table-column>
         <el-table-column v-if="isShow('project')" label="所属项目" align="center" prop="project">
           <template slot-scope="scope">
             <template v-if="scope.row.project">{{ formatRow(scope.row, {property: 'project'}) }}</template>
@@ -183,7 +177,7 @@ import TableSelect from "@/components/TableSelect";
 import { projectColumns as createProjectColumns } from "@/components/TableSelect/presetColumns";
 
 export default {
-  dicts: ['sys_normal_disable', 'iot_node_type', 'iot_device_status', 'iot_net_type'],
+  dicts: ['sys_normal_disable', 'iot_node_type', 'iot_device_status'],
   components: {
     TableSelect
   },
@@ -203,7 +197,6 @@ export default {
           {key: 'product', label:'所属产品', visible:true},
           {key: 'project', label:'所属项目', visible:true},
           {key: 'nodeType', label:'设备类型', visible:true},
-          {key: 'netType', label:'协议类型', visible:true},
           {key: 'online', label:'在线状态', visible:true},
           {key: 'status', label:'是否启用', visible:true},
           {key: 'createTime', label:'创建时间', visible:true}
@@ -319,10 +312,12 @@ export default {
       });
     },
     // 根据设备列表，再次查询关联的产品、项目、状态信息
-    // 设备行的 product 已被替换为产品对象，认证方式取自产品
+    // 认证方式优先取设备行（设备实际用的授权记录），老后端回退到产品对象
     isAddrOnly(row) {
-      const p = row && row.product;
-      return !!p && typeof p === 'object' && (p.authMode ?? p.auth_mode) === 'addr_only';
+      if (!row) return false;
+      const p = row.product;
+      const mode = row.authMode ?? (p && typeof p === 'object' ? (p.authMode ?? p.auth_mode) : undefined);
+      return mode === 'addr_only';
     },
     queryRelation(table, ids, callback) {
       let arr = [];
@@ -502,21 +497,6 @@ export default {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-}
-
-/* 移到在线状态左侧的联网类型图标：缩小尺寸并与状态对齐 */
-.device-card__net-type {
-  display: inline-flex;
-  align-items: center;
-  margin-right: 2px;
-
-  ::v-deep .el-button {
-    padding: 0;
-  }
-  ::v-deep .tag-icon {
-    font-size: 15px;
-    padding: 0;
-  }
 }
 
 .device-card__online-dot {
