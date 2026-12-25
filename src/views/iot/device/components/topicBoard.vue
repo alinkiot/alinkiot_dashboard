@@ -1,6 +1,6 @@
 <template>
   <div class="topic-board">
-    <div class="section">
+    <div class="section" v-if="hasDevice">
       <div class="section-header">
         <el-radio-group v-if="!fixedProtocol" v-model="activeProtocol" size="mini">
           <el-radio-button label="mqtt">MQTT 接入</el-radio-button>
@@ -9,7 +9,19 @@
         <span v-else class="section-title access-title">{{ accessTitle }}</span>
       </div>
 
-      <div v-if="isCustom" class="custom-access" v-html="customHelpHtml"></div>
+      <div v-if="!authLoaded"></div>
+      <div v-else-if="!authRecord" class="auth-group">
+        <div class="auth-block">
+          <div class="auth-placeholder">
+            <i class="el-icon-key auth-placeholder__icon" />
+            <span class="auth-placeholder__text">
+              未找到该设备的授权记录
+              <el-button type="text" size="mini" class="auth-placeholder__link" @click="goAuthList">前往设备授权</el-button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="isCustom" class="custom-access" v-html="customHelpHtml"></div>
       <div v-else class="auth-group">
         <div class="auth-block" v-for="block in authBlocks" :key="block.key">
           <div class="auth-block-head">
@@ -49,7 +61,7 @@
                 size="mini"
                 class="auth-placeholder__link"
                 @click="block.jump"
-              >前往产品详情中设置</el-button>
+              >前往授权详情中设置</el-button>
             </span>
           </div>
         </div>
@@ -90,7 +102,7 @@
 </template>
 
 <script>
-import {loadDeviceAuthRecord} from "@/views/iot/product/components/authSupport";
+import {loadDeviceAuthRecord, readPkPs, rememberAuthRow} from "@/views/iot/product/components/authSupport";
 
 // 字典 remark 转 HTML：先转义，再把换行换成 <br/>
 const escHtml = str => String(str).replace(/[&<>"']/g, c => ({
@@ -113,6 +125,7 @@ export default {
     return {
       activeProtocol: 'mqtt',
       authRecord: null,
+      authLoaded: false,
       tabTopic: []
     };
   },
@@ -161,16 +174,25 @@ export default {
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
+    // 场景页的 TopicBoard 没有设备，不展示设备鉴权
+    hasDevice() {
+      return !!(this.device && this.device.id);
+    },
+    // 产品 Key/密钥只读授权记录
+    productPkPs() {
+      return readPkPs(this.authRecord);
+    },
     productCredentials() {
+      const { pk, ps } = this.productPkPs;
       if (this.activeProtocol === 'mqtt') {
         return [
           { label: 'ClientID', value: `uzy_2_${this.device.addr}` },
-          { label: 'Username', value: this.product.pk },
-          { label: 'Password', value: this.product.ps }
+          { label: 'Username', value: pk },
+          { label: 'Password', value: ps }
         ];
       }
       return [
-        { label: '注册报文', value: `reg,2,${this.device.addr},${this.product.pk},${this.product.ps}\\r\\n` },
+        { label: '注册报文', value: `reg,2,${this.device.addr},${pk},${ps}\\r\\n` },
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
@@ -181,7 +203,7 @@ export default {
       return this.productCredentials.map(c => `${c.label}: ${c.value}`).join('\n');
     },
     authMode() {
-      const m = this.product && (this.product.authMode ?? this.product.auth_mode);
+      const m = this.authRecord && this.authRecord.authMode;
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
     addrCredentials() {
@@ -207,7 +229,7 @@ export default {
         }];
       }
       const deviceConfigured = !!(this.device.dk && this.device.ds);
-      const productConfigured = !!(this.product.pk && this.product.ps);
+      const productConfigured = !!(this.productPkPs.pk && this.productPkPs.ps);
       const blocks = [
         {
           key: 'device',
@@ -241,22 +263,37 @@ export default {
     loadAuthRecord() {
       const target = this.device;
       this.authRecord = null;
+      this.authLoaded = false;
       // 场景页的 TopicBoard 没有设备，不探测
       if (!target || !target.id) return;
       loadDeviceAuthRecord(target, this.product).then(rec => {
-        if (this.device === target) this.authRecord = rec;
+        if (this.device !== target) return;
+        this.authRecord = rec;
+        this.authLoaded = true;
       });
     },
     onCopySuccess() {
       this.$message({ message: '已复制到剪贴板', type: 'success', duration: 1500 });
     },
     goProductSetting() {
+      const rec = this.authRecord;
+      if (!rec || !rec.id) return;
+      rememberAuthRow(rec);
       const project = this.$route.params.project;
-      const path = (project ? '/' + project : '') + '/device/productEdit';
       this.$router.push({
-        path,
-        query: { id: this.product.id, tab: 'baseInfo' }
+        path: (project ? '/' + project : '') + '/device/authEdit',
+        query: { id: rec.id, productId: rec.productId || this.product.id }
       });
+    },
+    // 查不到授权记录：去设备授权列表，按产品和设备所属用户筛选
+    goAuthList() {
+      const project = this.$route.params.project;
+      const productId = this.product && this.product.id;
+      const owner = this.device && this.device.owner;
+      const query = {};
+      if (productId) query.productId = productId;
+      if (owner !== undefined && owner !== null && owner !== '') query.owner = owner;
+      this.$router.push({ path: (project ? '/' + project : '') + '/device/auth', query });
     },
     // 解析产品级自定义 Topic（兼容 JSON 字符串 / 数组）
     parseCustomTopics(raw) {

@@ -7,6 +7,12 @@
           <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
       </el-form-item>
+      <el-form-item v-if="isAdmin" label="所属用户" prop="owner">
+        <el-select v-model="queryParams.owner" placeholder="请选择所属用户" clearable filterable remote
+                   :remote-method="searchFilterUsers" :loading="filterUserLoading" @change="handleQuery" @focus="searchFilterUsers('')">
+          <el-option v-for="u in filterUserOptions" :key="u.value" :label="u.label" :value="u.value" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="认证方式" prop="authMode">
         <el-select v-model="queryParams.authMode" placeholder="请选择认证方式" clearable>
           <el-option v-for="o in authOptions" :key="o.value" :label="o.label" :value="o.value" />
@@ -137,7 +143,7 @@
 <script>
 import { queryObject, getObject } from '@/api/iot/table';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, userOption, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
@@ -153,13 +159,16 @@ export default {
       showSearch: true,
       total: 0,
       tableList: [],
-      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, authMode: undefined, transport: undefined },
+      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined, authMode: undefined, transport: undefined },
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       // 产品下拉选项（自己的 + 公共的）与 id → 名称缓存（列表里缺 productName 时回退用）
       productOptions: [],
       productLoading: false,
       productNames: {},
+      // 搜索栏「所属用户」下拉选项（管理员）
+      filterUserOptions: [],
+      filterUserLoading: false,
       // 所属用户下拉选项 { value: 用户id, label: 昵称(用户名) }
       userOptions: [],
       userLoading: false,
@@ -192,16 +201,20 @@ export default {
     }
   },
   watch: {
-    // 页面标签被缓存复用：从产品详情带 ?productId= 跳转过来时按该产品过滤；
+    // 页面标签被缓存复用：从产品详情 / 设备详情带 ?productId=、?owner= 跳转过来时按它们过滤；
     // 从侧边栏点菜单进来（没有参数）时恢复为全部；点顶部标签回来（参数与上次应用的相同）不重置。
     // 只处理指向本实例自己路由的跳转
     '$route.query'(q) {
       if (this.$route.path !== this.ownPath) return;
       const id = (q && q.productId) || '';
-      if (String(id) === this.appliedProductId) return;
+      const owner = this.isAdmin && q && q.owner ? q.owner : '';
+      if (String(id) === this.appliedProductId && String(owner) === this.appliedOwner) return;
       this.appliedProductId = String(id);
+      this.appliedOwner = String(owner);
       if (id) this.applyProductFilter(id);
       else this.queryParams.productId = undefined;
+      if (owner) this.applyOwnerFilter(owner);
+      else this.queryParams.owner = undefined;
       this.queryParams.pageNum = 1;
       this.getList();
     }
@@ -211,6 +224,9 @@ export default {
     const id = this.$route.query.productId;
     this.appliedProductId = id ? String(id) : '';
     if (id) this.applyProductFilter(id);
+    const owner = this.isAdmin ? this.$route.query.owner : '';
+    this.appliedOwner = owner ? String(owner) : '';
+    if (owner) this.applyOwnerFilter(owner);
     this.getList();
   },
   methods: {
@@ -277,7 +293,7 @@ export default {
     getList() {
       this.loading = true;
       const q = { pageNum: this.queryParams.pageNum, pageSize: this.queryParams.pageSize, 'orderBy[desc]': 'createTime' };
-      ['productId', 'authMode', 'transport'].forEach(k => {
+      ['productId', 'owner', 'authMode', 'transport'].forEach(k => {
         if (this.queryParams[k] !== undefined && this.queryParams[k] !== null && this.queryParams[k] !== '') q[k] = this.queryParams[k];
       });
       return queryObject(this.table, q).then(res => {
@@ -294,11 +310,37 @@ export default {
     resetQuery() {
       this.resetForm('queryForm');
       this.queryParams.productId = undefined;
+      this.queryParams.owner = undefined;
       this.handleQuery();
     },
     defaultOption(list, preferred) {
       if (preferred !== undefined && preferred !== null && preferred !== '') return preferred;
       return list && list.length ? list[0].value : undefined;
+    },
+    // 预选所属用户（?owner）：补查昵称后再放进选项，下拉框才能显示名称
+    applyOwnerFilter(id) {
+      const v = isNaN(Number(id)) ? id : Number(id);
+      this.queryParams.owner = v;
+      if (this.filterUserOptions.some(o => String(o.value) === String(v))) return;
+      getObject('user', v).then(res => {
+        const u = res && res.data;
+        return u ? { ...userOption(u), value: v } : { value: v, label: String(v) };
+      }).catch(() => ({ value: v, label: String(v) })).then(opt => {
+        if (!this.filterUserOptions.some(o => String(o.value) === String(v))) this.filterUserOptions.push(opt);
+      });
+    },
+    // 搜索栏所属用户（仅管理员）；已选中的用户必须留在选项里
+    searchFilterUsers(keyword) {
+      if (!this.isAdmin) return Promise.resolve();
+      this.filterUserLoading = true;
+      return searchUserOptions(keyword).then(list => {
+        const cur = this.queryParams.owner;
+        if (cur !== undefined && cur !== null && cur !== '' && !list.some(o => String(o.value) === String(cur))) {
+          const old = this.filterUserOptions.find(o => String(o.value) === String(cur));
+          list.push(old || { value: cur, label: String(cur) });
+        }
+        this.filterUserOptions = list;
+      }).finally(() => { this.filterUserLoading = false; });
     },
     // 按用户名/昵称搜索用户（仅管理员）；当前选中的用户（默认是自己）必须留在选项里，否则下拉显示成 id
     searchUsers(keyword) {
