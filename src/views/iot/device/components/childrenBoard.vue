@@ -143,8 +143,7 @@ export default {
         {key: 'product', label:'所属产品', visible:true},
         {key: 'project', label:'所属项目', visible:true},
         {key: 'online', label:'在线状态', visible:true},
-        {key: 'status', label:'是否启用', visible:true},
-        {key: 'netType', label:'协议类型', visible:true}
+        {key: 'status', label:'是否启用', visible:true}
       ],
       // 非单个禁用
       single: true,

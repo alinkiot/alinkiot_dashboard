@@ -71,7 +71,6 @@ export default {
   dicts: [
     'sys_normal_disable',
     'iot_node_type',
-    'iot_net_type',
     'iot_device_status',
     'iot_auto_register',
     'iot_product_mgr',
@@ -122,7 +121,6 @@ export default {
       {key: 'name', title: '产品名称', type: 'text', click: { icon:'icon-open-in-box' }},
       {key: 'autoRegister', title: '注册类型', type: 'dict', options: this.dict.type.iot_auto_register},
       {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
-      {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
       {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
       {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, showLabel: true},
       {key: 'doc', title: '帮助文档', type: 'href'}

@@ -139,6 +139,8 @@
 
 <script>
 import { queryObject } from '@/api/iot/table'
+import { silentProbe } from '@/utils/request'
+import { AUTH_TABLE } from '@/views/iot/product/components/authSupport'
 import agentCopy from '../agent/mixins/agentCopy'
 import AgentAccessWizard from '../agent/components/AgentAccessWizard.vue'
 import AgentCredential from '../agent/components/AgentCredential.vue'
@@ -193,6 +195,8 @@ export default {
       productOptions: [],
       deviceId: undefined,
       deviceOptions: [],
+      // 当前产品的授权记录（协议来源）；查询失败或没有记录为 null
+      productAuth: null,
       deviceLoading: false,
       transport: '',
       host: '',
@@ -223,8 +227,9 @@ export default {
     currentDevice() {
       return this.deviceOptions.find(item => item.id === this.deviceId)
     },
+    // 设备行的协议 > 授权记录的协议 > 产品的协议（老后端）
     protocolId() {
-      return this.currentProduct ? this.currentProduct.protocol || '' : ''
+      return this.currentProtocol(this.currentDevice)
     },
     protocolConf() {
       return PROTOCOLS[this.protocolId] || null
@@ -323,7 +328,7 @@ export default {
         product: {
           id: product.id,
           name: product.name,
-          protocol: product.protocol,
+          protocol: this.protocolId,
           nodeType: product.nodeType || product.node_type,
           thing: parseJson(product.thing, []),
           config: parseJson(product.config, [])
@@ -375,6 +380,31 @@ export default {
       this.deviceId = undefined
       this.deviceOptions = []
       this.loadDevices()
+      this.loadProductAuth()
+    },
+    currentProtocol(device) {
+      const product = this.currentProduct
+      const auth = this.productAuth
+      return (device && device.protocol) || (auth && auth.protocol) || (product && product.protocol) || ''
+    },
+    // 查产品的授权记录：优先当前登录用户的，其次产品所有者的，再取第一条；失败或没有则降级为空
+    loadProductAuth() {
+      this.productAuth = null
+      const productId = this.productId
+      if (!productId) return
+      silentProbe.on = true
+      silentProbe.path = '/system/' + AUTH_TABLE + '/list'
+      queryObject(AUTH_TABLE, { pageNum: 1, pageSize: 100, productId }).then(response => {
+        if (productId !== this.productId) return
+        const rows = response && response.code === 200 && Array.isArray(response.rows)
+          ? response.rows.filter(row => row.productId === undefined || row.productId === null || String(row.productId) === String(productId))
+          : []
+        const same = owner => owner !== undefined && owner !== null && owner !== '' ? rows.find(row => String(row.owner) === String(owner)) : undefined
+        const product = this.currentProduct || {}
+        this.productAuth = same(this.$store.state.user.id) || same(product.owner) || rows[0] || null
+      }).catch(() => {}).finally(() => {
+        silentProbe.on = false
+      })
     },
     loadDevices(keyword) {
       if (!this.productId) return
