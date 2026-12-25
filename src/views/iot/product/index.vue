@@ -61,9 +61,6 @@
               </div>
               <div class="product-card__tags">
                 <el-tag size="mini" effect="plain" class="product-card__tag product-card__tag--type" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
-                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="dictLabel('iot_net_type', item.netType)">{{ dictLabel('iot_net_type', item.netType) }}</el-tag>
-                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="dictLabel('iot_protocol_id', item.protocol)">{{ dictLabel('iot_protocol_id', item.protocol) }}</el-tag>
-                <el-tag size="mini" effect="plain" type="info" class="product-card__tag" v-if="authLabel(item)">{{ authLabel(item) }}</el-tag>
               </div>
               <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
             </div>
@@ -111,12 +108,11 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic } from "@/views/iot/product/components/productShare";
-import { AUTH_OPTIONS } from "@/views/iot/product/components/authModes";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
   name: "Product",
-  dicts: ['sys_normal_disable','iot_node_type', 'iot_net_type', 'iot_auto_register', 'iot_product_type', 'iot_protocol_id'],
+  dicts: ['sys_normal_disable','iot_node_type', 'iot_product_type'],
   components: {
     DeviceForm,
     InputTableSelect,
@@ -245,12 +241,6 @@ export default {
     dictLabel(type, value) {
       if (value === undefined || value === null || value === '') return '';
       return this.selectDictLabel(this.dict.type[type], value) || '';
-    },
-    // 认证方式：后端有 authMode 列才显示
-    authLabel(row) {
-      const m = row.authMode ?? row.auth_mode;
-      const o = AUTH_OPTIONS.find(i => i.value === m);
-      return o ? o.label : '';
     },
     // 产品下设备数：只在列表行带了数量字段时显示，不额外请求
     deviceCount(row) {

@@ -40,56 +40,6 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item v-if="product" label="协议标识" prop="protocol">
-        <el-select v-model="form.protocol" placeholder="协议标识">
-          <el-option
-            v-for="dict in dict.type.iot_protocol_id"
-            :key="dict.value"
-            :label="`${dict.label}(${dict.value})`"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item v-if="product" prop="autoRegister">
-        <span slot="label">注册类型
-          <el-tooltip placement="top" :content="autoRegisterTip">
-            <i class="el-icon-question label-tip"></i>
-          </el-tooltip>
-        </span>
-        <el-select v-model="form.autoRegister" placeholder="请选择注册类型">
-          <el-option
-            v-for="dict in dict.type.iot_auto_register"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item v-if="authSupported" prop="authMode">
-        <span slot="label">认证方式
-          <el-tooltip placement="top" popper-class="auth-tip-popper">
-            <div slot="content" class="auth-tip">
-              <div v-for="o in authOptions" :key="o.value"><b>{{ o.label }}：</b>{{ o.desc }}</div>
-              <div>{{ authExclusiveTip }}</div>
-            </div>
-            <i class="el-icon-question label-tip"></i>
-          </el-tooltip>
-        </span>
-        <el-select v-model="form.authMode" placeholder="请选择认证方式">
-          <el-option v-for="o in authOptions" :key="o.value" :label="o.label" :value="o.value"/>
-        </el-select>
-        <div v-if="form.authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
-      </el-form-item>
-      <el-form-item v-if="product" label="通讯方式" prop="netType">
-        <el-select v-model="form.netType" placeholder="请选择通讯方式">
-          <el-option
-            v-for="dict in dict.type.iot_net_type"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
       <el-form-item label="产品图片" prop="img">
         <ImageUpload :limit=1 @input="handleFile" :value="form.img"/>
       </el-form-item>
@@ -121,13 +71,11 @@
   </div>
 </template>
 <script>
-import {AUTH_OPTIONS, AUTH_EXCLUSIVE_TIP, AUTH_ADDR_RISK_TIP} from "./authModes";
 import ImageUpload from "@/components/ImageUpload/index.vue";
 import InputTableSelect from "@/components/InputTableSelect";
 import {createObject, updateObject, getObject, queryObject} from "@/api/iot/table";
 import {hasScopeKey, canChangeScope} from "./productShare";
 
-const hasAuthKey = o => !!o && ["authMode", "auth_mode"].some(k => Object.prototype.hasOwnProperty.call(o, k));
 // 新建时探测后端是否有 scope 列（青云、青云2 没有），结果缓存
 let scopeSupportPromise = null;
 function detectScopeSupport() {
@@ -149,9 +97,6 @@ export default {
   },
   dicts: [
     'sys_normal_disable',
-    'iot_protocol_id',
-    'iot_net_type',
-    'iot_auto_register',
     'iot_node_type',
     'iot_product_mgr'
   ],
@@ -163,21 +108,11 @@ export default {
     return {
       form: { status : '0', nodeType: 'device' },
       loading: false,
-      authSupported: false,
       scopeSupported: false,
-      authOptions: AUTH_OPTIONS,
-      addrRiskTip: AUTH_ADDR_RISK_TIP,
-      authExclusiveTip: AUTH_EXCLUSIVE_TIP,
       // 表单校验
       rules: {
         name: [
           {required: true, message: "产品名称不能为空", trigger: "blur"}
-        ],
-        autoRegister: [
-          {required: true, message: "注册类型不能为空", trigger: "blur"}
-        ],
-        protocol: [
-          {required: true, message: "协议标识不能为空", trigger: "blur"}
         ],
         category: [
           {required: true, message: "产品面板不能为空", trigger: "blur"}
@@ -191,12 +126,6 @@ export default {
   computed: {
     scopeEditable() {
       return canChangeScope(this.product);
-    },
-    autoRegisterTip() {
-      const base = '决定未在平台建档的设备首次连接时是否自动创建（以所选项含义为准）';
-      const opt = (this.dict.type.iot_auto_register || []).find(d => d.value === this.form.autoRegister);
-      const remark = opt && opt.raw && opt.raw.remark;
-      return remark ? `${base}。${opt.label}：${remark}` : base;
     }
   },
   watch: {
@@ -215,9 +144,6 @@ export default {
         name: this.product.name,
         nodeType: this.product.nodeType,
         category: this.product.category,
-        protocol: this.product.protocol,
-        autoRegister: this.product.autoRegister,
-        netType: this.product.netType,
         doc : this.product.doc,
         status: this.product.status,
         img: this.product.img
@@ -225,10 +151,6 @@ export default {
       if (hasScopeKey(this.product)) {
         this.scopeSupported = true;
         this.form.scope = this.product.scope || 'private';
-      }
-      if (hasAuthKey(this.product)) {
-        this.authSupported = true;
-        this.form.authMode = this.product.authMode ?? this.product.auth_mode ?? 'product_secret';
       }
     } else {
       detectScopeSupport().then(ok => {
@@ -271,7 +193,6 @@ export default {
     submitForm: function () {
       this.$refs["form"].validate(valid => {
         if (valid) {
-          if (!this.authSupported) this.$delete(this.form, 'authMode');
           if (!this.scopeSupported || !this.scopeEditable) this.$delete(this.form, 'scope');
           this.loading = true;
           if (this.product) {
@@ -298,23 +219,10 @@ export default {
 </script>
 <style lang="scss" scoped>
 
-.label-tip {
-  margin-left: 2px;
-  color: #909399;
-  cursor: pointer;
-}
-
 .scope-tip {
   font-size: 12px;
   line-height: 1.5;
   color: #909399;
-}
-
-.auth-risk-tip {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #e6a23c;
-  i { margin-right: 4px; }
 }
 
 ::v-deep {
@@ -381,9 +289,4 @@ export default {
     }
   }
 }
-</style>
-<style lang="scss">
-.auth-tip-popper { max-width: 320px; }
-.auth-tip div { line-height: 1.7; margin-bottom: 4px; word-break: break-all; }
-.auth-tip div:last-child { margin-bottom: 0; }
 </style>
