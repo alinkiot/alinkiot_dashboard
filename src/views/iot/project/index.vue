@@ -65,12 +65,6 @@
                   <span class="card-info-value">{{ ownerText(project) }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label">行业分类</span>
-                  <span class="card-info-value">
-                    <dict-tag :options="dict.type.iot_category" :value="project.category"/>
-                  </span>
-                </div>
-                <div class="card-info-item">
                   <span class="card-info-label">创建时间</span>
                   <span class="card-info-value">{{ parseTime(project.createTime, '{y}-{m}-{d}') }}</span>
                 </div>
