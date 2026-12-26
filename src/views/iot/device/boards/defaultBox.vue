@@ -19,7 +19,16 @@
               <svg-icon v-if="thing.icon" :icon-class="thing.icon" class="thing-card__icon" />
             </div>
             <div class="thing-card__body">
-              <el-tooltip :content="String(getDisplayValue(thing.name))" placement="top" :disabled="!isLong(thing.name)">
+              <!-- 文件类型：值是路径字符串，显示成文件（图标 + 文件名）；http(s) 地址可点击打开 -->
+              <el-tooltip v-if="thing.type === 'file'" :content="fileValue(thing.name) || '--'" placement="top"
+                          :disabled="!fileValue(thing.name)">
+                <span class="thing-card__file">
+                  <i class="el-icon-document" />
+                  <a v-if="fileUrl(thing.name)" :href="fileUrl(thing.name)" target="_blank" rel="noopener noreferrer">{{ fileName(thing.name) }}</a>
+                  <span v-else>{{ fileName(thing.name) }}</span>
+                </span>
+              </el-tooltip>
+              <el-tooltip v-else :content="String(getDisplayValue(thing.name))" placement="top" :disabled="!isLong(thing.name)">
                 <span class="thing-card__value">{{ getDisplayValue(thing.name) }}</span>
               </el-tooltip>
               <span class="thing-card__trend" v-if="getTrend(thing.name)" :class="'trend--' + getTrend(thing.name)">
@@ -117,6 +126,24 @@ export default {
     clearInterval(this.timeTimer);
   },
   methods: {
+    // 文件类型：原始路径字符串
+    fileValue(name) {
+      const item = this.valuesMap[name];
+      if (!item || item.value === undefined || item.value === null || item.value === '') return '';
+      return String(item.value);
+    },
+    // 只显示最后一段文件名，完整路径放在 tooltip 里
+    fileName(name) {
+      const v = this.fileValue(name);
+      if (!v) return '--';
+      const clean = v.split('?')[0].replace(/\/+$/, '');
+      return clean.substring(clean.lastIndexOf('/') + 1) || v;
+    },
+    // 只有 http(s) 地址才可点击（下载由插件自己提供地址）
+    fileUrl(name) {
+      const v = this.fileValue(name);
+      return /^https?:\/\//i.test(v) ? v : '';
+    },
     getDisplayValue(name) {
       const item = this.valuesMap[name];
       if (!item || (item.value === undefined && item.value !== 0)) return '--';
@@ -299,6 +326,34 @@ export default {
     align-items: baseline;
     gap: 4px;
     min-width: 0;
+  }
+
+  &__file {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    i {
+      flex: none;
+      font-size: 20px;
+      color: #909399;
+    }
+
+    a, span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    a {
+      color: #409eff;
+    }
   }
 
   &__value {

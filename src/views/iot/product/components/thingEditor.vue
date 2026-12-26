@@ -35,7 +35,7 @@
               <el-input v-model.trim="dataThing.name" placeholder="请输入字段"/>
             </el-form-item>
             <el-row :gutter="16">
-              <el-col :span="dataThing.type !== 'string' ? 12 : 24">
+              <el-col :span="!isTextType ? 12 : 24">
                 <el-form-item label="数据类型" prop="type">
                   <el-select v-model.trim="dataThing.type" placeholder="数据类型" style="width: 100%;">
                     <el-option
@@ -47,14 +47,14 @@
                   </el-select>
                 </el-form-item>
               </el-col>
-              <el-col v-if="dataThing.type !== 'string'" :span="12">
+              <el-col v-if="!isTextType" :span="12">
                 <el-form-item label="精度" prop="precision">
                   <el-input type="number" min=0 v-model.number="dataThing.precision" placeholder="精度"/>
                 </el-form-item>
               </el-col>
             </el-row>
 
-            <template v-if="dataThing.type !== 'string'">
+            <template v-if="!isTextType">
               <el-form-item label="最小值" prop="min">
                 <el-input type="number" v-model="dataThing.min" placeholder="最小值"/>
               </el-form-item>
@@ -162,6 +162,12 @@ export default {
   },
   created() {
     this.things = this.tabThing;
+  },
+  computed: {
+    // 字符串和文件（值是路径字符串）不需要精度、最值、单位
+    isTextType() {
+      return ['string', 'file'].includes(this.dataThing && this.dataThing.type);
+    }
   },
   methods: {
     selectThing(button, row) {
