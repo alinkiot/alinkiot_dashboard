@@ -130,6 +130,18 @@ function applyAppleMigration(themeObj) {
   }
 }
 
+// 读取浏览器中记住的主题：缺失、解析失败或结构非法都返回 undefined，由调用方回退默认主题
+function readStoredTheme() {
+  try {
+    const obj = JSON.parse(localStorage.getItem('layout-setting'))
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
+    if (typeof obj.sideTheme !== 'string' || !appleThemePresets[obj.sideTheme]) return undefined
+    return obj
+  } catch (e) {
+    return undefined
+  }
+}
+
 const state = {
   title: '',
   theme: theme,
@@ -158,7 +170,9 @@ const mutations = {
   CHANGE_THEME: (state, theme) => {
     state.currentTheme = theme.id
     state.themeSwitchSeq += 1
-    localStorage.setItem("layout-setting", JSON.stringify(theme));
+    try {
+      localStorage.setItem("layout-setting", JSON.stringify(theme));
+    } catch (e) { /* 存储不可用（隐私模式/配额）时忽略，仅本次会话生效 */ }
     for(let key in defaultSettings){
       const value = theme[key]
       if(value){
@@ -211,7 +225,7 @@ const mutations = {
         site.layout_setting = merged;
 
         defSetting = !defSetting && merged.length > 0 ? merged[0] : defSetting;
-        const storageSetting = JSON.parse(localStorage.getItem('layout-setting')) || undefined
+        const storageSetting = readStoredTheme()
         if(storageSetting){
           migrateGreenToIndustrial(storageSetting)
           migrateMidnightToCyan(storageSetting)
