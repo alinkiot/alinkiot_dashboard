@@ -135,7 +135,7 @@ function readStoredTheme() {
   try {
     const obj = JSON.parse(localStorage.getItem('layout-setting'))
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
-    if (typeof obj.sideTheme !== 'string' || !appleThemePresets[obj.sideTheme]) return undefined
+    if (typeof obj.sideTheme !== 'string' || !obj.sideTheme) return undefined
     return obj
   } catch (e) {
     return undefined
