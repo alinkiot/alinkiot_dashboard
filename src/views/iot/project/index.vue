@@ -61,10 +61,8 @@
                   <span class="card-info-value">{{ getValue(project, item) || '-' }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label">行业分类</span>
-                  <span class="card-info-value">
-                    <dict-tag :options="dict.type.iot_category" :value="project.category"/>
-                  </span>
+                  <span class="card-info-label">管理员</span>
+                  <span class="card-info-value">{{ ownerText(project) }}</span>
                 </div>
                 <div class="card-info-item">
                   <span class="card-info-label">创建时间</span>
@@ -136,7 +134,6 @@
                 :value="dict.value"
             />
           </el-select>
-          <el-button style="margin-left:5px;" size="mini" type="primary" icon="el-icon-plus" circle @click="addCategory"></el-button>
         </el-form-item>
         <el-form-item label="是否禁用" prop="status">
           <el-switch
@@ -298,6 +295,8 @@ export default {
       total: 0,
       // 表格数据
       tableList: [],
+      // 管理员名称缓存：{ [userId]: 昵称 }，查不到的记为空串
+      ownerNames: {},
       // 弹出层标题
       title: "",
       // 是否显示弹出层
@@ -345,6 +344,29 @@ export default {
     getValue(project, item) {
       return project[item.key];
     },
+    // 管理员显示：优先用列表自带的名称字段，其次按 owner(用户ID) 映射用户昵称，都没有显示「--」
+    ownerText(project) {
+      const direct = project.ownerName || project.ownerNickName || project.adminName;
+      if (direct) return direct;
+      const id = project.owner;
+      if (id === undefined || id === null || id === '') return '--';
+      return this.ownerNames[id] || '--';
+    },
+    loadOwnerNames(rows) {
+      const ids = [...new Set((rows || [])
+        .filter(r => !(r.ownerName || r.ownerNickName || r.adminName))
+        .map(r => r.owner)
+        .filter(id => id !== undefined && id !== null && id !== '' && !(id in this.ownerNames)))];
+      ids.forEach(id => {
+        // 先占位，避免重复请求；失败/无此用户保持「--」
+        this.$set(this.ownerNames, id, '');
+        getObject('user', id).then(res => {
+          const data = res && res.data;
+          const u = Array.isArray(data) ? data[0] : data;
+          if (u) this.$set(this.ownerNames, id, u.nickName || u.userName || '');
+        }).catch(() => {});
+      });
+    },
     /** 查询列表 */
     getList() {
       this.loading = true;
@@ -362,6 +384,7 @@ export default {
         this.tableList = response.rows;
         this.total = response.total;
         this.loading = false;
+        this.loadOwnerNames(response.rows);
       });
     },
     // 取消按钮
@@ -575,18 +598,6 @@ export default {
         this.getList();
         this.$modal.msgSuccess("删除成功");
       }).catch(() => {});
-    },
-    addCategory() {
-      const project = this.$route.params.project
-      if(project){
-        this.$router.push({
-          path: '/' + project + '/system/dict-data/index/iot_category'
-        });
-      }else{
-        this.$router.push({
-          path: '/system/dict-data/index/iot_category'
-        });
-      }
     }
   }
 };

@@ -125,7 +125,7 @@ export default {
       this.changeThemeLoading = true;
       if(theme ==='default'){
         this.$modal.loading("正在清除设置缓存并刷新，请稍候...");
-        this.$cache.local.remove("layout-setting");
+        this.$cache.local.remove("layout-theme-id");
         setTimeout("window.location.reload()", 1000)
       }else{
         this.$modal.loading("正在切换主题，请稍候...", "el-icon-sunny", "theme-switch-loading");

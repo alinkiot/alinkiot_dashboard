@@ -214,7 +214,7 @@ export default {
     }
   },
   created() {
-    this.$cache.local.remove("layout-setting");
+    // 不再清除 layout-theme-id：用户在头像旁切换的主题需要在退出登录/重新打开后保持
     this.getSiteInfo();
     this.getCookie();
   },

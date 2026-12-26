@@ -67,7 +67,7 @@ export default {
         if (valid) {
           this.form.addr = this.device.addr;
           this.form.product = this.device.product.id;
-          importData2(this.device.product.protocol, this.form).then(res => {
+          importData2(this.device.protocol ?? (this.device.product && this.device.product.protocol), this.form).then(res => {
             this.openSendDialog = false;
             const error = res.error;
             console.log(res);

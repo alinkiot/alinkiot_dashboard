@@ -71,7 +71,6 @@ export default {
   dicts: [
     'sys_normal_disable',
     'iot_node_type',
-    'iot_net_type',
     'iot_device_status',
     'iot_auto_register',
     'iot_product_mgr',
@@ -122,7 +121,6 @@ export default {
       {key: 'name', title: '产品名称', type: 'text', click: { icon:'icon-open-in-box' }},
       {key: 'autoRegister', title: '注册类型', type: 'dict', options: this.dict.type.iot_auto_register},
       {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
-      {key: 'netType', title: '通讯方式', type: 'dict', options: this.dict.type.iot_net_type, showLabel: true},
       {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
       {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, showLabel: true},
       {key: 'doc', title: '帮助文档', type: 'href'}
@@ -134,15 +132,17 @@ export default {
       const m = this.authRecord && this.authRecord.authMode;
       return ['product_secret', 'device_secret', 'addr_only'].includes(m) ? m : '';
     },
-    // 产品信息：协议标识、注册类型、通讯协议只读授权记录（无记录显示 --），其余为产品自身属性
+    // 产品信息：协议标识、注册类型、通讯协议优先取设备行（设备实际用的授权记录），其次授权记录，最后回退产品上的旧值；都没有显示 --
     productInfo() {
       if (!this.product) return this.product;
-      const rec = this.authRecord;
+      const dev = this.device || {};
+      const rec = this.authRecord || {};
+      const pick = key => [dev[key], rec[key], this.product[key]].find(v => v !== undefined && v !== null && v !== '');
       return {
         ...this.product,
-        protocol: rec ? rec.protocol : undefined,
-        autoRegister: rec ? rec.autoRegister : undefined,
-        transport: rec ? rec.transport : undefined
+        protocol: pick('protocol'),
+        autoRegister: pick('autoRegister'),
+        transport: pick('transport')
       };
     },
     shownProductColumns() {
@@ -155,7 +155,7 @@ export default {
         const c = empty && fromRecord.includes(raw.key) ? {...raw, type: 'text'} : raw;
         cols.push(c);
         if (c.key === 'protocol') {
-          cols.push({key: 'transport', title: '通讯协议', type: this.authRecord && this.authRecord.transport ? 'dict' : 'text',
+          cols.push({key: 'transport', title: '通讯协议', type: this.productInfo && this.productInfo.transport ? 'dict' : 'text',
             options: this.dict.type.iot_auth_transport, showLabel: true});
         }
       });

@@ -7,9 +7,9 @@
         </div>
       </el-image>
     </div>
-    <el-dialog :title="title" :visible.sync="open" width="800px"  @opened="modalOpened"  @close="closeDialog">
-      <el-row>
-        <el-col :xs="12" :sm="12" :md="12" :lg="12" :xl="12" :style="{height: '350px'}">
+    <el-dialog :title="title" :visible.sync="open" width="720px" append-to-body custom-class="avatar-dialog" @opened="modalOpened" @close="closeDialog">
+      <div class="avatar-editor">
+        <div class="avatar-editor__crop">
           <vue-cropper
             ref="cropper"
             :img="options.img"
@@ -21,29 +21,27 @@
             @realTime="realTime"
             v-if="visible"
           />
-        </el-col>
-        <el-col :xs="12" :sm="12" :md="12" :lg="12" :xl="12" :style="{height: '300px'}">
+        </div>
+        <div class="avatar-editor__preview">
           <div class="avatar-upload-preview">
             <img :src="previews.url" :style="previews.img" />
           </div>
-        </el-col>
-      </el-row>
-      <el-row>
-        <el-col style="margin-top: 10px;">
-          <el-upload style="display:inline-block;float:left;" action="#" :http-request="requestUpload" :show-file-list="false" :before-upload="beforeUpload">
-            <el-button size="small">选择
-              <i class="el-icon-upload el-icon--right"></i>
-            </el-button>
-          </el-upload>
-          <el-button-group style="margin: 0px 10px 0px 10px;">
-            <el-button icon="el-icon-plus" size="small" @click="changeScale(1)"></el-button>
-            <el-button icon="el-icon-minus" size="small" @click="changeScale(-1)"></el-button>
-            <el-button icon="el-icon-refresh-left" size="small" @click="rotateLeft()"></el-button>
-            <el-button icon="el-icon-refresh-right" size="small" @click="rotateRight()"></el-button>
-          </el-button-group>
-          <el-button type="primary" size="small" @click="uploadImg()">提 交</el-button>
-        </el-col>
-      </el-row>
+        </div>
+      </div>
+      <div class="avatar-editor__actions">
+        <el-upload action="#" :http-request="requestUpload" :show-file-list="false" :before-upload="beforeUpload">
+          <el-button size="small">选择
+            <i class="el-icon-upload el-icon--right"></i>
+          </el-button>
+        </el-upload>
+        <el-button-group>
+          <el-button icon="el-icon-plus" size="small" @click="changeScale(1)"></el-button>
+          <el-button icon="el-icon-minus" size="small" @click="changeScale(-1)"></el-button>
+          <el-button icon="el-icon-refresh-left" size="small" @click="rotateLeft()"></el-button>
+          <el-button icon="el-icon-refresh-right" size="small" @click="rotateRight()"></el-button>
+        </el-button-group>
+        <el-button type="primary" size="small" @click="uploadImg()">提 交</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>
@@ -154,25 +152,92 @@ export default {
 <style scoped lang="scss">
 .user-info-head {
   position: relative;
-  display: inline-block;
+  display: block;
+  width: 120px;
   height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+
+  .el-image {
+    display: block;
+  }
 }
 
+// 用 flex 居中 + 号，不依赖 line-height
 .user-info-head:hover:after {
   content: '+';
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: #eee;
   background: rgba(0, 0, 0, 0.5);
-  font-size: 24px;
-  font-style: normal;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  cursor: pointer;
-  line-height: 110px;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1;
   border-radius: 50%;
+}
+
+// 弹窗已 append-to-body，不再受个人卡片层叠上下文影响；以下为弹窗内部布局
+.avatar-editor {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+
+  &__crop {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 350px;
+  }
+
+  &__preview {
+    flex: 0 0 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // 覆盖全局 alinkiot.scss 里依赖旧栅格的绝对定位写法
+  .avatar-upload-preview {
+    position: relative;
+    top: auto;
+    transform: none;
+    flex: none;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+
+    ::v-deep .el-upload {
+      display: inline-block;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .avatar-editor {
+    flex-direction: column;
+
+    &__crop {
+      flex: none;
+      width: 100%;
+      height: 280px;
+    }
+
+    &__preview {
+      flex: none;
+    }
+  }
+
+  .avatar-editor__actions {
+    justify-content: center;
+  }
 }
 </style>

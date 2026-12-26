@@ -89,7 +89,7 @@ export function mapInit(that) {
   const l_securityJsCode = config ? config.securityJsCode : 'c2d87d0572c13a02cefe5fd3405275aa';
   VueAMap.initAMapApiLoader({
     key: l_key,
-    plugin: ['AMap.Autocomplete', 'AMap.Geocoder', 'AMap.PlaceSearch', 'AMap.Scale', 'AMap.OverView', 'AMap.ToolBar', 'AMap.MapType', 'AMap.PolyEditor', 'AMap.CircleEditor'],
+    plugin: ['AMap.Autocomplete', 'AMap.Geocoder', 'AMap.PlaceSearch', 'AMap.Scale', 'AMap.OverView', 'AMap.ToolBar', 'AMap.MapType', 'AMap.PolyEditor', 'AMap.CircleEditor', 'AMap.MarkerClusterer'],
     v: '1.4.4' // 默认高德 sdk 版本为 1.4.4
   });
   window._AMapSecurityConfig = {

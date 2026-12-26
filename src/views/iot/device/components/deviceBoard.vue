@@ -89,7 +89,7 @@ export default {
       this.device = device;
       this.$emit("deviceChange", this.device);
       this.product = device.product;
-      this.protocol = this.product.protocol
+      this.protocol = device.protocol ?? (this.product && this.product.protocol)
       this.subscription = {
         topic: 'p/out/' + device.addr,
         qos: 0

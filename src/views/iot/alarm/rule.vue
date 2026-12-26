@@ -57,19 +57,19 @@
     </el-row>
 
     <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column type="selection" width="55" align="center" fixed="left" />
       <el-table-column align="center" v-for="item in column" :label="item.label" :key="item.id" :prop="item.key" :width="item.width" :min-width="item.minWidth" show-overflow-tooltip />
-      <el-table-column label="类型" align="center" prop="type">
+      <el-table-column label="类型" align="center" prop="type" min-width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_rule_type" :value="scope.row.type"/>
         </template>
       </el-table-column>
-      <el-table-column label="等级" align="center" prop="level">
+      <el-table-column label="等级" align="center" prop="level" min-width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_level" :value="scope.row.level"/>
         </template>
       </el-table-column>
-      <el-table-column label="静默状态" align="center" width="100">
+      <el-table-column label="静默状态" align="center" min-width="100">
         <template slot-scope="scope">
           <el-switch
               v-model="scope.row.status"
@@ -79,14 +79,14 @@
           ></el-switch>
         </template>
       </el-table-column>
-      <el-table-column label="所属项目" align="center" prop="project" :formatter="formatRow" min-width="120" show-overflow-tooltip />
-      <el-table-column label="所属产品" align="center" prop="product" :formatter="formatRow" min-width="120" show-overflow-tooltip />
-      <el-table-column label="创建时间" align="center" prop="createTime" width="180">
+      <el-table-column label="所属项目" align="center" prop="project" :formatter="formatRow" min-width="140" show-overflow-tooltip />
+      <el-table-column label="所属产品" align="center" prop="product" :formatter="formatRow" min-width="140" show-overflow-tooltip />
+      <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
         <template slot-scope="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width table-op-col" width="140">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width table-op-col" width="140" fixed="right">
         <template slot-scope="scope">
           <el-button
               type="text"
@@ -284,7 +284,7 @@ export default {
   async created() {
     this.column = [
       // {label:'ID', key:'id', width:40},
-      {label:'告警名称', key:'name', isSearch: true}
+      {label:'告警名称', key:'name', isSearch: true, minWidth: 180}
     ];
     // 从项目进入时，默认只看当前项目的规则，新建规则也默认归属当前项目
     const current = await this.$store.dispatch('settings/ResolveProject');

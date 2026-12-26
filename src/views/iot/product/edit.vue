@@ -12,7 +12,7 @@
     </el-alert>
     <el-tabs v-model="activeName" @tab-click="handleTabClick">
       <el-tab-pane label="产品详情" name="baseInfo">
-        <BaseInfo ref="baseInfo" :id="productId" :readonly="readonly" @onload="onload" @protocol-saved="$refs.extendEditor && $refs.extendEditor.getExtend()">
+        <BaseInfo ref="baseInfo" :id="productId" :readonly="readonly" @onload="onload">
           <!-- 与设备详情一致：扩展字段与基本信息同在左侧 18 栏（小屏占满），右侧是产品图片 -->
           <ExtendEditor ref="extendEditor" :readonly="readonly" table="product" :id="productId" />
         </BaseInfo>
@@ -46,9 +46,6 @@ export default {
   name: "ProductEdit",
   dicts: [
     'sys_normal_disable',
-    'iot_protocol_id',
-    'iot_net_type',
-    'iot_auto_register',
     'iot_node_type',
     'iot_product_mgr'
   ],
@@ -78,9 +75,6 @@ export default {
       rules: {
         name: [
           {required: true, message: "产品名称不能为空", trigger: "blur"}
-        ],
-        protocol: [
-          {required: true, message: "协议标识不能为空", trigger: "blur"}
         ],
         category: [
           {required: true, message: "产品面板不能为空", trigger: "blur"}
