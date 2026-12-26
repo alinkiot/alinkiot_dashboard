@@ -77,6 +77,10 @@
 
 <script>
 
+// 顶栏高 64px；Element 在 offset 之上再加 16px 间距，top = 56 + 16 = 72px，落在顶栏下方 8px。
+// 叠加通知的 top 由 Element 按上一条高度累加，所以不用全局 CSS 覆盖 top。
+const NOTIFY_OFFSET = 56;
+
 import MqttBoard from "@/components/MqttBoard";
 import { queryObject } from "@/api/iot/table";
 import { listNotice } from "@/api/system/notice";
@@ -188,7 +192,8 @@ export default {
           title: data.alert_level,
           dangerouslyUseHTMLString: true,
           message: msg,
-          type: 'warning'
+          type: 'warning',
+          offset: NOTIFY_OFFSET
         });
       }
       if(data.title){
@@ -197,7 +202,8 @@ export default {
           title: data.title,
           dangerouslyUseHTMLString: true,
           message: msg,
-          type: 'success'
+          type: 'success',
+          offset: NOTIFY_OFFSET
         });
       }
     }

@@ -1221,3 +1221,14 @@ body.theme-blue {
     padding: 0 16px 16px;
   }
 }
+
+// 右上角通知：小屏宽度不溢出，靠右留 12px。
+// top 不在这里覆盖：Element 用内联 top 并按上一条高度累加，!important 会让叠加通知重叠，
+// 顶栏下移由 HeaderMsgBox 的 $notify offset 处理。
+@media (max-width: 768px) {
+  .el-notification.right {
+    right: 12px;
+    width: calc(100vw - 24px);
+    max-width: 330px;
+  }
+}
