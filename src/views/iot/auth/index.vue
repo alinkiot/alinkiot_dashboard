@@ -37,29 +37,29 @@
     </el-row>
 
     <el-table v-loading="loading" :data="tableList">
-      <el-table-column label="产品" align="center" min-width="140" show-overflow-tooltip>
+      <el-table-column label="产品" align="center" min-width="180" show-overflow-tooltip>
         <template slot-scope="scope"><el-button type="text" size="mini" @click="handleDetail(scope.row)">{{ productLabel(scope.row) }}</el-button></template>
       </el-table-column>
-      <el-table-column label="认证方式" align="center" width="90">
+      <el-table-column label="认证方式" align="center" min-width="120">
         <template slot-scope="scope">{{ authLabel(scope.row.authMode) }}</template>
       </el-table-column>
-      <el-table-column label="通讯协议" align="center" width="90">
+      <el-table-column label="通讯协议" align="center" min-width="110">
         <template slot-scope="scope">{{ transportLabel(scope.row.transport) }}</template>
       </el-table-column>
-      <el-table-column label="协议标识" align="center" prop="protocol" min-width="90" show-overflow-tooltip>
+      <el-table-column label="协议标识" align="center" prop="protocol" min-width="130" show-overflow-tooltip>
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_protocol_id" :value="scope.row.protocol" :show-label="true" />
         </template>
       </el-table-column>
-      <el-table-column label="注册类型" align="center" width="80">
+      <el-table-column label="注册类型" align="center" min-width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_auto_register" :value="scope.row.autoRegister" />
         </template>
       </el-table-column>
-      <el-table-column v-if="isAdmin" label="所属用户" align="center" width="90" show-overflow-tooltip>
+      <el-table-column v-if="isAdmin" label="所属用户" align="center" min-width="110" show-overflow-tooltip>
         <template slot-scope="scope">{{ scope.row.ownerName || scope.row.owner }}</template>
       </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="165">
+      <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width auth-ops" width="150">
@@ -411,6 +411,7 @@ export default {
 
 <style lang="scss" scoped>
 ::v-deep .auth-ops .cell { white-space: nowrap; }
+::v-deep .el-table .cell { white-space: nowrap; }
 .auth-form { padding: 0 20px; }
 .auth-form-footer { padding: 10px 20px; text-align: right; }
 .auth-key-warn.el-alert--warning { background-color: var(--ui-warning-bg, #fdf6ec); ::v-deep .el-alert__title { color: var(--ui-warning-text, #e6a23c); } }
