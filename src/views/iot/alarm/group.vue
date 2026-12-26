@@ -34,24 +34,24 @@
     </el-row>
 
     <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column v-for="item in column" :key="item.key" :label="item.label" :prop="item.key" :width="item.width" :min-width="item.minWidth" show-overflow-tooltip />
-      <el-table-column label="成员数" align="center" width="80">
+      <el-table-column type="selection" width="55" align="center" fixed="left" />
+      <el-table-column v-for="item in column" :key="item.key" align="center" :label="item.label" :prop="item.key" :width="item.width" :min-width="item.minWidth" show-overflow-tooltip />
+      <el-table-column label="成员数" align="center" min-width="90">
         <template slot-scope="scope">
           <el-tag size="small" type="info">{{ getMemberCount(scope.row) }} 人</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="启用状态" align="center" prop="status" width="90">
+      <el-table-column label="启用状态" align="center" prop="status" min-width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.sys_normal_disable" :value="scope.row.status"/>
         </template>
       </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="160">
+      <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
         <template slot-scope="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="120" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="140" fixed="right" class-name="small-padding fixed-width table-op-col">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:group:remove']">删除</el-button>
@@ -168,9 +168,9 @@ export default {
   },
   created() {
     this.column = [
-      { label: 'ID', key: 'id', width: 60 },
-      { label: '群组名称', key: 'name', isSearch: true },
-      { label: '备注', key: 'remark' }
+      { label: 'ID', key: 'id', width: 80 },
+      { label: '群组名称', key: 'name', isSearch: true, minWidth: 180 },
+      { label: '备注', key: 'remark', minWidth: 240 }
     ];
     this.getList();
   },
