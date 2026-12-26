@@ -134,7 +134,6 @@
                 :value="dict.value"
             />
           </el-select>
-          <el-button style="margin-left:5px;" size="mini" type="primary" icon="el-icon-plus" circle @click="addCategory"></el-button>
         </el-form-item>
         <el-form-item label="是否禁用" prop="status">
           <el-switch
@@ -599,18 +598,6 @@ export default {
         this.getList();
         this.$modal.msgSuccess("删除成功");
       }).catch(() => {});
-    },
-    addCategory() {
-      const project = this.$route.params.project
-      if(project){
-        this.$router.push({
-          path: '/' + project + '/system/dict-data/index/iot_category'
-        });
-      }else{
-        this.$router.push({
-          path: '/system/dict-data/index/iot_category'
-        });
-      }
     }
   }
 };
