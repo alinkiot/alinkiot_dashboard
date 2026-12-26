@@ -89,9 +89,24 @@
           </el-table-column>
           <el-table-column v-if="!projectLocked" label="所属项目" align="center" prop="project" :formatter="formatProject" :show-overflow-tooltip="true" />
           <el-table-column label="参数说明" prop="remark" :show-overflow-tooltip="true" />
-          <el-table-column label="前端配置" align="center" width="80">
+          <el-table-column label="前端配置" align="center" width="170">
             <template slot-scope="scope">
+              <!-- 后端返回 visibility 时用下拉；旧环境（无该键）保持 config_type 开关 -->
+              <el-select
+                  v-if="hasVisibility(scope.row)"
+                  v-model="scope.row.visibility"
+                  size="mini"
+                  @change="handleVisibilityChange(scope.row)"
+              >
+                <el-option
+                  v-for="item in visibilityOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
               <el-switch
+                  v-else
                   v-model="scope.row.configType"
                   active-value="Y"
                   inactive-value="N"
@@ -153,7 +168,7 @@
                :visible.sync="open"
                size="550px">
       <el-form ref="form" :model="form" :rules="rules" label-width="120px" style="padding: 20px;">
-        <CommForm :form="form" :isCreate="isCreate" @edit="openEdit = true" />
+        <CommForm :form="form" :isCreate="isCreate" :visibilityOptions="visibilityOptions" @edit="openEdit = true" />
         <WxDialog :form="form" @submit="submitForm" v-if="form.configKey === 'wechat'" />
         <SmsDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'sms'" />
         <MapDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'map'" />
@@ -200,7 +215,7 @@ import MysqlDialog from "@/views/system/config/components/mysqlDialog.vue";
 
 export default {
   name: "Config",
-  dicts: ['sys_yes_no','iot_sys_config'],
+  dicts: ['sys_yes_no','iot_sys_config','site_config_visibility'],
   components: {
     ThemeDialog,
     ImageDialog,
@@ -265,6 +280,10 @@ export default {
     };
   },
   computed: {
+    visibilityOptions() {
+      const list = (this.dict && this.dict.type && this.dict.type.site_config_visibility) || []
+      return list.map(d => ({ label: d.label, value: d.value }))
+    },
     title() {
       const key = this.form.configKey
       if(key){
@@ -410,6 +429,18 @@ export default {
         this.loading = false;
       });
     },
+    // 字典 site_config_visibility 的选项；旧后端没有该字典时为空数组
+    hasVisibility(row) {
+      return !!row && row.visibility !== undefined && row.visibility !== null &&
+        this.visibilityOptions.length > 0
+    },
+    handleVisibilityChange(row) {
+      updateConfig({ configId: row.configId, visibility: row.visibility }).then(() => {
+        this.$modal.msgSuccess("修改成功");
+      }).catch(() => {
+        this.getList();
+      });
+    },
     handleStatusChange(row){
       const data = {
         configId : row.configId,
@@ -434,6 +465,10 @@ export default {
         configType: "N",
         remark: ''
       };
+      // 支持 visibility 的后端：新增默认「后端配置」（最安全，不对外返回）
+      if (this.visibilityOptions.length > 0) {
+        this.form.visibility = 'backend';
+      }
       this.resetForm("form");
     },
     handleMenuSelect(index) {
