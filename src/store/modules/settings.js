@@ -130,13 +130,13 @@ function applyAppleMigration(themeObj) {
   }
 }
 
-// 读取浏览器中记住的主题：缺失、解析失败或结构非法都返回 undefined，由调用方回退默认主题
-function readStoredTheme() {
+// 浏览器本地只记一个主题 id（字符串），不写后端、不改站点/项目配置
+const THEME_STORAGE_KEY = 'layout-theme-id'
+
+function readStoredThemeId() {
   try {
-    const obj = JSON.parse(localStorage.getItem('layout-setting'))
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
-    if (typeof obj.sideTheme !== 'string' || !obj.sideTheme) return undefined
-    return obj
+    const v = localStorage.getItem(THEME_STORAGE_KEY)
+    return v ? String(v) : undefined
   } catch (e) {
     return undefined
   }
@@ -171,8 +171,8 @@ const mutations = {
     state.currentTheme = theme.id
     state.themeSwitchSeq += 1
     try {
-      localStorage.setItem("layout-setting", JSON.stringify(theme));
-    } catch (e) { /* 存储不可用（隐私模式/配额）时忽略，仅本次会话生效 */ }
+      localStorage.setItem(THEME_STORAGE_KEY, String(theme.id))
+    } catch (e) { /* 存储不可用时仅本次会话生效 */ }
     for(let key in defaultSettings){
       const value = theme[key]
       if(value){
@@ -225,14 +225,11 @@ const mutations = {
         site.layout_setting = merged;
 
         defSetting = !defSetting && merged.length > 0 ? merged[0] : defSetting;
-        const storageSetting = readStoredTheme()
-        if(storageSetting){
-          migrateGreenToIndustrial(storageSetting)
-          migrateMidnightToCyan(storageSetting)
-          migrateLightToDayBlue(storageSetting)
-          migrateDarkToTechBlue(storageSetting)
-          migrateLegacySidebarWidth(storageSetting)
-          defSetting = storageSetting
+        // 用户自己选过主题时以本地缓存的主题 id 为准；不在可选列表里则忽略，沿用默认
+        const storedId = readStoredThemeId()
+        const stored = storedId ? merged.find(m => String(m.id) === storedId) : undefined
+        if(stored){
+          defSetting = stored
         }
         if(defSetting){
           state.currentTheme = defSetting.id
