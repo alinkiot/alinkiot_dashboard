@@ -22,9 +22,13 @@
       <el-col :span="1.5">
         <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['system:dict:add']">新增</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="!selection.length" @click="handleBatchDelete" v-hasPermi="['system:dict:remove']">删除</el-button>
+      </el-col>
     </el-row>
 
-    <el-table v-loading="loading" :data="displayRows" row-key="dictCode" empty-text="暂无公共物模型">
+    <el-table v-loading="loading" :data="displayRows" row-key="dictCode" empty-text="暂无公共物模型" @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="50" align="center" fixed="left" />
       <el-table-column label="名称" prop="dictLabel" min-width="160" show-overflow-tooltip />
       <el-table-column label="字段数" align="center" width="90">
         <template slot-scope="{ row }">
@@ -55,12 +59,11 @@
           <span class="tt-secondary">{{ parseTime(row.updateTime || row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" fixed="right" width="290" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" fixed="right" width="220" class-name="small-padding fixed-width">
         <template slot-scope="{ row }">
           <el-button size="mini" type="text" icon="el-icon-edit" @click="handleEdit(row)" v-hasPermi="['system:dict:edit']">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-document-copy" @click="handleCopy(row)" v-hasPermi="['system:dict:add']">复制</el-button>
           <el-button size="mini" type="text" icon="el-icon-download" @click="handleExport(row)" v-hasPermi="['system:dict:export']">导出</el-button>
-          <el-button size="mini" type="text" icon="el-icon-delete" class="tt-remove" @click="handleDelete(row)" v-hasPermi="['system:dict:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -167,6 +170,7 @@ export default {
       saving: false,
       total: 0,
       dataList: [],
+      selection: [],
       fieldKeyword: '',
       queryParams: {
         pageNum: 1,
@@ -213,7 +217,12 @@ export default {
     onResize() {
       this.winWidth = window.innerWidth
     },
+    onSelectionChange(rows) {
+      this.selection = rows
+    },
     getList() {
+      // 翻页、搜索、刷新后清空选择
+      this.selection = []
       this.loading = true
       listData(this.queryParams).then(res => {
         this.dataList = res.rows || []
@@ -280,9 +289,24 @@ export default {
         this.afterChange()
       })
     },
-    handleDelete(row) {
-      this.$modal.confirm('是否确认删除公共物模型"' + row.dictLabel + '"？').then(() => delData(row.dictCode)).then(() => {
-        this.$modal.msgSuccess('删除成功')
+    // delData 的 URL 是 /system/dict_data/{dictCode}，批量支持情况未确认，这里逐条删除并汇总结果
+    handleBatchDelete() {
+      const rows = this.selection.slice()
+      if (!rows.length) return
+      const names = rows.slice(0, 3).map(r => '"' + r.dictLabel + '"').join('、') + (rows.length > 3 ? ' 等' : '')
+      this.$modal.confirm('将删除 ' + rows.length + ' 条公共物模型：' + names + '。是否确认删除？').then(async () => {
+        let ok = 0
+        let fail = 0
+        for (const r of rows) {
+          try {
+            await delData(r.dictCode)
+            ok++
+          } catch (e) {
+            fail++
+          }
+        }
+        if (fail) this.$modal.msgWarning('删除完成：成功 ' + ok + ' 条，失败 ' + fail + ' 条')
+        else this.$modal.msgSuccess('已删除 ' + ok + ' 条')
         this.afterChange()
       }).catch(() => {})
     },
@@ -364,7 +388,6 @@ export default {
 .tt-tag { margin-right: 4px; }
 .tt-secondary { color: #909399; font-size: 12px; }
 .tt-error { color: #f56c6c; }
-.tt-remove { color: #f56c6c; }
 .tt-drawer {
   padding: 0 20px 20px;
   overflow-y: auto;
