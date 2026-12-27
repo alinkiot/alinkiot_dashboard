@@ -1049,6 +1049,35 @@ body.theme-blue {
     }
   }
 
+  // 页面分页：桌面样式是绝对定位 + 固定高度，小屏会溢出。改为正常排布、居中、可换行。
+  .pagination-container {
+    height: auto;
+    padding: 8px 4px !important;
+    overflow: hidden;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .pagination-container .el-pagination {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    row-gap: 6px;
+    max-width: 100%;
+    padding: 0;
+    white-space: normal;
+
+    &.is-background .btn-prev,
+    &.is-background .btn-next,
+    &.is-background .el-pager li {
+      min-width: 28px;
+      margin: 0 3px;
+      padding: 0 4px;
+    }
+  }
+
   // 弹窗内分页：桌面样式是绝对定位靠右，手机上总条数会被挤出弹窗左边。
   // 改为正常排布、靠右、放不下时换行。
   body .el-dialog .pagination-container {

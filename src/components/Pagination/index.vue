@@ -4,9 +4,9 @@
       :background="background"
       :current-page.sync="currentPage"
       :page-size.sync="pageSize"
-      :layout="layout"
+      :layout="innerLayout"
       :page-sizes="pageSizes"
-      :pager-count="pagerCount"
+      :pager-count="innerPagerCount"
       :total="total"
       v-bind="$attrs"
       @size-change="handleSizeChange"
@@ -63,9 +63,19 @@ export default {
   },
   data() {
     return {
+      isSmall: false
     };
   },
   computed: {
+    // 小屏去掉 sizes / jumper，避免超出屏幕宽度
+    innerLayout() {
+      if (!this.isSmall) return this.layout
+      return this.layout.split(',').map(s => s.trim())
+        .filter(s => s && s !== 'sizes' && s !== 'jumper').join(', ')
+    },
+    innerPagerCount() {
+      return this.isSmall ? Math.min(this.pagerCount, 5) : this.pagerCount
+    },
     currentPage: {
       get() {
         return this.page
@@ -82,6 +92,20 @@ export default {
         this.$emit('update:limit', val)
       }
     }
+  },
+  created() {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      this.mql = window.matchMedia('(max-width: 768px)')
+      this.isSmall = this.mql.matches
+      this.onMediaChange = e => { this.isSmall = e.matches }
+      if (this.mql.addEventListener) this.mql.addEventListener('change', this.onMediaChange)
+      else this.mql.addListener(this.onMediaChange)
+    }
+  },
+  beforeDestroy() {
+    if (!this.mql) return
+    if (this.mql.removeEventListener) this.mql.removeEventListener('change', this.onMediaChange)
+    else this.mql.removeListener(this.onMediaChange)
   },
   methods: {
     handleSizeChange(val) {
