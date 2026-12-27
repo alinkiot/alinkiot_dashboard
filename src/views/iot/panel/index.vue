@@ -9,7 +9,7 @@
       </el-form-item>
       <el-form-item label="类型" prop="type">
         <el-select v-model="queryParams.type" placeholder="全部类型" clearable style="width: 120px">
-          <el-option v-for="t in typeOptions" :key="t.value" :label="t.label" :value="t.value" />
+          <el-option v-for="t in filterTypeOptions" :key="t.value" :label="t.label" :value="t.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态" prop="status">
@@ -36,7 +36,7 @@
         <el-col v-for="card in cards" :key="card.key" :xs="24" :sm="8" :md="8" :lg="6" :xl="6" class="pm-col">
           <div class="pm-card" :class="{ 'is-disabled': card.status === '1' }">
             <div class="pm-preview" @click="handlePreview(card)">
-              <span v-if="card.isDefault" class="pm-badge">默认样式</span>
+              <span v-if="card.isDefault || card.isBuiltin" class="pm-badge">{{ card.isDefault ? '默认样式' : '内置' }}</span>
               <!-- 默认面板：纯 CSS 示意，不挂载 defaultBox -->
               <div v-if="card.isDefault" class="pm-mock">
                 <div class="pm-mock-head"><i /><i /><i /></div>
@@ -44,6 +44,7 @@
                 <div class="pm-mock-chart"><s style="height: 40%" /><s style="height: 70%" /><s style="height: 55%" /><s style="height: 90%" /><s style="height: 65%" /><s style="height: 80%" /></div>
                 <div class="pm-mock-btns"><u /><u /></div>
               </div>
+              <div v-else-if="card.isBuiltin" class="pm-placeholder"><i :class="card.icon" /><span class="pm-file">内置面板</span></div>
               <img v-else-if="card.thumbSrc && !broken[card.key]" :src="card.thumbSrc" class="pm-img" alt="" @error="$set(broken, card.key, true)" />
               <div v-else class="pm-placeholder">
                 <i :class="card.icon" />
@@ -71,7 +72,7 @@
             <div class="pm-actions">
               <el-button size="mini" type="text" icon="el-icon-view" @click="handlePreview(card)">预览</el-button>
               <el-button size="mini" type="text" icon="el-icon-edit" :disabled="!card.row" @click="handleEdit(card)" v-hasPermi="['system:dict:edit']">编辑</el-button>
-              <el-button v-if="!card.isDefault" size="mini" type="text" icon="el-icon-delete" class="pm-remove" @click="handleDelete(card)" v-hasPermi="['system:dict:remove']">删除</el-button>
+              <el-button v-if="!card.isDefault && !card.isBuiltin" size="mini" type="text" icon="el-icon-delete" class="pm-remove" @click="handleDelete(card)" v-hasPermi="['system:dict:remove']">删除</el-button>
             </div>
           </div>
         </el-col>
@@ -90,6 +91,11 @@
             <div class="pm-mock-chart"><s style="height: 40%" /><s style="height: 70%" /><s style="height: 55%" /><s style="height: 90%" /><s style="height: 65%" /><s style="height: 80%" /></div>
             <div class="pm-mock-btns"><u /><u /></div>
           </div>
+        </div>
+        <div v-else-if="previewCard.isBuiltin" class="pm-pv-file">
+          <i :class="previewCard.icon" />
+          <p>内置面板（标识：{{ previewCard.value }}）</p>
+          <p class="pm-secondary">无可预览的页面文件，请以设备详情页的实际展示为准。</p>
         </div>
         <template v-else-if="previewCard.type === 'html'">
           <el-alert type="info" :closable="false" show-icon class="pm-pv-alert"
@@ -115,7 +121,7 @@
         <el-form-item label="名称" prop="dictLabel">
           <el-input v-model="form.dictLabel" placeholder="请输入面板名称" />
         </el-form-item>
-        <template v-if="!editingDefault">
+        <template v-if="!editingFixed">
           <el-form-item label="标识" prop="value">
             <el-input v-model="form.value" placeholder="全局唯一，产品的「品类」按此值关联，例如 dji_drone" />
           </el-form-item>
@@ -133,14 +139,14 @@
           </el-form-item>
         </template>
         <el-alert v-else type="info" :closable="false" show-icon class="pm-pv-alert"
-                  title="默认样式的标识与内容固定，仅可修改名称、备注、排序。" />
+                  :title="editingBuiltin ? '内置面板的标识与类型固定（标识：' + form.value + '），仅可修改名称、备注、排序、状态。' : '默认样式的标识与内容固定，仅可修改名称、备注、排序。'" />
         <el-row :gutter="12">
-          <el-col :span="editingDefault ? 24 : 12">
+          <el-col :span="editingFixed && !editingBuiltin ? 24 : 12">
             <el-form-item label="排序" prop="dictSort">
               <el-input-number v-model="form.dictSort" controls-position="right" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col v-if="!editingDefault" :span="12">
+          <el-col v-if="!editingFixed || editingBuiltin" :span="12">
             <el-form-item label="状态" prop="status">
               <el-radio-group v-model="form.status">
                 <el-radio v-for="d in dict.type.sys_normal_disable" :key="d.value" :label="d.value">{{ d.label }}</el-radio>
@@ -173,6 +179,7 @@ const DEFAULT_VALUE = 'default'
 
 const TYPE_META = {
   default: { label: '默认', tag: 'success', icon: 'el-icon-s-platform' },
+  builtin: { label: '内置', tag: 'success', icon: 'el-icon-set-up' },
   html: { label: 'HTML', tag: 'primary', icon: 'el-icon-s-management' },
   image: { label: '图片', tag: 'warning', icon: 'el-icon-picture-outline' },
   file: { label: '文件', tag: 'info', icon: 'el-icon-document' }
@@ -221,6 +228,7 @@ export default {
       ],
       open: false,
       editingDefault: false,
+      editingBuiltin: false,
       uploadKey: 0,
       form: {},
       rules: {
@@ -247,18 +255,25 @@ export default {
       if (this.form.type === 'image') return this.imageTypes
       return ['doc', 'xls', 'ppt', 'txt', 'pdf', 'csv', 'zip', 'html', 'htm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
     },
+    editingFixed() { return this.editingDefault || this.editingBuiltin },
+    filterTypeOptions() {
+      return [{ value: 'default', label: '默认' }, { value: 'builtin', label: '内置' }].concat(this.typeOptions)
+    },
     editTitle() {
       if (this.editingDefault) return '编辑默认样式'
+      if (this.editingBuiltin) return '编辑内置面板'
       return this.form.dictCode ? '编辑面板' : '新增面板'
     },
     allCards() {
       const defaultRow = this.dataList.find(r => this.isDefaultRow(r))
-      const first = this.buildCard(defaultRow || { dictLabel: '默认面板', dictValue: DEFAULT_VALUE, dictSort: 0, remark: '未在字典中找到 default 数据' }, true, !!defaultRow)
+      const first = this.buildCard(defaultRow || { dictLabel: '默认面板', dictValue: DEFAULT_VALUE, dictSort: 0, remark: '未在字典中找到 default 数据' }, 'default', !!defaultRow)
+      const bySort = (a, b) => (a.dictSort || 0) - (b.dictSort || 0)
+      const builtins = this.dataList.filter(r => this.isBuiltinRow(r)).sort(bySort).map(r => this.buildCard(r, 'builtin', true))
       const others = this.dataList
-        .filter(r => !this.isDefaultRow(r))
-        .sort((a, b) => (a.dictSort || 0) - (b.dictSort || 0))
-        .map(r => this.buildCard(r, false, true))
-      return [first].concat(others)
+        .filter(r => !this.isDefaultRow(r) && !this.isBuiltinRow(r))
+        .sort(bySort)
+        .map(r => this.buildCard(r, 'file', true))
+      return [first].concat(builtins, others)
     },
     cards() {
       const q = this.queryParams
@@ -284,29 +299,38 @@ export default {
   },
   methods: {
     onResize() { this.winWidth = window.innerWidth },
+    // 默认面板只认 dictValue === 'default'
     isDefaultRow(r) {
-      return r.dictValue === DEFAULT_VALUE || r.listClass === 'default'
+      return r.dictValue === DEFAULT_VALUE
+    },
+    // 内置面板：listClass=default 且 dictValue 不是 default、不是 JSON（如 ezviz、bpq），由代码/后端特殊处理
+    isBuiltinRow(r) {
+      return r.listClass === 'default' && r.dictValue !== DEFAULT_VALUE && !String(r.dictValue || '').trim().startsWith('{')
     },
     rowValue(r) {
       if (this.isDefaultRow(r)) return DEFAULT_VALUE
+      if (this.isBuiltinRow(r)) return String(r.dictValue || '').trim()
       try { return (parseMediaDict(r).value || '').trim() } catch (e) { return String(r.dictValue || '').trim() }
     },
-    buildCard(r, isDefault, exists) {
+    buildCard(r, kind, exists) {
+      const isDefault = kind === 'default'
+      const isBuiltin = kind === 'builtin'
       const card = {
         key: r.dictCode !== undefined ? 'c' + r.dictCode : 'default',
         row: exists ? r : null,
         isDefault,
+        isBuiltin,
         dictLabel: r.dictLabel,
         dictSort: r.dictSort === undefined ? 0 : r.dictSort,
         remark: r.remark,
         status: isDefault && !exists ? undefined : r.status,
-        value: DEFAULT_VALUE,
-        type: 'default',
+        value: isBuiltin ? String(r.dictValue || '').trim() : DEFAULT_VALUE,
+        type: isBuiltin ? 'builtin' : 'default',
         path: '',
         thumb: '',
         parseError: false
       }
-      if (!isDefault) {
+      if (!isDefault && !isBuiltin) {
         try {
           const m = parseMediaDict(r)
           card.value = m.value
@@ -322,7 +346,7 @@ export default {
       const meta = TYPE_META[card.type]
       card.typeLabel = meta.label
       card.typeTag = meta.tag
-      card.icon = meta.icon
+      card.icon = isBuiltin && card.value === 'ezviz' ? 'el-icon-video-camera' : meta.icon
       card.pathSrc = fullUrl(card.path)
       card.fileName = fileNameOf(card.path)
       // 图片类型用面板文件本身；其它类型用可选缩略图
@@ -350,6 +374,7 @@ export default {
     },
     handleAdd() {
       this.editingDefault = false
+      this.editingBuiltin = false
       this.resetForm0()
       this.open = true
       this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate())
@@ -359,10 +384,11 @@ export default {
       getData(card.row.dictCode).then(res => {
         const d = res.data || card.row
         this.editingDefault = card.isDefault
+        this.editingBuiltin = card.isBuiltin
         this.resetForm0()
         const base = { dictCode: d.dictCode, dictLabel: d.dictLabel, dictSort: d.dictSort, status: d.status, remark: d.remark }
-        if (card.isDefault) {
-          this.form = { ...this.form, ...base, _raw: d }
+        if (card.isDefault || card.isBuiltin) {
+          this.form = { ...this.form, ...base, value: card.value, _raw: d }
         } else {
           let m = { type: 'html', value: '', path: '' }
           try { m = parseMediaDict(d) } catch (e) { this.$modal.msgWarning('面板内容格式无效，请重新填写标识并上传文件') }
@@ -384,9 +410,10 @@ export default {
         if (!valid) return
         const f = this.form
         let data
-        if (this.editingDefault) {
-          // 默认样式：只改名称、备注、排序；dictValue、listClass 原样保留
+        if (this.editingFixed) {
+          // 默认样式只改名称、备注、排序；内置面板另可改状态；dictValue、listClass 原样保留
           data = { ...f._raw, dictLabel: f.dictLabel, remark: f.remark, dictSort: f.dictSort }
+          if (this.editingBuiltin) data.status = f.status
         } else {
           const media = { type: f.type, value: f.value.trim(), path: f.path }
           if (f.thumb) media.thumb = f.thumb
