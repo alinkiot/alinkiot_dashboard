@@ -89,8 +89,8 @@ export default {
 
 <style lang="scss" scoped>
 .clone-select { width: 100%; }
-.clone-error { color: #ff3b30; font-size: 13px; }
-.clone-table { width: 100%; }
+.clone-error { margin-top: 12px; color: #ff3b30; font-size: 13px; }
+.clone-table { width: 100%; margin-top: 12px; }
 ::v-deep .el-dialog { max-width: 94vw; }
 </style>
 
