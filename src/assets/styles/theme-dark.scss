@@ -57,6 +57,35 @@
     }
   }
 
+  // 组合输入框：prepend/append 内部的下拉/输入框继承了全局 .el-input__inner 的
+  // 8px 四角圆角，而深色主题下外层 .el-input-group 才是统一的圆角边框，
+  // 内部块背景又是 $input-bg，于是靠近输入框一侧的圆角会在接缝处露出缺口。
+  // 只保留外侧圆角，接缝一侧置直角。
+  .el-input-group--prepend {
+    > .el-input-group__prepend,
+    > .el-input-group__prepend .el-select .el-input__inner,
+    > .el-input-group__prepend .el-input__inner {
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+    }
+    > .el-input__inner {
+      border-top-left-radius: 0 !important;
+      border-bottom-left-radius: 0 !important;
+    }
+  }
+  .el-input-group--append {
+    > .el-input-group__append,
+    > .el-input-group__append .el-select .el-input__inner,
+    > .el-input-group__append .el-input__inner {
+      border-top-left-radius: 0 !important;
+      border-bottom-left-radius: 0 !important;
+    }
+    > .el-input__inner {
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+    }
+  }
+
   // --- Input Group unified look ---
   .el-input-group {
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
