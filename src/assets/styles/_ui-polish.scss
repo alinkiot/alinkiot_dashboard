@@ -833,6 +833,28 @@ body.theme-blue {
     overflow-y: auto;
   }
 
+  // 仪表盘：桌面是 calc(100vh - 顶栏) 固定高度 + overflow:hidden，窄屏下内部容器
+  // 又带 min-height:100vh，比可视区还高，底部被外层裁掉且滚不到。
+  // 手机上改为内容自然撑开，由 .app-main 纵向滚动，底部留出安全区。
+  #app .app-main .box {
+    height: auto;
+    overflow: visible;
+  }
+
+  #app .app-main .dashboard-screen {
+    height: auto;
+    min-height: calc(100vh - 64px);
+    min-height: calc(100dvh - 64px);
+    overflow: visible;
+  }
+
+  #app .app-main .dashboard-screen .screen-container {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
   #app .app-container {
     margin: 8px !important;
     padding: 14px !important;

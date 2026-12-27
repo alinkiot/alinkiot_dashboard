@@ -1632,7 +1632,6 @@ $text-dim: var(--sc-text-dim-color);
     font-weight: 600;
     color: $accent;
     background: rgba(var(--sc-accent-rgb), 0.16);
-    border-right: 1px solid rgba(var(--sc-accent-rgb), 0.35);
     i { margin-right: 6px; }
   }
 
