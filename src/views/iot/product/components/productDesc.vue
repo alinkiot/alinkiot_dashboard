@@ -16,6 +16,9 @@
     </div>
     <div v-if="over && editing" class="product-desc__warn">内容超过 {{ MAX_LEN }} 字符，无法保存，请精简后再保存。</div>
 
+    <el-alert v-if="saveError && editing" class="product-desc__alert" type="error" show-icon :closable="false"
+      title="保存失败，编辑内容已保留。若内容含单引号（'）或反斜杠（\），可能是后端尚未修复导致，可暂时去掉这些字符后重试，或联系后端。" />
+
     <div v-if="!editing" class="product-desc__view">
       <div v-if="value" class="md-body" v-html="html(value)"></div>
       <el-empty v-else description="暂无描述" :image-size="80">
@@ -54,7 +57,7 @@ export default {
     readonly: { type: Boolean, default: false }
   },
   data() {
-    return { MAX_LEN, editing: false, draft: '', pane: 'edit', saving: false, wide: window.innerWidth > 768 };
+    return { MAX_LEN, saveError: false, editing: false, draft: '', pane: 'edit', saving: false, wide: window.innerWidth > 768 };
   },
   computed: {
     value() { return this.product[DESC_FIELD] || ''; },
@@ -69,19 +72,27 @@ export default {
     startEdit() {
       this.draft = this.value;
       this.pane = 'edit';
+      this.saveError = false;
       this.editing = true;
     },
     cancel() {
       this.draft = this.value;
+      this.saveError = false;
       this.editing = false;
     },
     save() {
       if (this.over || this.saving) return;
       this.saving = true;
-      updateObject('product', { id: this.product.id, [DESC_FIELD]: this.draft }).then(() => {
+      this.saveError = false;
+      // 空内容传空串，绝不传 null；不对内容做任何转义
+      const text = this.draft == null ? '' : String(this.draft);
+      updateObject('product', { id: this.product.id, [DESC_FIELD]: text }).then(() => {
         this.$modal.msgSuccess('描述保存成功');
         this.editing = false;
         this.$emit('saved', this.draft);
+      }).catch(() => {
+        // 错误提示已由请求拦截器弹出，这里只保留编辑内容并显示行内说明
+        this.saveError = true;
       }).finally(() => { this.saving = false; });
     }
   }
@@ -91,6 +102,7 @@ export default {
 .product-desc {
   &__bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 8px; min-height: 28px; }
   &__count { margin-right: auto; font-size: 12px; color: var(--ui-text-tertiary, #909399); &.is-over { color: var(--ui-danger-text, #c02d26); } }
+  &__alert { margin-bottom: 8px; }
   &__warn { margin-bottom: 8px; font-size: 12px; color: var(--ui-danger-text, #c02d26); }
   &__split { display: flex; gap: 12px; align-items: stretch; > * { flex: 1; min-width: 0; } }
   &__input ::v-deep textarea { font-family: Menlo, Consolas, 'Courier New', monospace; font-size: 13px; }
