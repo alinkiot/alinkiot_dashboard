@@ -69,8 +69,7 @@ export default {
         {key: 'name', title: '产品名称', type: 'text'},
         {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
         {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
-        {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable},
-        {key: 'doc', title: '帮助文档', type: 'href'}
+        {key: 'status', title: '是否禁用', type: 'dict', options: this.dict.type.sys_normal_disable}
       ];
     this.load();
   },

@@ -32,7 +32,7 @@
   </div>
 </template>
 <script>
-// 产品「描述」tab：desc 字段存 Markdown。渲染用 markdown-it（html:false，原始 HTML 一律转义），
+// 产品「描述」tab：doc 字段存 Markdown（老数据是纯 URL，linkify 渲染为可点击链接）。渲染用 markdown-it（html:false，原始 HTML 一律转义），
 // 链接新窗口打开并加 rel=noopener；预览与编辑共用同一渲染实例。
 import MarkdownIt from 'markdown-it';
 import { updateObject } from '@/api/iot/table';

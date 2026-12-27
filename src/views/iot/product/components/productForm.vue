@@ -43,9 +43,6 @@
       <el-form-item label="产品图片" prop="img">
         <ImageUpload :limit=1 @input="handleFile" :value="form.img"/>
       </el-form-item>
-      <el-form-item label="说明链接" prop="doc">
-        <el-input v-model="form.doc" placeholder="请输入该设备说明文档"/>
-      </el-form-item>
       <el-form-item v-if="scopeSupported" label="共享范围" prop="scope">
         <el-radio-group v-model="form.scope" :disabled="!scopeEditable">
           <el-radio label="private">私有</el-radio>
@@ -144,7 +141,6 @@ export default {
         name: this.product.name,
         nodeType: this.product.nodeType,
         category: this.product.category,
-        doc : this.product.doc,
         status: this.product.status,
         img: this.product.img
       }
