@@ -30,15 +30,9 @@
     <el-table v-loading="loading" :data="displayRows" row-key="dictCode" empty-text="暂无公共物模型" @selection-change="onSelectionChange">
       <el-table-column type="selection" width="50" align="center" fixed="left" />
       <el-table-column label="名称" prop="dictLabel" min-width="160" show-overflow-tooltip />
-      <el-table-column label="字段数" align="center" width="90">
-        <template slot-scope="{ row }">
-          <el-tag v-if="row.parseError" size="mini" type="danger">格式错误</el-tag>
-          <span v-else>{{ row.fields.length }}</span>
-        </template>
-      </el-table-column>
       <el-table-column label="字段预览" min-width="260">
         <template slot-scope="{ row }">
-          <span v-if="row.parseError" class="tt-error">—</span>
+          <el-tag v-if="row.parseError" size="mini" type="danger">格式错误</el-tag>
           <span v-else-if="!row.fields.length" class="tt-secondary">无字段</span>
           <template v-else>
             <el-tag v-for="(f, i) in row.fields.slice(0, 3)" :key="i" size="mini" effect="plain" type="info" class="tt-tag">{{ f && (f.title || f.name) || '-' }}</el-tag>
