@@ -62,8 +62,9 @@ export default {
       this.onChange();
       this.loading = true;
       // 一次取全量（字典数据接口为分页接口，取较大页容量）
-      listData({ dictType: 'iot_product_thing', pageNum: 1, pageSize: 1000 }).then(res => {
-        this.options = res.rows || [];
+      listData({ dictType: 'iot_product_thing', pageNum: 1, pageSize: 1000, status: '0' }).then(res => {
+        // status '0' 为正常（启用）；后端已过滤，前端兜底，status 缺失视为启用
+        this.options = (res.rows || []).filter(o => o.status === undefined || o.status === null || o.status === '' || String(o.status) === '0');
       }).finally(() => { this.loading = false; });
     },
     onChange() {
