@@ -6,7 +6,6 @@
         <div v-if="item.remark" class="opt-remark" :title="item.remark">{{ item.remark }}</div>
       </el-option>
     </el-select>
-    <div v-if="current" class="clone-remark">备注：{{ current.remark || '--' }}</div>
     <div v-if="current && parseError" class="clone-error">{{ parseError }}</div>
     <el-table v-else-if="current" :data="fields" border size="small" max-height="360" class="clone-table" empty-text="该模板没有字段">
       <el-table-column label="标识符" prop="name" min-width="120" show-overflow-tooltip>
@@ -90,7 +89,6 @@ export default {
 
 <style lang="scss" scoped>
 .clone-select { width: 100%; }
-.clone-remark { margin: 10px 0; color: #86868b; font-size: 13px; word-break: break-all; }
 .clone-error { color: #ff3b30; font-size: 13px; }
 .clone-table { width: 100%; }
 ::v-deep .el-dialog { max-width: 94vw; }
