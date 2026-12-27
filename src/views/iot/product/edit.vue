@@ -26,6 +26,9 @@
       <el-tab-pane label="Topic 列表" name="topicTab">
         <TopicEditor :readonly="readonly" table="product" :id="productId" />
       </el-tab-pane>
+      <el-tab-pane v-if="hasDesc" label="描述" name="descTab">
+        <ProductDesc :product="product" :readonly="readonly" @saved="onDescSaved" />
+      </el-tab-pane>
     </el-tabs>
   </div>
 </template>
@@ -37,6 +40,7 @@ import ThingEditor from "./components/thingEditor";
 import ExtendEditor from "./components/extendEditor";
 import ControlEditor from "./components/controlEditor";
 import TopicEditor from "./components/topicEditor";
+import ProductDesc from "./components/productDesc";
 import {updateObject} from "@/api/iot/table";
 import {cloneProduct} from "@/api/iot/product";
 import {isForeignPublic, CLONE_TIP, FOREIGN_PRIVATE_TIP} from "./components/productShare";
@@ -56,6 +60,7 @@ export default {
     ExtendEditor,
     ControlEditor,
     TopicEditor,
+    ProductDesc,
     ImageUpload
   },
   data() {
@@ -98,6 +103,10 @@ export default {
     cloneTip() {
       return this.product && this.product.scope === 'public' ? CLONE_TIP : FOREIGN_PRIVATE_TIP;
     },
+    // 老环境产品对象没有 desc 键时不显示「描述」tab
+    hasDesc() {
+      return !!this.product && Object.prototype.hasOwnProperty.call(this.product, 'desc');
+    },
     readonly() {
       return isForeignPublic(this.product);
     }
@@ -120,6 +129,10 @@ export default {
       if (!this.product || !this.product.name || this.$route.name !== 'ProductEdit') return;
       // 详情页固定使用「文档」图标，与产品列表菜单的图标区分
       updateDetailTag(this, this.product.name, 'iot/product/index', 'documentation');
+    },
+    onDescSaved() {
+      // 刷新详情，onload 会回填 product
+      if (this.$refs.baseInfo && this.$refs.baseInfo.load) this.$refs.baseInfo.load();
     },
     handleTabClick(tab, event) {
     },
