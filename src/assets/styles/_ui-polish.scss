@@ -1050,15 +1050,17 @@ body.theme-blue {
   }
 
   // 页面分页：桌面样式是绝对定位 + 固定高度，小屏会溢出。改为正常排布、居中、可换行。
-  .pagination-container {
+  // 加 body 前缀提高优先级：alinkiot.scss 在本文件之后加载，其 .pagination-container{height:25px;padding:...!important}
+  // 同优先级会覆盖这里，导致高度被锁成 25px 而 overflow:hidden 把按钮下半截裁掉。
+  body .pagination-container {
     height: auto;
     padding: 8px 4px !important;
-    overflow: hidden;
+    overflow: visible;
     max-width: 100%;
     box-sizing: border-box;
   }
 
-  .pagination-container .el-pagination {
+  body .pagination-container .el-pagination {
     position: static;
     display: flex;
     flex-wrap: wrap;
