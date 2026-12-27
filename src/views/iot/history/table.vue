@@ -102,6 +102,7 @@ export default {
   methods: {
     /** 查询列表 */
     getList() {
+        this.loading = true;
         const dateRange = getDateRange(this.params);
         this.queryParams["createTime[begin]"] = dateRange[0];
         this.queryParams["createTime[end]"] = dateRange[1];
@@ -122,11 +123,15 @@ export default {
             getObject('rule', alarms.join(',')).then(response => {
               this.loading = false;
               this.tableList = setAlarms(rows, response.data);
+            }).catch(() => {
+              this.loading = false;
             })
           }else{
             this.loading = false;
             this.tableList = rows;
           }
+        }).catch(() => {
+          this.loading = false;
         });
     },
     /** 搜索按钮操作 */
