@@ -1,7 +1,10 @@
 <template>
   <el-dialog title="克隆公共库" :visible="visible" width="760px" append-to-body class="thing-clone-dialog" @update:visible="$emit('update:visible', $event)" @open="onOpen">
-    <el-select v-model="selectedCode" filterable clearable placeholder="请选择模板标签" :loading="loading" class="clone-select" @change="onChange">
-      <el-option v-for="item in options" :key="item.dictCode" :label="item.dictLabel" :value="item.dictCode" />
+    <el-select v-model="selectedCode" filterable clearable placeholder="请选择模板标签" :loading="loading" class="clone-select" popper-class="thing-clone-popper" :filter-method="filterOptions" @visible-change="onVisibleChange" @change="onChange">
+      <el-option v-for="item in filteredOptions" :key="item.dictCode" :label="item.dictLabel" :value="item.dictCode">
+        <div class="opt-label">{{ item.dictLabel }}</div>
+        <div v-if="item.remark" class="opt-remark" :title="item.remark">{{ item.remark }}</div>
+      </el-option>
     </el-select>
     <div v-if="current" class="clone-remark">备注：{{ current.remark || '--' }}</div>
     <div v-if="current && parseError" class="clone-error">{{ parseError }}</div>
@@ -36,9 +39,22 @@ export default {
   name: "ThingCloneDialog",
   props: { visible: Boolean },
   data() {
-    return { loading: false, options: [], selectedCode: undefined, current: null, fields: [], parseError: '' };
+    return { loading: false, options: [], keyword: '', selectedCode: undefined, current: null, fields: [], parseError: '' };
+  },
+  computed: {
+    filteredOptions() {
+      const k = this.keyword.trim().toLowerCase();
+      if (!k) return this.options;
+      return this.options.filter(o => String(o.dictLabel || '').toLowerCase().includes(k) || String(o.remark || '').toLowerCase().includes(k));
+    }
   },
   methods: {
+    filterOptions(q) {
+      this.keyword = q || '';
+    },
+    onVisibleChange(v) {
+      if (v) this.keyword = '';
+    },
     show(v) {
       return v === undefined || v === null || v === '' ? '--' : v;
     },
@@ -78,4 +94,26 @@ export default {
 .clone-error { color: #ff3b30; font-size: 13px; }
 .clone-table { width: 100%; }
 ::v-deep .el-dialog { max-width: 94vw; }
+</style>
+
+<style lang="scss">
+.thing-clone-popper .el-select-dropdown__item {
+  height: auto;
+  line-height: 1.4;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  .opt-label {
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .opt-remark {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #909399;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 </style>
