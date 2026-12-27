@@ -202,9 +202,13 @@ export function filterDynamicRoutes(routes) {
 
 export const loadView = (view) => {
   if (process.env.NODE_ENV === 'development') {
-    return (resolve) => require([`@/views/${view}.vue`], resolve).catch(() => {
-      require([`@/views/${view}/index.vue`], resolve)
-    })
+    // 注意：这里不能 return Promise。vue-router 会把返回的 Promise 的结果也当作组件 resolve，
+    // 回退到 {view}/index.vue 时，catch 回调返回 undefined 会抢先 resolve(undefined) 导致路由永久卡住。
+    return (resolve) => {
+      require([`@/views/${view}.vue`], resolve).catch(() => {
+        require([`@/views/${view}/index.vue`], resolve)
+      })
+    }
   } else {
     return () => import(`@/views/${view}.vue`).catch(() => import(`@/views/${view}/index.vue`))
   }
