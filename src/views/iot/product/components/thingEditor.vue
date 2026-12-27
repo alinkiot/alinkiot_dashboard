@@ -97,7 +97,7 @@
     </el-dialog>
     <DictDialog :open="openShareThing" :default="shareThing" dictType="iot_product_thing" />
     <el-dialog title="克隆公共库" :visible.sync="openCloneThing">
-      <DictTable dictType="iot_product_thing" :buttons="buttons" @click="selectThing" />
+      <DictTable dictType="iot_product_thing" simple :buttons="buttons" @click="selectThing" />
     </el-dialog>
 
   </div>

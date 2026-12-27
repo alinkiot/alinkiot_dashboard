@@ -31,7 +31,23 @@
         :showSearch.sync="showSearch"
         @queryTable="getList"/>
     </el-row>
-    <el-table v-loading="loading" :data="displayRows" row-key="dictCode" class="dict-data-table" empty-text="暂无字典数据">
+    <el-table v-if="simple" v-loading="loading" :data="dataList" row-key="dictCode" class="dict-data-table" empty-text="暂无字典数据">
+      <el-table-column label="字典编码" prop="dictCode" min-width="140" show-overflow-tooltip>
+        <template slot-scope="scope">{{ scope.row.dictCode || '--' }}</template>
+      </el-table-column>
+      <el-table-column label="标签" prop="dictLabel" min-width="140" show-overflow-tooltip>
+        <template slot-scope="scope">{{ scope.row.dictLabel || '--' }}</template>
+      </el-table-column>
+      <el-table-column label="备注" prop="remark" min-width="200" show-overflow-tooltip>
+        <template slot-scope="scope">{{ scope.row.remark || '--' }}</template>
+      </el-table-column>
+      <el-table-column v-if="buttons.length" label="操作" align="center" class-name="small-padding fixed-width" fixed="right" :width="Math.max(150, buttons.length * 75)">
+        <template slot-scope="scope">
+          <el-button v-for="button in buttons" :key="button.key" size="mini" type="text" :icon="button.icon" @click="handleClick(button, scope.row)">{{button.title}}</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <el-table v-else v-loading="loading" :data="displayRows" row-key="dictCode" class="dict-data-table" empty-text="暂无字典数据">
       <el-table-column label="编码" align="center" prop="dictCode" width="80">
         <template slot-scope="scope"><span class="dict-secondary">{{ scope.row.dictCode }}</span></template>
       </el-table-column>
@@ -129,6 +145,11 @@ export default {
     buttons: {
       type: Array,
       default: function() { return [] }
+    },
+    // 精简模式：只显示字典编码、标签、备注（克隆弹窗用）
+    simple: {
+      type: Boolean,
+      default: false
     },
     showToolbar: {
       type: Boolean,
