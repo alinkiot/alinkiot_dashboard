@@ -189,6 +189,8 @@ export default {
         this.tableList = rows;
         this.total = total;
         this.loading = false;
+      }).catch(() => {
+        this.loading = false;
       });
     },
     // 取消按钮

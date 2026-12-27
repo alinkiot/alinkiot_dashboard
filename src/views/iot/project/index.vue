@@ -385,6 +385,8 @@ export default {
         this.total = response.total;
         this.loading = false;
         this.loadOwnerNames(response.rows);
+      }).catch(() => {
+        this.loading = false;
       });
     },
     // 取消按钮

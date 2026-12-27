@@ -235,6 +235,8 @@ export default {
         this.noticeList = response.rows;
         this.total = response.total;
         this.loading = false;
+      }).catch(() => {
+        this.loading = false;
       });
     },
     // 取消按钮

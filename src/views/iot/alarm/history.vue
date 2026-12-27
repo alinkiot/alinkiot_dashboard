@@ -197,12 +197,16 @@ export default {
             this.tableList = rows;
             this.total = total;
             this.loading = false;
+          }).catch(() => {
+            this.loading = false;
           });
         }else{
           this.tableList = rows;
           this.total = total;
           this.loading = false;
         }
+      }).catch(() => {
+        this.loading = false;
       });
     },
     selectDeviceDone(device) {

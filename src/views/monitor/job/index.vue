@@ -350,6 +350,8 @@ export default {
         this.jobList = response.rows;
         this.total = response.total;
         this.loading = false;
+      }).catch(() => {
+        this.loading = false;
       });
     },
     // 任务组名字典翻译

@@ -275,18 +275,24 @@ export default {
           getDevChildren(query).then(response => {
             const rows = response.rows;
             that.formatTableList(that, response.total, rows);
+          }).catch(() => {
+            that.loading = false;
           });
         } else if(query.scene){
           //根据场景查询
           queryDevByScene(query).then(response => {
             const rows = response.rows;
             that.formatTableList(that, response.total, rows);
+          }).catch(() => {
+            that.loading = false;
           })
         }else{
           //查所有设备
           queryObject(this.table, query).then(response => {
             const rows = response.rows;
             that.formatTableList(that, response.total, rows);
+          }).catch(() => {
+            that.loading = false;
           });
         }
       }else{
@@ -357,6 +363,8 @@ export default {
             Fun(online, products)
           })
         })
+      }).catch(() => {
+        that.loading = false;
       });
     },
     // 多选框选中数据

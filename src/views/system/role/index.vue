@@ -323,7 +323,9 @@ export default {
           this.total = response.total;
           this.loading = false;
         }
-      );
+      ).catch(() => {
+        this.loading = false;
+      });
     },
     /** 查询菜单树结构 */
     getMenuTreeselect() {

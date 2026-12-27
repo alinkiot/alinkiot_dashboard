@@ -472,7 +472,9 @@ export default {
           this.total = response.total;
           this.loading = false;
         }
-      );
+      ).catch(() => {
+        this.loading = false;
+      });
     },
     /** 查询没有部门的用户：接口不支持按“无部门”筛选，先拉全量再本地过滤分页 */
     getNoDeptList() {
