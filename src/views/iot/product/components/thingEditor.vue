@@ -2,8 +2,8 @@
   <div>
     <el-button-group v-if="!readonly" style="margin-bottom:12px;">
       <el-button size="small" type="primary" @click="openThingDialog" icon="el-icon-plus">新增</el-button>
-      <el-button size="small" type="primary" @click="openCloneThing=true" icon="el-icon-s-goods">克隆</el-button>
-      <el-button size="small" type="primary"
+      <el-button v-if="!standalone" size="small" type="primary" @click="openCloneThing=true" icon="el-icon-s-goods">克隆</el-button>
+      <el-button v-if="!standalone" size="small" type="primary"
                  @click="openShareDialog"
                  icon="el-icon-share"
                  v-hasPermi="['system:dict:add']">分享</el-button>
@@ -120,6 +120,11 @@ export default {
     },
     product: {
       type: Object
+    },
+    // 独立模式（公共物模型页使用）：隐藏依赖产品的「克隆」「分享」按钮，默认 false 保持原行为
+    standalone: {
+      type: Boolean,
+      default: false
     },
     tabThing: {
       type : Array,
