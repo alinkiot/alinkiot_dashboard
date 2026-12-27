@@ -200,6 +200,13 @@ export default {
 
   .mobile .fixed-header {
     width: 100%;
+    transition: none;
+  }
+
+  // 刷新首帧 device 先为 desktop，mounted 后才切 mobile；此时 withoutAnimation 生效，
+  // 需禁用 .fixed-header 的 width 过渡（scoped 样式后加载，在此保证优先级）。
+  .withoutAnimation .fixed-header {
+    transition: none;
   }
 </style>
 
