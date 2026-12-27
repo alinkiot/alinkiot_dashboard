@@ -36,7 +36,7 @@ import {getDevHisLast, getObject} from "@/api/iot/table";
 import { deviceControl } from "@/api/iot/system";
 import DefaultBox from "../boards/defaultBox.vue";
 import SceneHtml from "@/views/iot/scene/components/sceneHtml.vue";
-import { parseMediaDict } from "@/utils/dict/media";
+import { tryParsePanelDict } from "@/utils/dict/media";
 
 
 export default {
@@ -72,33 +72,27 @@ export default {
     };
   },
   computed: {
-    htmlPanel() {
-      if (!this.product) return "";
-      const panels = this.dict.type.iot_product_mgr.filter(item =>
-        item.raw && item.raw.listClass === "file"
-      );
-      const panel = panels.find(item => item.value === this.product.category);
-      try {
-        if (panel) {
-          const media = parseMediaDict(panel.raw);
-          return media.type === "html" ? media.path : "";
-        }
-        return "";
-      } catch (error) {
-        console.error("产品面板字典格式无效", error);
-        return "";
+    // 当前产品 category 对应的面板字典项（新旧格式统一解析，不看 listClass）
+    panelDef() {
+      if (!this.product) return null;
+      const items = this.dict.type.iot_product_mgr || [];
+      for (const item of items) {
+        const panel = item.raw && tryParsePanelDict(item.raw);
+        if (panel && panel.value === this.product.category) return panel;
       }
+      return null;
+    },
+    // 只有 html 类型面板交给 sceneHtml；builtin（ezviz、bpq 等）暂无本地组件，保持“面板未定义”空态
+    htmlPanel() {
+      const panel = this.panelDef;
+      return panel && panel.type === "html" ? panel.path : "";
     },
     // 是否显示下载按钮：特产品面板（有文件）时显示
     showDownloadBtn() {
       if (!this.product || !this.product.category || this.product.category === 'default') {
         return false;
       }
-      const panels = this.dict.type.iot_product_mgr.filter(item =>
-        item.raw && item.raw.listClass === "file"
-      );
-      const panel = panels.find(item => item.value === this.product.category);
-      return !!panel && !!this.htmlPanel;
+      return !!this.htmlPanel;
     }
   },
   created() {
