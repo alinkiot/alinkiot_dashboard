@@ -41,6 +41,7 @@ import ExtendEditor from "./components/extendEditor";
 import ControlEditor from "./components/controlEditor";
 import TopicEditor from "./components/topicEditor";
 import ProductDesc from "./components/productDesc";
+import {DESC_FIELD} from "./components/productDescField";
 import {updateObject} from "@/api/iot/table";
 import {cloneProduct} from "@/api/iot/product";
 import {isForeignPublic, CLONE_TIP, FOREIGN_PRIVATE_TIP} from "./components/productShare";
@@ -103,9 +104,9 @@ export default {
     cloneTip() {
       return this.product && this.product.scope === 'public' ? CLONE_TIP : FOREIGN_PRIVATE_TIP;
     },
-    // 老环境产品对象没有 desc 键时不显示「描述」tab
+    // 老环境产品对象没有描述字段（DESC_FIELD）时不显示「描述」tab
     hasDesc() {
-      return !!this.product && Object.prototype.hasOwnProperty.call(this.product, 'desc');
+      return !!this.product && Object.prototype.hasOwnProperty.call(this.product, DESC_FIELD);
     },
     readonly() {
       return isForeignPublic(this.product);

@@ -36,8 +36,7 @@
 // 链接新窗口打开并加 rel=noopener；预览与编辑共用同一渲染实例。
 import MarkdownIt from 'markdown-it';
 import { updateObject } from '@/api/iot/table';
-
-const MAX_LEN = 60000; // TEXT 上限约 64KB
+import { DESC_FIELD, DESC_MAX_LEN as MAX_LEN } from './productDescField';
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 const defaultLinkOpen = md.renderer.rules.link_open || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
@@ -58,7 +57,7 @@ export default {
     return { MAX_LEN, editing: false, draft: '', pane: 'edit', saving: false, wide: window.innerWidth > 768 };
   },
   computed: {
-    value() { return this.product.desc || ''; },
+    value() { return this.product[DESC_FIELD] || ''; },
     canEdit() { return !this.readonly && !!this.product.id && this.$auth.hasPermi('system:product:edit'); },
     over() { return this.draft.length > MAX_LEN; }
   },
@@ -79,7 +78,7 @@ export default {
     save() {
       if (this.over || this.saving) return;
       this.saving = true;
-      updateObject('product', { id: this.product.id, desc: this.draft }).then(() => {
+      updateObject('product', { id: this.product.id, [DESC_FIELD]: this.draft }).then(() => {
         this.$modal.msgSuccess('描述保存成功');
         this.editing = false;
         this.$emit('saved', this.draft);
