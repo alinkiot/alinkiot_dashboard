@@ -43,7 +43,7 @@
       <el-form-item label="产品图片" prop="img">
         <ImageUpload :limit=1 @input="handleFile" :value="form.img"/>
       </el-form-item>
-      <el-form-item label="说明链接" prop="doc">
+      <el-form-item label="文档链接" prop="doc">
         <el-input v-model="form.doc" placeholder="请输入该设备说明文档"/>
       </el-form-item>
       <el-form-item v-if="scopeSupported" label="共享范围" prop="scope">

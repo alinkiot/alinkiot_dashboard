@@ -123,7 +123,7 @@ export default {
       {key: 'nodeType', title: '设备类型', type: 'dict', options: this.dict.type.iot_node_type, showLabel: true},
       {key: 'category', title: '产品面板', type: 'dict', options: this.dict.type.iot_product_mgr},
       {key: 'protocol', title: '协议标识', type: 'dict', options: this.dict.type.iot_protocol_id, showLabel: true},
-      {key: 'doc', title: '帮助文档', type: 'href'}
+      {key: 'doc', title: '文档链接', type: 'href'}
     ];
     this.load();
   },
