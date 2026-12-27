@@ -16,13 +16,13 @@
         :menuQuery='menuQuery'
         @queryTable="getList"/>
       <el-table v-loading="loading" :data="tableList" stripe>
-        <el-table-column  align="center" fixed="left" label="设备名称" prop="device.name">
+        <el-table-column  align="center" fixed="left" label="设备名称" prop="device.name" min-width="120">
           <template slot-scope="scope">
             {{scope.row.device.name}}
           </template>
         </el-table-column>
-        <el-table-column  align="center" fixed="left" label="设备地址" prop="addr"/>
-        <el-table-column  align="center" fixed="left" label="采集时间" prop="createtime">
+        <el-table-column  align="center" :fixed="isMobile ? false : 'left'" label="设备地址" prop="addr" min-width="120"/>
+        <el-table-column  align="center" :fixed="isMobile ? false : 'left'" label="采集时间" prop="createtime" min-width="170">
           <template slot-scope="scope">
             <span v-if="scope.row.createtime">{{ parseTime(scope.row.createtime) }}</span>
             <span v-else>-</span>
@@ -35,12 +35,13 @@
             :label="item.thing.title" v-if="item.visible">
           <el-table-column
             align="center"
+            min-width="100"
             :prop="item.thing.name"
             :label="item.thing.unit"
             :formatter="formatRow">
           </el-table-column>
         </el-table-column>
-        <el-table-column  align="center" label="告警状态" prop="levels" fixed="right" class-name="small-padding fixed-width">
+        <el-table-column  align="center" label="告警状态" prop="levels" :fixed="isMobile ? false : 'right'" min-width="120" class-name="small-padding fixed-width">
           <template slot-scope="scope">
             <div v-if="scope.row.levels && scope.row.levels.length > 0">
                 <dict-tag style="margin:5px;" v-for="item in scope.row.levels" :key="item.level"
@@ -93,6 +94,8 @@ export default {
     };
     return {
       table: 'history',
+      // 手机屏：只固定首列，其余列随表体横向滑动，避免固定列占满屏宽
+      isMobile: window.innerWidth <= 768,
       desc: '实时数据',
       // 遮罩层
       loading: false,

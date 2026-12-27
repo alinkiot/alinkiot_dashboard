@@ -30,12 +30,13 @@
             :label="item.thing.title" v-if="item.visible">
           <el-table-column
               align="center"
+              min-width="100"
               :prop="item.thing.name"
               :label="item.thing.unit"
               :formatter="formatRow">
           </el-table-column>
         </el-table-column>
-        <el-table-column label="告警状态" align="center" fixed="right" class-name="small-padding fixed-width">
+        <el-table-column label="告警状态" align="center" :fixed="isMobile ? false : 'right'" min-width="120" class-name="small-padding fixed-width">
           <template slot-scope="scope">
             <div v-if="scope.row.levels && scope.row.levels.length > 0">
               <dict-tag style="margin:5px;" v-for="item in scope.row.levels" :key="item.level"
@@ -74,6 +75,8 @@ export default {
   data() {
     return {
       table: 'history',
+      // 手机屏：告警列不固定，随表体横向滑动
+      isMobile: window.innerWidth <= 768,
       desc: '历史数据',
       // 遮罩层
       loading: false,
