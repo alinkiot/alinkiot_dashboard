@@ -233,6 +233,8 @@ export default {
         this.tableList = response.rows;
         this.total = response.total;
         this.loading = false;
+      }).catch(() => {
+        this.loading = false;
       });
     },
     // 表单重置

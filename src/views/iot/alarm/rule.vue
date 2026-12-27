@@ -329,6 +329,8 @@ export default {
             this.products.push(products)
           }
           callback(this.products)
+        }).catch(() => {
+          this.loading = false;
         });
       } else {
         this.products = [];
@@ -379,6 +381,8 @@ export default {
             that.loading = false;
           })
         });
+      }).catch(() => {
+        this.loading = false;
       });
     },
     // 取消按钮

@@ -24,7 +24,7 @@
       </el-form-item>
     </el-form>
     <el-row>
-      <el-table @row-click="clickRow" ref="table" :data="userList" @selection-change="handleSelectionChange" height="260px">
+      <el-table v-loading="loading" @row-click="clickRow" ref="table" :data="userList" @selection-change="handleSelectionChange" height="260px">
         <el-table-column type="selection" width="55"></el-table-column>
         <el-table-column label="用户名称" prop="userName" :show-overflow-tooltip="true" />
         <el-table-column label="用户昵称" prop="nickName" :show-overflow-tooltip="true" />
@@ -70,6 +70,8 @@ export default {
     return {
       // 遮罩层
       visible: false,
+      // 列表加载遮罩
+      loading: false,
       // 选中数组值
       userIds: [],
       // 总条数
@@ -102,9 +104,13 @@ export default {
     },
     // 查询表数据
     getList() {
+      this.loading = true;
       unallocatedUserList(this.queryParams).then(res => {
         this.userList = res.rows;
         this.total = res.total;
+        this.loading = false;
+      }).catch(() => {
+        this.loading = false;
       });
     },
     /** 搜索按钮操作 */

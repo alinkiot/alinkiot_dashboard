@@ -299,6 +299,8 @@ export default {
           this.total = total;
           this.loading = false;
         }
+      }).catch(() => {
+        this.loading = false;
       });
     },
     selectProjectDone(project) {

@@ -408,6 +408,8 @@ export default {
         this.configList = response.rows;
         this.total = response.total;
         this.loading = false;
+      }).catch(() => {
+        this.loading = false;
       });
     },
     handleStatusChange(row){

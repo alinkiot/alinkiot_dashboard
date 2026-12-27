@@ -91,7 +91,9 @@ export default {
           this.list = response.rows;
           this.total = response.total;
         }
-      );
+      ).catch(() => {
+        this.loading = false;
+      });
     },
     formatRow(row, column) {
       switch (column.property){

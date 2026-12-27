@@ -150,13 +150,19 @@ export default {
               getObject('rule', alarms.join(',')).then(response => {
                 this.loading = false;
                 this.tableList = setAlarms(rows, response.data);
+              }).catch(() => {
+                this.loading = false;
               })
             }else{
               this.loading = false;
               this.tableList = rows;
             }
+          }).catch(() => {
+            this.loading = false;
           });
         }
+      }).catch(() => {
+        this.loading = false;
       })
     },
     deviceChange(product) {

@@ -181,7 +181,9 @@ export default {
           this.dataList = this.allPerms;
           this.total = this.dataList.length;
         }
-      );
+      ).catch(() => {
+        this.loading = false;
+      });
     },
     matchPermission(permissionList) {
       const dict = this.dict.type['sys_permission'];
