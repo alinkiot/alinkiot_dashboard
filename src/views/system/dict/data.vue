@@ -13,6 +13,7 @@
           size="small"
           icon="el-icon-plus"
           @click="handleAdd"
+          v-if="dictType !== 'iot_product_mgr'"
           v-hasPermi="['system:dict:add']"
         >新增</el-button>
       </div>

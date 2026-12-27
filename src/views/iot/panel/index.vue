@@ -169,7 +169,7 @@
 <script>
 import { listData, getData, addData, updateData, delData } from '@/api/system/dict/data'
 import { queryObject } from '@/api/iot/table'
-import { parseMediaDict } from '@/utils/dict/media'
+import { parsePanelDict, tryParsePanelDict, buildPanelValue } from '@/utils/dict/media'
 import { isExternal } from '@/utils/validate'
 import FileUpload from '@/components/FileUpload/index.vue'
 import SceneHtml from '@/views/iot/scene/components/sceneHtml.vue'
@@ -299,18 +299,20 @@ export default {
   },
   methods: {
     onResize() { this.winWidth = window.innerWidth },
-    // 默认面板只认 dictValue === 'default'
+    // 新旧格式统一解析（旧：普通字符串=builtin；新：JSON）。不看 listClass
+    // 默认面板：type=builtin 且 value=default
     isDefaultRow(r) {
-      return r.dictValue === DEFAULT_VALUE
+      const p = tryParsePanelDict(r)
+      return !!p && p.type === 'builtin' && p.value === DEFAULT_VALUE
     },
-    // 内置面板：listClass=default 且 dictValue 不是 default、不是 JSON（如 ezviz、bpq），由代码/后端特殊处理
+    // 内置面板：type=builtin 且 value 不是 default（如 ezviz、bpq）
     isBuiltinRow(r) {
-      return r.listClass === 'default' && r.dictValue !== DEFAULT_VALUE && !String(r.dictValue || '').trim().startsWith('{')
+      const p = tryParsePanelDict(r)
+      return !!p && p.type === 'builtin' && p.value !== DEFAULT_VALUE
     },
     rowValue(r) {
-      if (this.isDefaultRow(r)) return DEFAULT_VALUE
-      if (this.isBuiltinRow(r)) return String(r.dictValue || '').trim()
-      try { return (parseMediaDict(r).value || '').trim() } catch (e) { return String(r.dictValue || '').trim() }
+      const p = tryParsePanelDict(r)
+      return p ? p.value : String(r.dictValue || '').trim()
     },
     buildCard(r, kind, exists) {
       const isDefault = kind === 'default'
@@ -324,15 +326,21 @@ export default {
         dictSort: r.dictSort === undefined ? 0 : r.dictSort,
         remark: r.remark,
         status: isDefault && !exists ? undefined : r.status,
-        value: isBuiltin ? String(r.dictValue || '').trim() : DEFAULT_VALUE,
+        value: DEFAULT_VALUE,
         type: isBuiltin ? 'builtin' : 'default',
         path: '',
         thumb: '',
         parseError: false
       }
-      if (!isDefault && !isBuiltin) {
+      if (isBuiltin && exists) {
+        const m = tryParsePanelDict(r)
+        card.value = m.value
+        card.thumb = m.thumb || ''
+      } else if (isDefault && exists) {
+        card.thumb = (tryParsePanelDict(r) || {}).thumb || ''
+      } else if (!isDefault && !isBuiltin) {
         try {
-          const m = parseMediaDict(r)
+          const m = parsePanelDict(r)
           card.value = m.value
           card.type = m.type
           card.path = m.path
@@ -388,10 +396,10 @@ export default {
         this.resetForm0()
         const base = { dictCode: d.dictCode, dictLabel: d.dictLabel, dictSort: d.dictSort, status: d.status, remark: d.remark }
         if (card.isDefault || card.isBuiltin) {
-          this.form = { ...this.form, ...base, value: card.value, _raw: d }
+          this.form = { ...this.form, ...base, value: card.value, thumb: card.thumb || '', _raw: d }
         } else {
           let m = { type: 'html', value: '', path: '' }
-          try { m = parseMediaDict(d) } catch (e) { this.$modal.msgWarning('面板内容格式无效，请重新填写标识并上传文件') }
+          try { m = parsePanelDict(d) } catch (e) { this.$modal.msgWarning('面板内容格式无效，请重新填写标识并上传文件') }
           this.form = { ...this.form, ...base, value: m.value, type: m.type, path: m.path, thumb: m.thumb || '', _raw: d }
         }
         this.open = true
@@ -411,12 +419,18 @@ export default {
         const f = this.form
         let data
         if (this.editingFixed) {
-          // 默认样式只改名称、备注、排序；内置面板另可改状态；dictValue、listClass 原样保留
-          data = { ...f._raw, dictLabel: f.dictLabel, remark: f.remark, dictSort: f.dictSort }
+          // 默认样式只改名称、备注、排序；内置面板另可改状态；标识不变，
+          // 保存一律写统一 JSON 格式（旧格式普通字符串在这里被转换）、listClass='file'，保留 thumb
+          data = {
+            ...f._raw,
+            dictLabel: f.dictLabel,
+            remark: f.remark,
+            dictSort: f.dictSort,
+            listClass: 'file',
+            dictValue: buildPanelValue({ type: 'builtin', value: f.value, path: '', thumb: f.thumb })
+          }
           if (this.editingBuiltin) data.status = f.status
         } else {
-          const media = { type: f.type, value: f.value.trim(), path: f.path }
-          if (f.thumb) media.thumb = f.thumb
           data = {
             ...(f._raw || {}),
             dictCode: f.dictCode,
@@ -426,7 +440,7 @@ export default {
             remark: f.remark,
             dictType: DICT_TYPE,
             listClass: 'file',
-            dictValue: JSON.stringify(media)
+            dictValue: buildPanelValue({ type: f.type, value: f.value.trim(), path: f.path, thumb: f.thumb })
           }
         }
         this.saving = true
