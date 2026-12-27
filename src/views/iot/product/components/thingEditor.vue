@@ -96,9 +96,7 @@
       </div>
     </el-dialog>
     <DictDialog :open="openShareThing" :default="shareThing" dictType="iot_product_thing" />
-    <el-dialog title="克隆公共库" :visible.sync="openCloneThing">
-      <DictTable dictType="iot_product_thing" simple :buttons="buttons" @click="selectThing" />
-    </el-dialog>
+    <ThingCloneDialog :visible.sync="openCloneThing" @confirm="selectThing({key: 'select'}, $event)" />
 
   </div>
 </template>
@@ -106,7 +104,7 @@
 
 import ThingTable from "./thingTable";
 import DictDialog from "@/views/system/dict/components/dictDialog.vue";
-import DictTable from "@/views/system/dict/components/dictTable.vue";
+import ThingCloneDialog from "./thingCloneDialog.vue";
 import ThingFormula from "@/views/iot/product/components/thingFormula.vue";
 import {checkNumber, validate2Check2} from "@/assets/js/iot";
 import IconSelect from "@/components/IconSelect/index.vue";
@@ -114,7 +112,7 @@ import IconSelect from "@/components/IconSelect/index.vue";
 
 export default {
   dicts: ['iot_data_type', 'iot_data_unit', 'iot_data_access'],
-  components: {IconSelect, ThingTable, DictDialog, DictTable, ThingFormula },
+  components: {IconSelect, ThingTable, DictDialog, ThingCloneDialog, ThingFormula },
   props: {
     readonly: {
       type: Boolean,
@@ -141,9 +139,6 @@ export default {
       things: [],
       dataThing: {  },
       unitDict: undefined,
-      buttons: [
-        {key: 'select', title: '选择', icon:'el-icon-check'}
-      ],
       rulesThing: {
         name: [
           {required: true, validator: validate2Check2, message: "字段只能为_、0-9、a-z、A-Z", trigger: "blur"}
