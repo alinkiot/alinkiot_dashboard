@@ -6,10 +6,6 @@
       </template>
       <template v-else>
         <span class="product-desc__count" :class="{ 'is-over': over }">{{ draft.length }} / {{ MAX_LEN }} 字</span>
-        <el-radio-group v-model="pane" size="mini" class="product-desc__pane">
-          <el-radio-button label="edit">编辑</el-radio-button>
-          <el-radio-button label="preview">预览</el-radio-button>
-        </el-radio-group>
         <el-button type="primary" size="mini" :loading="saving" :disabled="over" @click="save">保存</el-button>
         <el-button size="mini" :disabled="saving" @click="cancel">取消</el-button>
       </template>
@@ -25,12 +21,9 @@
         <el-button v-if="canEdit" v-hasPermi="['system:product:edit']" type="primary" size="small" @click="startEdit">编写描述</el-button>
       </el-empty>
     </div>
-    <div v-else class="product-desc__split" :class="'is-' + pane">
-      <el-input v-show="pane === 'edit' || wide" v-model="draft" class="product-desc__input" type="textarea" :rows="22" placeholder="使用 Markdown 编写产品描述" />
-      <div v-show="pane === 'preview' || wide" class="product-desc__view product-desc__preview">
-        <div v-if="draft" class="md-body" v-html="html(draft)"></div>
-        <div v-else class="product-desc__empty">暂无描述</div>
-      </div>
+    <div v-else class="product-desc__editor">
+      <mavon-editor v-model="draft" :toolbars="toolbars" :html="false" :subfield="wide" default-open="edit"
+        :box-shadow="false" :ishljs="false" :external-link="false" placeholder="使用 Markdown 编写产品描述" language="zh-CN" />
     </div>
   </div>
 </template>
@@ -40,6 +33,12 @@
 import MarkdownIt from 'markdown-it';
 import { updateObject } from '@/api/iot/table';
 import { DESC_FIELD, DESC_MAX_LEN as MAX_LEN } from './productDescField';
+
+// 工具栏：不含图片上传（imagelink 会触发上传/本地图片，故移除）和保存按钮（用外部保存/取消）；html:false 使内置预览转义原始 HTML
+const TOOLBARS = {
+  header: true, bold: true, italic: true, strikethrough: true, quote: true, ol: true, ul: true, code: true, table: true, link: true,
+  undo: true, redo: true, subfield: false, preview: true, fullscreen: true
+};
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 const defaultLinkOpen = md.renderer.rules.link_open || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
@@ -52,12 +51,13 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 
 export default {
   name: 'ProductDesc',
+  components: { mavonEditor: () => import(/* webpackChunkName: "mavon-editor" */ './mavonAsync') },
   props: {
     product: { type: Object, required: true },
     readonly: { type: Boolean, default: false }
   },
   data() {
-    return { MAX_LEN, saveError: false, editing: false, draft: '', pane: 'edit', saving: false, wide: window.innerWidth > 768 };
+    return { MAX_LEN, toolbars: TOOLBARS, saveError: false, editing: false, draft: '', saving: false, wide: window.innerWidth > 768 };
   },
   computed: {
     value() { return this.product[DESC_FIELD] || ''; },
@@ -71,7 +71,6 @@ export default {
     html(text) { return md.render(text || ''); },
     startEdit() {
       this.draft = this.value;
-      this.pane = 'edit';
       this.saveError = false;
       this.editing = true;
     },
@@ -104,18 +103,22 @@ export default {
   &__count { margin-right: auto; font-size: 12px; color: var(--ui-text-tertiary, #909399); &.is-over { color: var(--ui-danger-text, #c02d26); } }
   &__alert { margin-bottom: 8px; }
   &__warn { margin-bottom: 8px; font-size: 12px; color: var(--ui-danger-text, #c02d26); }
-  &__split { display: flex; gap: 12px; align-items: stretch; > * { flex: 1; min-width: 0; } }
-  &__input ::v-deep textarea { font-family: Menlo, Consolas, 'Courier New', monospace; font-size: 13px; }
+  &__editor {
+    ::v-deep .v-note-wrapper {
+      min-height: 400px; height: 560px; max-height: calc(100vh - 220px); z-index: 1; border: 1px solid var(--ui-border, #ebeef5); border-radius: 6px;
+      background: var(--ui-surface, #fff); color: var(--ui-text-primary, #303133);
+      &.fullscreen { z-index: 1900; height: 100vh; max-height: none; border-radius: 0; }
+      .v-note-op { background: var(--ui-surface, #fff); border-bottom: 1px solid var(--ui-border, #ebeef5); }
+      .op-icon-divider { border-color: var(--ui-border, #ebeef5); }
+    }
+    ::v-deep .v-note-op { overflow-x: auto; overflow-y: hidden; }
+    ::v-deep .v-note-op .v-left-item, ::v-deep .v-note-op .v-right-item { flex-wrap: nowrap; }
+  }
   &__view { padding: 8px 12px; border: 1px solid var(--ui-border, #ebeef5); border-radius: 6px; min-height: 120px; background: var(--ui-surface, #fff); }
-  &__preview { overflow: auto; max-height: 560px; }
-  &__empty { color: var(--ui-text-tertiary, #909399); font-size: 13px; }
 }
 @media (max-width: 768px) {
-  .product-desc__pane { margin-right: 0; }
   .product-desc__bar { flex-wrap: wrap; }
-}
-@media (min-width: 769px) {
-  .product-desc__pane { display: none; }
+  .product-desc__editor ::v-deep .v-note-wrapper { height: 70vh; min-height: 320px; }
 }
 .md-body {
   font-size: 14px;
@@ -139,6 +142,35 @@ export default {
     th { background: var(--ui-surface-2, #f5f7fa); font-weight: 600; }
     hr { border: 0; border-top: 1px solid var(--ui-border, #ebeef5); margin: 14px 0; }
     img { max-width: 100%; }
+  }
+}
+</style>
+<style lang="scss">
+// 深色主题适配（选择器限定在描述编辑器容器内，不影响其他页面）
+.theme-dark, .theme-dark-blue {
+  .product-desc__editor .v-note-wrapper {
+    background: #141b2d; border-color: rgba(255, 255, 255, .12); color: #d0d6e2;
+    .v-note-op { background: #1a2238; border-color: rgba(255, 255, 255, .12); }
+    .v-note-op .op-icon, .v-note-op .dropdown-item { color: #b8c0d0; }
+    .v-note-op .op-icon:hover, .v-note-op .op-icon.selected { background: rgba(255, 255, 255, .12); color: #fff; }
+    .v-note-op .op-icon-divider { border-color: rgba(255, 255, 255, .15); }
+    .v-note-op .dropdown-menu, .v-note-op .popup-dropdown { background: #1a2238; border-color: rgba(255, 255, 255, .12); color: #d0d6e2; }
+    .v-note-op .dropdown-item:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+    .v-note-edit, .content-input-wrapper, .auto-textarea-wrapper { background: #141b2d; }
+    .auto-textarea-wrapper textarea, .auto-textarea-input { background: #141b2d !important; color: #d0d6e2 !important; }
+    .v-note-show, .v-note-show .v-show-content, .v-note-show .v-show-content-html { background: #10172a !important; color: #d0d6e2; }
+    .v-note-edit.divarea-wrapper, .v-note-show { border-color: rgba(255, 255, 255, .12); }
+    .v-show-content {
+      h1, h2, h3, h4, h5, h6, strong { color: #e6ebf5; border-color: rgba(255, 255, 255, .12); }
+      a { color: #6cb4ff; }
+      blockquote { color: #a6afc0; border-color: rgba(255, 255, 255, .2); background: transparent; }
+      code { background: rgba(255, 255, 255, .08); color: #e6ebf5; }
+      pre { background: #0b1020; }
+      table th, table td { border-color: rgba(255, 255, 255, .15); }
+      table th { background: rgba(255, 255, 255, .06); }
+      table tr { background: transparent; }
+      hr { border-color: rgba(255, 255, 255, .15); }
+    }
   }
 }
 </style>
