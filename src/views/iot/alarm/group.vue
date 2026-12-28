@@ -126,7 +126,7 @@
           <template slot-scope="scope">{{ typeText(scope.row.accountType) }}</template>
         </el-table-column>
       </el-table>
-      <div class="member-tip">只能选择本租户的账号和管理员。</div>
+      <div class="member-tip">只能选择本租户的账号。</div>
       <div slot="footer">
         <el-button type="primary" size="small" :disabled="!memberSelection.length" @click="selectDone(memberSelection)">确定({{ memberSelection.length }})</el-button>
         <el-button size="small" @click="openMemberSelector = false">取消</el-button>
@@ -254,8 +254,8 @@ export default {
     typeText(t) {
       return { '0': '管理员', '1': '租户主账号', '2': '子账号' }[String(t)] || '-';
     },
-    // 打开成员选择：候选 = 本租户账号（租户主账号自己 + 子账号）+ 管理员(1)。
-    // 租户主账号调 /system/user/list 只返回子账号，所以自己从 store 补上；管理员视角按群组所属租户 tenantId=group.owner 过滤
+    // 打开成员选择：候选 = 租户主账号本人 + 本租户子账号（不放管理员）。
+    // 租户主账号调 /system/user/list 只返回子账号，所以自己从 store 补上；管理员视角按群组 owner（租户主账号 id）传 tenantId 查子账号，并查出该租户主账号本人
     openMemberDialog() {
       this.openMemberSelector = true;
       this.memberKeyword = '';
@@ -264,16 +264,18 @@ export default {
       const admin = isAdmin();
       const params = { pageNum: 1, pageSize: 1000 };
       if (admin && this.form.owner) params.tenantId = this.form.owner;
-      const base = [{ userId: 1, userName: 'admin', nickName: '管理员', accountType: '0' }];
-      listUser(params).then(res => {
+      const ownerReq = admin && this.form.owner
+        ? listUser({ pageNum: 1, pageSize: 10, accountType: '1', tenantId: this.form.owner }).then(r => r.rows || []).catch(() => [])
+        : Promise.resolve([]);
+      Promise.all([listUser(params), ownerReq]).then(([res, owners]) => {
         const list = (res.rows || []).filter(u => u.status !== '1');
         const store = this.$store.state.user;
         const self = !admin && store.id !== undefined ? [{ userId: store.id, userName: store.name, nickName: '', accountType: store.accountType || '1' }] : [];
         const map = new Map();
-        base.concat(self, list).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, u); });
+        owners.concat(self, list).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, u); });
         this.memberCandidates = Array.from(map.values());
       }).catch(() => {
-        this.memberCandidates = base;
+        this.memberCandidates = [];
       }).finally(() => { this.memberLoading = false; });
     },
     selectDone(users) {

@@ -162,8 +162,6 @@ export default {
   components: { InputTableSelect },
   data() {
     return {
-      // 创建人昵称缓存：{ [userId]: 名称 }，查不到的记为空串，页面显示 #id
-      creatorNames: {},
       table: 'app',
       desc: '应用管理',
       // 遮罩层
@@ -262,28 +260,9 @@ export default {
       });
     },
     /** 查询列表 */
-    // 创建人：行里有 creatorName 直接用；否则自己用 store 的名称；其他按用户详情静默查询（子账号没有权限时查不到，显示 #id）
+    // 创建人：直接读 creatorName（空串显示 --）
     creatorText(row) {
-      if (row.creatorName) return row.creatorName;
-      const c = row.creator;
-      if (c === undefined || c === null || c === '') return '-';
-      if (String(c) === String(this.$store.state.user.id)) return this.$store.state.user.name || '#' + c;
-      return this.creatorNames[c] || '#' + c;
-    },
-    loadCreatorNames(rows) {
-      const myId = String(this.$store.state.user.id);
-      const ids = [];
-      (rows || []).forEach(r => {
-        const c = r.creator;
-        if (!r.creatorName && c !== undefined && c !== null && c !== '' && String(c) !== myId && !(c in this.creatorNames) && !ids.includes(c)) ids.push(c);
-      });
-      ids.forEach(id => {
-        this.$set(this.creatorNames, id, '');
-        getObject('user', id, { rawError: true }).then(res => {
-          const u = res && res.data;
-          if (u) this.$set(this.creatorNames, id, u.nickName || u.userName || '');
-        }).catch(() => {});
-      });
+      return row.creatorName || '--';
     },
     getList() {
       this.loading = true;
@@ -301,7 +280,6 @@ export default {
       queryObject(this.table, query).then(response => {
         const rows = response.rows;
         const total= response.total;
-        this.loadCreatorNames(rows);
         const ids = [];
         rows.map(row => {
           if(row.project && !ids.includes(row.project)){

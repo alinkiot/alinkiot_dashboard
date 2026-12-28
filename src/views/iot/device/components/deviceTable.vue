@@ -328,12 +328,7 @@ export default {
     queryRelation(table, ids, callback) {
       let arr = [];
       if(ids.length > 0){
-        // 项目可能对当前账号不可见（403 或查不到）：静默失败，不弹错误，批量失败时逐个再查，查不到的由调用方显示 #id
-        const silent = table === 'project' ? { rawError: true } : undefined;
-        const fetchAll = silent && ids.length > 1
-          ? getObject(table, ids.join(','), silent).catch(() => Promise.all(ids.map(id => getObject(table, id, silent).then(r => r.data).catch(() => null))).then(list => ({ data: list.filter(Boolean) })))
-          : getObject(table, ids.join(','), silent);
-        fetchAll.then(response => {
+        getObject(table, ids.join(',')).then(response => {
           const rows = response.data;
           if(Array.isArray(rows)){
             arr = rows;
@@ -347,6 +342,13 @@ export default {
       } else {
         callback(arr)
       }
+    },
+    // 项目名：不按 id 批量查（只要有一个不可见就整体 403），改取项目列表（后端已按可见范围过滤）在前端按 id 映射，查不到的由调用方显示 #id
+    queryProjects(ids, callback) {
+      if (!ids.length) { callback([]); return; }
+      queryObject('project', { pageNum: 1, pageSize: 1000 }).then(res => {
+        callback((res.rows || []).filter(p => ids.some(id => String(id) === String(p.id))));
+      }).catch(() => callback([]));
     },
     updateTableList(rows, Fun) {
       const that = this;
@@ -363,7 +365,7 @@ export default {
       queryDevStatus(devs.join(',')).then(response => {
         const online = response.data;
         that.queryRelation('product', ids, function(products){
-          that.queryRelation('project', projects, function(projects){
+          that.queryProjects(projects, function(projects){
             that.projects = projects;
             Fun(online, products)
           })
