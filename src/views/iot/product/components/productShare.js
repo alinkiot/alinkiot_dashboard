@@ -1,4 +1,5 @@
 import store from '@/store'
+import { isAdmin } from '@/utils/account'
 
 // 产品公共/私有共享：只有后端有 scope 列时才生效（青云、青云2 的产品对象没有该键）
 export const SCOPE_PUBLIC = 'public';
@@ -7,11 +8,8 @@ export const CLONE_TIP = '这是他人共享的公共产品，只能查看。需
 
 export const hasScopeKey = o => !!o && Object.prototype.hasOwnProperty.call(o, 'scope');
 
-export function isAdmin() {
-  const roles = (store.getters && store.getters.roles) || [];
-  const perms = (store.getters && store.getters.permissions) || [];
-  return roles.includes('admin') || perms.includes('*:*:*');
-}
+// 管理员判断统一使用 @/utils/account；这里保留导出，兼容现有调用方
+export { isAdmin };
 
 export function currentUserId() {
   return store.state.user.id;

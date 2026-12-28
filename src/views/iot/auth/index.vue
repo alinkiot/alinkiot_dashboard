@@ -145,6 +145,7 @@ import { queryObject, getObject } from '@/api/iot/table';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
 import { AUTH_TABLE, userOption, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
+import { isAdmin } from '@/utils/account';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
@@ -191,8 +192,7 @@ export default {
       return (this.$store && this.$store.state && this.$store.state.user) || {};
     },
     isAdmin() {
-      const u = this.user;
-      return (u.roles || []).includes('admin') || (u.permissions || []).includes('*:*:*');
+      return isAdmin();
     },
     // 没有 transport 列的后端：记录里没有该键，整列和表单项隐藏
     transportSupported() {

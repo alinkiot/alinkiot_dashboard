@@ -9,6 +9,7 @@ import cache from '@/plugins/cache'
 import { saveAs } from 'file-saver'
 
 let downloadLoadingInstance;
+let lastForbiddenTime = 0;
 // 是否显示重新登录
 export let isRelogin = { show: false };
 // 能力探测时静默失败：on 为 true 期间，指向 probe 路径的失败请求不弹错误提示（如旧环境没有该接口）
@@ -129,7 +130,7 @@ function handle_request(res, code) {
   if (code === 401) {
     if (!isRelogin.show) {
       isRelogin.show = true;
-      MessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', {
+      MessageBox.confirm('权限已变更，请重新登录（登录状态过期也会出现此提示）', '系统提示', {
           confirmButtonText: '重新登录',
           cancelButtonText: '取消',
           type: 'warning'
@@ -147,6 +148,14 @@ function handle_request(res, code) {
       });
     }
     return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
+  } else if (code === 403) {
+    // 无权访问：只提示，不跳转、不登出；短时间内多个请求同时 403 只弹一次
+    const now = Date.now()
+    if (now - lastForbiddenTime > 2000) {
+      lastForbiddenTime = now
+      Message({ message: '无权访问', type: 'error' })
+    }
+    return Promise.reject(new Error('无权访问'))
   } else if (code === 500 || code === 400) {
     const err = formatError(res, msg);
     if(err){

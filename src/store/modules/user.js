@@ -10,7 +10,13 @@ const user = {
     name: '',
     avatar: '',
     roles: [],
-    permissions: []
+    permissions: [],
+    // 账号类型：'0' 管理员、'1' 租户主账号、'2' 子账号；旧后端没有该字段时为空串
+    accountType: '',
+    tenantId: undefined,
+    parentId: undefined,
+    expireTime: undefined,
+    lifecycle: undefined
   },
 
   mutations: {
@@ -31,6 +37,13 @@ const user = {
     },
     SET_PERMISSIONS: (state, permissions) => {
       state.permissions = permissions
+    },
+    SET_ACCOUNT: (state, account) => {
+      state.accountType = account.accountType
+      state.tenantId = account.tenantId
+      state.parentId = account.parentId
+      state.expireTime = account.expireTime
+      state.lifecycle = account.lifecycle
     }
   },
 
@@ -95,6 +108,14 @@ const user = {
           } else {
             commit('SET_ROLES', ['ROLE_DEFAULT'])
           }
+          // 新字段缺失（旧后端）时降级：accountType 置空，由 utils/account 回退到 roles 判断
+          commit('SET_ACCOUNT', {
+            accountType: user.accountType === undefined || user.accountType === null ? '' : String(user.accountType),
+            tenantId: user.tenantId,
+            parentId: user.parentId,
+            expireTime: user.expireTime,
+            lifecycle: user.lifecycle
+          })
           commit('SET_ID', user.userId)
           commit('SET_NAME', user.userName)
           commit('SET_AVATAR', avatar)
@@ -112,6 +133,7 @@ const user = {
           commit('SET_TOKEN', '')
           commit('SET_ROLES', [])
           commit('SET_PERMISSIONS', [])
+          commit('SET_ACCOUNT', {})
           removeToken()
           resolve()
         }).catch(error => {
@@ -124,6 +146,7 @@ const user = {
     FedLogOut({ commit }) {
       return new Promise(resolve => {
         commit('SET_TOKEN', '')
+        commit('SET_ACCOUNT', {})
         removeToken()
         resolve()
       })

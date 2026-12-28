@@ -84,6 +84,7 @@ import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
 import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
+import { isAdmin } from '@/utils/account';
 
 // 设备授权详情：与产品详情一致的 tab 结构（授权详情 / 协议配置 / 设备列表）
 export default {
@@ -114,8 +115,7 @@ export default {
   computed: {
     // 管理员（与授权列表页同一判断）：可以修改所属用户
     isAdmin() {
-      const u = (this.$store && this.$store.state && this.$store.state.user) || {};
-      return (u.roles || []).includes('admin') || (u.permissions || []).includes('*:*:*');
+      return isAdmin();
     },
     protocolHit() {
       return findProtocol(this.record.protocol, this.dict.type.iot_protocol_id);
