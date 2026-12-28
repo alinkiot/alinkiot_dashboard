@@ -408,6 +408,7 @@ export default {
     },
     // 表单重置
     reset() {
+      this.drawerTab = 'base';
       this.form = {
         name: undefined,
         title: undefined,
