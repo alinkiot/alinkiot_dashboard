@@ -22,13 +22,18 @@
         </el-tab-pane>
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
           <div class="live-pane">
-            <div class="live-toolbar">
-              <el-button-group>
-                <el-button size="mini" icon="el-icon-data-line" @click="historyVisible = true">历史数据</el-button>
-                <el-button size="mini" icon="el-icon-document" @click="logVisible = true">设备日志</el-button>
-              </el-button-group>
+            <div class="live-main">
+              <DeviceBoard :devId="deviceId" :showImport="true"/>
             </div>
-            <DeviceBoard :devId="deviceId" :showImport="true"/>
+            <div class="live-side">
+              <el-dropdown trigger="click" placement="bottom-end" @command="onLiveCommand">
+                <el-button size="mini" icon="el-icon-more" title="更多" circle/>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item command="history" icon="el-icon-data-line">历史数据</el-dropdown-item>
+                  <el-dropdown-item command="log" icon="el-icon-document">设备日志</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
+            </div>
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -126,6 +131,10 @@ export default {
       const icon = type === 'gateway' ? 'gateway' : (type === 'children' ? 'sensor' : 'device');
       updateDetailTag(this, title, 'iot/device/index', icon);
     },
+    onLiveCommand(cmd) {
+      if (cmd === 'history') this.historyVisible = true;
+      else if (cmd === 'log') this.logVisible = true;
+    },
     handleTabClick(tab) {
       // 切到地图 tab 时：地图在隐藏时初始化，需要重算高度、尺寸并重新定位到设备
       if (tab && tab.name === 'mapTab') {
@@ -148,12 +157,26 @@ export default {
   cursor:default;
 }
 
-// 实时状态上方的独立工具栏：正常文档流，按钮组靠右，不遮挡下面的面板
-.live-toolbar {
+// 实时状态：左侧面板 + 右侧窄栏（只放「更多」下拉），互不重叠
+.live-pane {
+  display: flex;
+  align-items: flex-start;
+}
+.live-main {
+  flex: 1;
+  min-width: 0;
+}
+.live-side {
+  flex: 0 0 40px;
+  width: 40px;
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 8px;
-  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .live-side {
+    flex-basis: 32px;
+    width: 32px;
+  }
 }
 
 </style>
