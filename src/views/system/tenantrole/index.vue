@@ -159,7 +159,7 @@ export default {
   methods: {
     tenantLabel(t) {
       const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
-      return t.userName === 'platform_pa' ? name + ' · 默认项目管理员' : name;
+      return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
     },
     tenantNameOf(id) {
       const t = this.tenantOptions.find(o => String(o.userId) === String(id));
