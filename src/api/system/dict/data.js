@@ -22,7 +22,9 @@ export function getDicts(dictType) {
   return request({
     url: '/system/dict_data/list',
     method: 'get',
-    params: { dictType: dictType }
+    params: { dictType: dictType },
+    // 字典读取失败（如 403）不弹统一提示：选项为空即可，不打断页面
+    rawError: true
   })
 }
 

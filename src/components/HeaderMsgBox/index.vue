@@ -133,7 +133,8 @@ export default {
     queryNotice() {
       // 消息中心只展示已发布（status=1）的公告
       const query = { pageNum: 1, pageSize: 5, status: "1" };
-      return listNotice(query).then(response => {
+      // 没有公告/告警权限（403）时静默：不弹提示，消息中心里对应数量为 0
+      return listNotice(query, { rawError: true }).then(response => {
         this.noticeTotal = response.total || 0;
         this.noticeList = response.rows || [];
         this.syncBadge();
@@ -146,7 +147,7 @@ export default {
     queryAlarm() {
       const query = { status : 0, pageNum : 1, pageSize: 5 };
       query['orderBy[desc]'] = 'createTime';
-      return queryObject('alarm', query).then(response => {
+      return queryObject('alarm', query, { rawError: true }).then(response => {
         this.alarmTotal = response.total || 0;
         this.alarmList = this.alarmTotal > 0 ? [{
           level : 'warning',

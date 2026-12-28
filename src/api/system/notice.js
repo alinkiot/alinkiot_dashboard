@@ -1,11 +1,13 @@
 import request from '@/utils/request'
 
 // 查询公告列表
-export function listNotice(query) {
+// config：可选，合并进请求配置（如 { rawError: true } 让失败不弹统一提示）
+export function listNotice(query, config) {
   return request({
     url: '/system/notice/list',
     method: 'get',
-    params: query
+    params: query,
+    ...(config || {})
   })
 }
 
