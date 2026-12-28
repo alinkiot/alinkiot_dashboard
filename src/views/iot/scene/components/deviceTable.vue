@@ -7,7 +7,7 @@
             icon="el-icon-plus"
             size="mini"
             @click="handleDevAdd"
-            v-hasPermi="['system:device:add']"
+            v-hasPermi="['system:scene_device:add']"
         >关联设备</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -17,7 +17,7 @@
             size="mini"
             :disabled="multiple"
             @click="handleDevDelete"
-            v-hasPermi="['system:device:remove']"
+            v-hasPermi="['system:scene_device:remove']"
         >解绑设备</el-button>
       </el-col>
       <el-col :span="1.5">
