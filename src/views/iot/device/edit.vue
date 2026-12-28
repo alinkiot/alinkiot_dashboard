@@ -22,10 +22,12 @@
         </el-tab-pane>
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
           <div class="live-pane">
-            <el-button-group class="log-btn">
-              <el-button size="mini" icon="el-icon-data-line" @click="historyVisible = true">历史数据</el-button>
-              <el-button size="mini" icon="el-icon-document" @click="logVisible = true">设备日志</el-button>
-            </el-button-group>
+            <div class="live-toolbar">
+              <el-button-group>
+                <el-button size="mini" icon="el-icon-data-line" @click="historyVisible = true">历史数据</el-button>
+                <el-button size="mini" icon="el-icon-document" @click="logVisible = true">设备日志</el-button>
+              </el-button-group>
+            </div>
             <DeviceBoard :devId="deviceId" :showImport="true"/>
           </div>
         </el-tab-pane>
@@ -146,25 +148,12 @@ export default {
   cursor:default;
 }
 
-.live-pane {
-  position: relative;
-  .log-btn {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
-    white-space: nowrap;
-  }
-}
-
-// 小屏：按钮组不再悬浮在右上角，改为单独一行靠右，避免与下方内容错位
-@media (max-width: 767px) {
-  .live-pane .log-btn {
-    position: static;
-    display: block;
-    text-align: right;
-    margin-bottom: 8px;
-  }
+// 实时状态上方的独立工具栏：正常文档流，按钮组靠右，不遮挡下面的面板
+.live-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+  white-space: nowrap;
 }
 
 </style>
