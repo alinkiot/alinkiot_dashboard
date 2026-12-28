@@ -125,3 +125,12 @@ export function updateAuthRole(data) {
     data: data
   })
 }
+
+// 标记/取消标记待清理（仅管理员，只能操作租户主账号）：lifecycle '1' 待清理、'0' 取消标记
+export function updateUserLifecycle(data) {
+  return request({
+    url: '/system/user/lifecycle',
+    method: 'put',
+    data: data
+  })
+}
