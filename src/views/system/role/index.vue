@@ -9,6 +9,11 @@
           </el-select>
         </el-input>
       </el-form-item>
+      <el-form-item label="所属租户" prop="tenantId">
+        <el-select v-model="queryParams.tenantId" placeholder="全部" clearable filterable>
+          <el-option v-for="t in tenantOptions" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-select
           v-model="queryParams.status"
@@ -58,6 +63,9 @@
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="角色编号" prop="roleId" width="120" />
       <el-table-column label="角色名称" prop="roleName" :show-overflow-tooltip="true" width="150" />
+      <el-table-column label="租户" min-width="140" :show-overflow-tooltip="true">
+        <template slot-scope="scope">{{ tenantNameOf(scope.row) }}</template>
+      </el-table-column>
       <el-table-column label="权限字符" prop="roleKey" :show-overflow-tooltip="true" width="150" />
       <el-table-column label="显示顺序" prop="roleSort" width="100" />
       <el-table-column label="状态" align="center" width="100">
@@ -98,17 +106,6 @@
             @click="handleAuthUser(scope.row)"
             v-hasPermi="['system:role:edit']"
           >查看用户</el-button>
-<!--          <el-dropdown size="mini" @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['system:role:edit']">-->
-<!--            <span class="el-dropdown-link">-->
-<!--              <i class="el-icon-d-arrow-right el-icon&#45;&#45;right"></i>更多-->
-<!--            </span>-->
-<!--            <el-dropdown-menu slot="dropdown">-->
-<!--              <el-dropdown-item command="handleDataScope" icon="el-icon-circle-check"-->
-<!--                v-hasPermi="['system:role:edit']">数据权限</el-dropdown-item>-->
-<!--              <el-dropdown-item command="handleAuthUser" icon="el-icon-user"-->
-<!--                v-hasPermi="['system:role:edit']">分配用户</el-dropdown-item>-->
-<!--            </el-dropdown-menu>-->
-<!--          </el-dropdown>-->
         </template>
       </el-table-column>
     </el-table>
@@ -173,54 +170,14 @@
       </div>
     </el-dialog>
 
-    <!-- 分配角色数据权限对话框 -->
-    <el-dialog :title="title" :visible.sync="openDataScope" width="500px" >
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="角色名称">
-          <el-input v-model="form.roleName" :disabled="true" />
-        </el-form-item>
-        <el-form-item label="权限字符">
-          <el-input v-model="form.roleKey" :disabled="true" />
-        </el-form-item>
-        <el-form-item label="权限范围">
-          <el-select v-model="form.dataScope" @change="dataScopeSelectChange">
-            <el-option
-              v-for="item in dataScopeOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            ></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item label="数据权限" v-show="form.dataScope == 2">
-          <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand($event, 'dept')">展开/折叠</el-checkbox>
-          <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll($event, 'dept')">全选/全不选</el-checkbox>
-          <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect($event, 'dept')">父子联动</el-checkbox>
-          <el-tree
-            class="tree-border"
-            :data="deptOptions"
-            show-checkbox
-            default-expand-all
-            ref="dept"
-            node-key="id"
-            :check-strictly="!form.deptCheckStrictly"
-            empty-text="加载中，请稍候"
-            :props="defaultProps"
-          ></el-tree>
-        </el-form-item>
-      </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitDataScope">确 定</el-button>
-        <el-button @click="cancelDataScope">取 消</el-button>
-      </div>
-    </el-dialog>
   </div>
 </template>
 
 <script>
-import { listRole, getRole, delRole, addRole, updateRole, dataScope, changeRoleStatus } from "@/api/system/role";
+import { listRole, getRole, delRole, addRole, updateRole, changeRoleStatus } from "@/api/system/role";
 import { treeselect as menuTreeselect, roleMenuTreeselect } from "@/api/system/menu";
-import { treeselect as deptTreeselect, roleDeptTreeselect } from "@/api/system/dept";
+import { listTenantOwners } from "@/api/system/subuser";
+import { isAdmin } from "@/utils/account";
 
 export default {
   name: "Role",
@@ -243,39 +200,12 @@ export default {
       title: "",
       // 是否显示弹出层
       open: false,
-      // 是否显示弹出层（数据权限）
-      openDataScope: false,
       menuExpand: false,
       menuNodeAll: false,
-      deptExpand: true,
-      deptNodeAll: false,
-      // 数据范围选项
-      dataScopeOptions: [
-        {
-          value: "1",
-          label: "全部数据权限"
-        },
-        {
-          value: "2",
-          label: "自定数据权限"
-        },
-        {
-          value: "3",
-          label: "本部门数据权限"
-        },
-        {
-          value: "4",
-          label: "本部门及以下数据权限"
-        },
-        {
-          value: "5",
-          label: "仅本人数据权限"
-        }
-      ],
       // 菜单列表
       menuOptions: [],
-      // 部门列表
-      deptOptions: [],
+      // 租户主账号列表（租户列、筛选）
+      tenantOptions: [],
       // 合并搜索：前置下拉选字段（角色名称/权限字符）
       roleSearchField: 'roleName',
       // 查询参数
@@ -283,7 +213,8 @@ export default {
         pageNum: 1,
         pageSize: 10,
         roleKeyword: undefined,
-        status: undefined
+        status: undefined,
+        tenantId: undefined
       },
       // 表单参数
       form: {},
@@ -305,10 +236,27 @@ export default {
       }
     };
   },
+  computed: {
+    isAdminUser() {
+      return isAdmin();
+    }
+  },
   created() {
     this.getList();
+    listTenantOwners().then(res => { this.tenantOptions = res.rows || []; }).catch(() => {});
   },
   methods: {
+    tenantLabel(t) {
+      const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
+      return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
+    },
+    // 租户列：tenantId 为 0 或空的是系统角色
+    tenantNameOf(row) {
+      const id = row.tenantId;
+      if (id === undefined || id === null || String(id) === '0') return '系统角色';
+      const t = this.tenantOptions.find(o => String(o.userId) === String(id));
+      return t ? this.tenantLabel(t) : '#' + id;
+    },
     /** 查询角色列表 */
     getList() {
       this.loading = true;
@@ -319,7 +267,8 @@ export default {
         query[this.roleSearchField] = this.queryParams.roleKeyword;
       }
       listRole(query).then(response => {
-          this.roleList = response.rows;
+          // 已软删的角色（delFlag=2，如服务商、游客）不显示
+          this.roleList = (response.rows || []).filter(r => String(r.delFlag) !== '2');
           this.total = response.total;
           this.loading = false;
         }
@@ -333,12 +282,6 @@ export default {
         this.menuOptions = response.data;
       });
     },
-    /** 查询部门树结构 */
-    getDeptTreeselect() {
-      deptTreeselect().then(response => {
-        this.deptOptions = response.data;
-      });
-    },
     // 所有菜单节点数据
     getMenuAllCheckedKeys() {
       // 目前被选中的菜单节点
@@ -348,26 +291,10 @@ export default {
       checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys);
       return checkedKeys;
     },
-    // 所有部门节点数据
-    getDeptAllCheckedKeys() {
-      // 目前被选中的部门节点
-      let checkedKeys = this.$refs.dept.getCheckedKeys();
-      // 半选中的部门节点
-      let halfCheckedKeys = this.$refs.dept.getHalfCheckedKeys();
-      checkedKeys.unshift.apply(checkedKeys, halfCheckedKeys);
-      return checkedKeys;
-    },
     /** 根据角色ID查询菜单树结构 */
     getRoleMenuTreeselect(roleId) {
       return roleMenuTreeselect(roleId).then(response => {
         this.menuOptions = response.menus;
-        return response;
-      });
-    },
-    /** 根据角色ID查询部门树结构 */
-    getRoleDeptTreeselect(roleId) {
-      return roleDeptTreeselect(roleId).then(response => {
-        this.deptOptions = response.data;
         return response;
       });
     },
@@ -387,11 +314,6 @@ export default {
       this.open = false;
       this.reset();
     },
-    // 取消按钮（数据权限）
-    cancelDataScope() {
-      this.openDataScope = false;
-      this.reset();
-    },
     // 表单重置
     reset() {
       if (this.$refs.menu != undefined) {
@@ -399,8 +321,6 @@ export default {
       }
       this.menuExpand = false,
       this.menuNodeAll = false,
-      this.deptExpand = true,
-      this.deptNodeAll = false,
       this.form = {
         roleId: undefined,
         roleName: undefined,
@@ -408,9 +328,7 @@ export default {
         roleSort: 0,
         status: "0",
         menuIds: [],
-        deptIds: [],
         menuCheckStrictly: true,
-        deptCheckStrictly: true,
         remark: undefined
       };
       this.resetForm("form");
@@ -434,9 +352,6 @@ export default {
     // 更多操作触发
     handleCommand(command, row) {
       switch (command) {
-        case "handleDataScope":
-          this.handleDataScope(row);
-          break;
         case "handleAuthUser":
           this.handleAuthUser(row);
           break;
@@ -451,27 +366,18 @@ export default {
         for (let i = 0; i < treeList.length; i++) {
           this.$refs.menu.store.nodesMap[treeList[i].id].expanded = value;
         }
-      } else if (type == 'dept') {
-        let treeList = this.deptOptions;
-        for (let i = 0; i < treeList.length; i++) {
-          this.$refs.dept.store.nodesMap[treeList[i].id].expanded = value;
-        }
       }
     },
     // 树权限（全选/全不选）
     handleCheckedTreeNodeAll(value, type) {
       if (type == 'menu') {
         this.$refs.menu.setCheckedNodes(value ? this.menuOptions: []);
-      } else if (type == 'dept') {
-        this.$refs.dept.setCheckedNodes(value ? this.deptOptions: []);
       }
     },
     // 树权限（父子联动）
     handleCheckedTreeConnect(value, type) {
       if (type == 'menu') {
         this.form.menuCheckStrictly = value ? true: false;
-      } else if (type == 'dept') {
-        this.form.deptCheckStrictly = value ? true: false;
       }
     },
     /** 新增按钮操作 */
@@ -500,28 +406,6 @@ export default {
           });
         });
         this.title = "修改角色";
-      });
-    },
-    /** 选择角色权限范围触发 */
-    dataScopeSelectChange(value) {
-      if(value !== '2') {
-        this.$refs.dept.setCheckedKeys([]);
-      }
-    },
-    /** 分配数据权限操作 */
-    handleDataScope(row) {
-      this.reset();
-      const roleDeptTreeselect = this.getRoleDeptTreeselect(row.roleId);
-      getRole(row.roleId).then(response => {
-        this.form = response.data;
-        this.openDataScope = true;
-        this.$nextTick(() => {
-          roleDeptTreeselect.then(res => {
-            const checkedKeys = res.checkedKeys ? res.checkedKeys : [];
-            this.$refs.dept.setCheckedKeys(checkedKeys);
-          });
-        });
-        this.title = "分配数据权限";
       });
     },
     /** 分配用户操作 */
@@ -555,17 +439,6 @@ export default {
           }
         }
       });
-    },
-    /** 提交按钮（数据权限） */
-    submitDataScope: function() {
-      if (this.form.roleId != undefined) {
-        this.form.deptIds = this.getDeptAllCheckedKeys();
-        dataScope(this.form).then(response => {
-          this.$modal.msgSuccess("修改成功");
-          this.openDataScope = false;
-          this.getList();
-        });
-      }
     },
     /** 删除按钮操作 */
     handleDelete(row) {
