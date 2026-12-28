@@ -49,7 +49,8 @@ import { getObject } from "@/api/iot/table";
 export default {
   components: { InputTableSelect },
   props: {
-
+    // 弹窗等内嵌场景直接指定设备；不传则沿用路由 query.deviceId（菜单页行为不变）
+    deviceId: { type: [String, Number], default: undefined }
   },
   data() {
     return {
@@ -66,7 +67,7 @@ export default {
     };
   },
   created() {
-    const deviceId = this.$route.query.deviceId;
+    const deviceId = this.deviceId || this.$route.query.deviceId;
     const productId = this.$route.query.productId;
     if(deviceId){
       this.defDeviceId = deviceId;

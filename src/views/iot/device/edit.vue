@@ -23,7 +23,7 @@
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
           <div class="live-pane">
             <el-button-group class="log-btn">
-              <el-button size="mini" icon="el-icon-data-line" @click="goHistory">历史数据</el-button>
+              <el-button size="mini" icon="el-icon-data-line" @click="historyVisible = true">历史数据</el-button>
               <el-button size="mini" icon="el-icon-document" @click="logVisible = true">设备日志</el-button>
             </el-button-group>
             <DeviceBoard :devId="deviceId" :showImport="true"/>
@@ -31,12 +31,24 @@
         </el-tab-pane>
       </el-tabs>
     </template>
+    <el-dialog
+      v-if="historyVisible && device"
+      :title="'历史数据 - ' + (device.name || device.addr)"
+      :visible.sync="historyVisible"
+      :fullscreen="isMobile"
+      width="90%"
+      top="5vh"
+      append-to-body
+      destroy-on-close
+      custom-class="history-dialog">
+      <HistoryTable :deviceId="device.id"/>
+    </el-dialog>
     <DeviceLogDialog :visible.sync="logVisible" :device="device" :is-child="!!product && product.nodeType === 'children'"/>
   </div>
 </template>
 <script>
-import path from "path";
 import { updateDetailTag } from "@/utils/detailTag";
+import HistoryTable from "@/views/iot/history/table.vue";
 import DeviceLogDialog from "./components/deviceLogDialog.vue";
 
 import TopicBoard from "./components/topicBoard.vue";
@@ -61,7 +73,8 @@ export default {
     ExtendEditor,
     ChildrenBoard,
     MapBoard,
-    DeviceLogDialog
+    DeviceLogDialog,
+    HistoryTable
   },
   data() {
     return {
@@ -70,6 +83,8 @@ export default {
       activeName: 'baseInfo', // 当前页的名称,查询页面
       deviceId: undefined,
       logVisible: false,
+      historyVisible: false,
+      isMobile: window.innerWidth <= 768,
     };
   },
   created() {
@@ -108,26 +123,6 @@ export default {
       const type = this.product && this.product.nodeType;
       const icon = type === 'gateway' ? 'gateway' : (type === 'children' ? 'sensor' : 'device');
       updateDetailTag(this, title, 'iot/device/index', icon);
-    },
-    // 历史数据页是后台配置的菜单页（组件 iot/history/table），详情页没有内嵌入口。
-    // 在侧边栏菜单里找到它，带 deviceId 跳转，页面会固定到当前设备（与菜单进入同一页面）
-    goHistory() {
-      if (!this.device || !this.device.id) return;
-      const hits = [];
-      const walk = (routes, base) => {
-        (routes || []).forEach(r => {
-          const full = path.resolve(base, r.path || '');
-          if (r.meta && r.meta.component === 'iot/history/table') hits.push({ path: full, hasQuery: !!r.query });
-          if (r.children) walk(r.children, full);
-        });
-      };
-      walk(this.$store.getters.sidebarRouters, '/');
-      const hit = hits.find(i => !i.hasQuery) || hits[0];
-      if (!hit) {
-        this.$message.warning('未找到「历史数据」菜单，请联系管理员配置');
-        return;
-      }
-      this.$router.push({ path: hit.path, query: { deviceId: this.device.id } });
     },
     handleTabClick(tab) {
       // 切到地图 tab 时：地图在隐藏时初始化，需要重算高度、尺寸并重新定位到设备
@@ -172,4 +167,11 @@ export default {
   }
 }
 
+</style>
+
+<!-- 弹窗 append-to-body，不在组件根节点内，需非 scoped 样式 -->
+<style lang="scss">
+.history-dialog .el-dialog__body {
+  padding: 0 10px 10px;
+}
 </style>
