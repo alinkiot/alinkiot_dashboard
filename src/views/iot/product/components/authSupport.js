@@ -81,12 +81,25 @@ export function parseAuthConfig(v) {
 export const MASK = '***';
 export const isMasked = v => v === MASK;
 
-// 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内
+const missing = v => v === undefined || v === null;
+
+// 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内。
+// 凭据“已隐藏”的判断（没有 system:auth_device:edit 的账号）：只对已有记录（有 id）且是一型一密（product_secret）。
+//  - 新后端：pk 返回 "***"；authConfig 是对象且每个键的值都是 "***"（如 {"ps":"***"}，原来是 {} 的仍是 {}）
+//  - 当前线上后端：pk、authConfig 字段直接不返回（缺失）
+// 两种都按已隐藏返回 ***；新建记录（没有 id）不算隐藏。authConfig 里任一键为 *** 则只隐藏该键。
 export function readPkPs(rec) {
-  // authConfig 整体被打码（字符串 ***）时，ps 也按打码处理
-  if (rec && isMasked(rec.authConfig)) return { pk: rec.pk || MASK, ps: MASK };
-  const cfg = parseAuthConfig(rec && rec.authConfig);
-  return { pk: (rec && rec.pk) || cfg.pk || '', ps: cfg.ps || '' };
+  const raw = rec && rec.authConfig;
+  const cfg = parseAuthConfig(raw);
+  let pk = (rec && rec.pk) || cfg.pk || '';
+  let ps = cfg.ps || '';
+  if (rec && rec.id !== undefined && rec.id !== null && rec.authMode === 'product_secret') {
+    const pkHidden = missing(rec.pk) && missing(cfg.pk);
+    if (pkHidden) pk = MASK;
+    // authConfig 整体缺失只在 pk 也缺失时才算隐藏（有 pk 说明记录本身可读，只是没配置密钥）
+    if (isMasked(raw) || (missing(raw) && pkHidden)) ps = MASK;
+  }
+  return { pk, ps };
 }
 
 // 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；编辑时 pk/ps 只提交变化的；

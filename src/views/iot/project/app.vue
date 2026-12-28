@@ -110,8 +110,8 @@
           </el-input>
         </el-form-item>
         <el-form-item label="Secret" prop="secret">
-          <el-input maxlength="16" v-model="form.secret" placeholder="请输入应用密钥">
-            <el-button @click="createSecret" slot="append">随机生成</el-button>
+          <el-input maxlength="16" v-model="form.secret" placeholder="请输入应用密钥" :readonly="secretHidden">
+            <el-button v-if="!secretHidden" @click="createSecret" slot="append">随机生成</el-button>
           </el-input>
         </el-form-item>
         <el-form-item label="过期时间" prop="expire">
@@ -194,6 +194,8 @@ export default {
       openSync: false,
       // 表单参数
       form: { name: '', appid : '',  secret:'', expire:7200, syncStatus: 'wait' },
+      // 已有应用的 secret 被后端隐藏（字段缺失或为 ***）：显示 *** 只读，保存时不提交 secret
+      secretHidden: false,
       projects: [],
       projectOptions: [],
       currentProjectId: undefined,
@@ -342,6 +344,7 @@ export default {
     },
     // 表单重置
     reset() {
+      this.secretHidden = false;
       this.form = {
         name: undefined,
         appid: '',
@@ -389,6 +392,10 @@ export default {
       const id = row.id || this.ids
       getObject(this.table, id).then(response => {
         this.form = response.data;
+        // 判断依据：有 id 的已有应用，secret 缺失（当前线上后端）或为 ***（新后端）
+        const s = this.form.secret;
+        this.secretHidden = s === undefined || s === null || s === '***';
+        if (this.secretHidden) this.$set(this.form, 'secret', '***');
         this.open = true;
         this.title = "修改" + this.desc;
       });
@@ -398,7 +405,10 @@ export default {
       this.$refs["queryForm"].validate(valid => {
         if (valid) {
           if (this.form.id != undefined) {
-            updateObject(this.table, this.form).then(response => {
+            const body = { ...this.form };
+            // 隐藏状态下不提交 secret（不能提交空串、undefined 或 ***，避免覆盖真实密钥）
+            if (this.secretHidden) delete body.secret;
+            updateObject(this.table, body).then(response => {
               this.$modal.msgSuccess("修改成功");
               this.open = false;
               this.getList();
