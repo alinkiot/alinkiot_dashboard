@@ -127,6 +127,7 @@ function isAuthFreeRequest(res) {
 }
 let unauthorizedHandling = false
 export const UNAUTHORIZED_MSG = '权限已变更，请重新登录'
+const UNAUTHORIZED_DELAY = 1500
 
 // 401 统一处理：只提示一次“权限已变更，请重新登录”（Message，不是确认框），然后登出并跳转登录页（带 redirect）。
 // 并发的多个 401 只处理一次；已经在登录/注册页时只提示，不跳转。
@@ -137,20 +138,24 @@ function handleUnauthorized(res) {
   if (isAuthFreeRequest(res)) return Promise.reject(err)
   if (unauthorizedHandling) return Promise.reject(err)
   unauthorizedHandling = true
-  Message({ message: UNAUTHORIZED_MSG, type: 'warning', duration: 3000 })
-  // 登出只清本地登录状态：token 已失效，不再调用后端 logout（它也会 401）
-  store.dispatch('FedLogOut').finally(() => {
-    // 前缀规则同 api/iot/system.js 的 toProject；那里引用了本文件，这里直接拼接以免循环依赖
-    const project = store.state.settings.project
-    const loginPath = project ? '/p-' + project + '/login' : '/login'
-    const here = window.location.pathname
-    if (/\/(login|register)$/.test(here)) {
-      unauthorizedHandling = false
-      return
-    }
-    const redirect = encodeURIComponent(here + window.location.search)
-    window.location.href = loginPath + '?redirect=' + redirect
-  })
+  // 先显示提示，停留约 1.5 秒后再登出并整页跳转：立即跳转会把刚弹出的提示一起清掉，用户什么都看不到
+  Message({ message: UNAUTHORIZED_MSG, type: 'warning', duration: UNAUTHORIZED_DELAY })
+  // 提示期间先记下当前页面，登出后带 redirect 回来
+  const here = window.location.pathname
+  const search = window.location.search
+  setTimeout(() => {
+    // 登出只清本地登录状态：token 已失效，不再调用后端 logout（它也会 401）
+    store.dispatch('FedLogOut').finally(() => {
+      // 前缀规则同 api/iot/system.js 的 toProject；那里引用了本文件，这里直接拼接以免循环依赖
+      const project = store.state.settings.project
+      const loginPath = project ? '/p-' + project + '/login' : '/login'
+      if (/\/(login|register)$/.test(here)) {
+        unauthorizedHandling = false
+        return
+      }
+      window.location.href = loginPath + '?redirect=' + encodeURIComponent(here + search)
+    })
+  }, UNAUTHORIZED_DELAY)
   return Promise.reject(err)
 }
 
