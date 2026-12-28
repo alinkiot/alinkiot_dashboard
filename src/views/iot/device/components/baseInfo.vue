@@ -16,7 +16,7 @@
           :item="productInfo"
           @click="onProductClick"
         />
-        <ExtendEditor table="device" :id="id" />
+        <ExtendEditor table="device" :id="id" :readonly="!canEditDevice" />
       </el-col>
       <el-col :span="6" :xs="24" :sm="6" class="device-product-image-col" :class="{'is-empty': !product.img}" v-if="product">
         <ImagePreview class="device-product-image" :src="product.img" :empty-text="canEditProduct ? '编辑产品图片' : '暂无产品图片'" @empty-click="canEditProduct && goProductEdit()"/>
@@ -161,6 +161,9 @@ export default {
       return cols;
     },
     // 空图片占位只有在能编辑产品时才可点
+    canEditDevice() {
+      return checkPermi(['system:device:edit']);
+    },
     canEditProduct() {
       return checkPermi(['system:product:edit']);
     },
