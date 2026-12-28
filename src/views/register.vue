@@ -9,21 +9,19 @@
     :headline="['创建账号，', '开始接入你的项目。']"
     desc="注册后即可登录平台，管理设备、查看实时与历史数据。"
     :features="['设备与数据统一管理', '实时监测与历史追溯', '告警与报表']"
+    card-eyebrow="REGISTER"
+    card-title="用户注册"
   >
-    <el-form ref="registerForm" :model="registerForm" :rules="registerRules" class="register-form">
-      <p class="reg-eyebrow">REGISTER</p>
-      <h2 class="reg-title">用户注册</h2>
-      <el-form-item prop="username">
+    <el-form ref="registerForm" :model="registerForm" :rules="registerRules" label-position="top" class="register-form">
+      <el-form-item label="账号" prop="username">
         <el-input v-model="registerForm.username" type="text" auto-complete="off" placeholder="账号（2-20 位）">
-          <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
-      <el-form-item prop="phone">
+      <el-form-item label="手机号" prop="phone">
         <el-input v-model="registerForm.phone" type="text" maxlength="11" auto-complete="off" placeholder="手机号（用于商务联系）">
-          <svg-icon slot="prefix" icon-class="phone" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
-      <el-form-item prop="password">
+      <el-form-item label="密码" prop="password">
         <el-input
           v-model="registerForm.password"
           type="password"
@@ -32,10 +30,9 @@
           placeholder="密码（5-20 位）"
           @keyup.enter.native="handleRegister"
         >
-          <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
-      <el-form-item prop="confirmPassword">
+      <el-form-item label="确认密码" prop="confirmPassword">
         <el-input
           v-model="registerForm.confirmPassword"
           type="password"
@@ -43,12 +40,10 @@
           placeholder="确认密码"
           @keyup.enter.native="handleRegister"
         >
-          <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
-      <el-form-item prop="nickName">
+      <el-form-item label="公司/显示名" prop="nickName">
         <el-input v-model="registerForm.nickName" type="text" maxlength="30" auto-complete="off" placeholder="公司/显示名（选填）" @keyup.enter.native="handleRegister">
-          <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
       <el-form-item class="reg-actions">
@@ -182,35 +177,13 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss">
-// 背景 / 品牌区 / 卡片外壳 / 输入框与按钮基础样式都在 AuthShell；这里只放注册页独有的部分
+// 外壳、输入框、按钮样式都在 AuthShell；这里只放注册页独有的「返回登录」行
 .register-form {
-  .reg-eyebrow {
-    margin: 0;
-    font-size: 11px;
-    letter-spacing: 2px;
-    color: var(--login-accent, #0071e3);
-  }
-  .reg-title {
-    margin: 12px 0 24px;
-    font-size: 25px;
-    font-weight: 500;
-    color: var(--login-text, #f5f5f7);
-  }
-  .reg-submit { width: 100%; letter-spacing: 2px; }
   .reg-back {
     margin-top: 12px;
     text-align: right;
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.55);
-    .el-button--text { color: var(--current-color-focus, #2997ff); padding: 0 0 0 4px; }
-  }
-}
-.auth-shell.theme-light,
-.auth-shell.theme-blue {
-  .register-form {
-    .reg-title { color: #1d1d1f; }
-    .reg-back { color: rgba(0, 0, 0, 0.55); }
-    .reg-back .el-button--text { color: var(--login-accent, #0071e3); }
+    font-size: 12px;
+    color: var(--sub);
   }
 }
 </style>

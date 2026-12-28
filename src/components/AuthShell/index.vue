@@ -1,36 +1,37 @@
 <template>
-  <!-- 登录 / 注册共用外壳：参考主题背景 + 左品牌区 + 右表单卡（卡片配色跟随系统主题） -->
-  <div :class="'auth-shell ' + sideTheme" :style="rootCss">
+  <!-- 登录 / 注册共用外壳：一比一还原 highway-command 参考主题（night-cyan）的登录页，颜色固定，不随系统主题变 -->
+  <div class="auth-shell">
     <theme-picker style="visibility: hidden; width: 0px;" />
+    <header class="auth-top">
+      <div class="auth-brand">
+        <el-image v-if="logo" :src="logo" fit="contain" class="auth-logo">
+          <el-image slot="error" :src="defLogo" fit="contain" class="auth-logo" />
+        </el-image>
+        <span class="auth-name">{{title}}</span>
+      </div>
+    </header>
     <div class="auth-layout">
-      <section class="auth-story">
-        <div class="auth-brand">
-          <el-image v-if="logo" :src="logo" fit="contain" class="auth-logo">
-            <el-image slot="error" :src="defLogo" fit="contain" class="auth-logo" />
-          </el-image>
-          <div class="auth-name">{{title}}</div>
-        </div>
+      <div class="auth-story">
         <p class="auth-eyebrow">{{eyebrow}}</p>
-        <h1 class="auth-headline"><span v-for="(line, i) in headline" :key="i" class="auth-hl">{{line}}</span></h1>
+        <h1><span v-for="(line, i) in headline" :key="i" class="auth-hl">{{line}}</span></h1>
         <p class="auth-desc">{{desc}}</p>
         <div class="auth-features">
           <span v-for="f in features" :key="f">{{f}}</span>
         </div>
-      </section>
-      <div class="auth-card" v-loading="loading" :style="'color:' + hdColor">
+      </div>
+      <div class="auth-card" v-loading="loading">
+        <p class="auth-eyebrow">{{cardEyebrow}}</p>
+        <h2>{{cardTitle}}</h2>
+        <p class="auth-card-sub">{{title}}</p>
         <slot />
       </div>
     </div>
-    <!--  底部  -->
-    <div class="auth-footer">
-      <span>{{copyright}}</span>
-    </div>
+    <footer class="auth-footer">{{copyright}}</footer>
   </div>
 </template>
 
 <script>
 import ThemePicker from "@/components/ThemePicker/index.vue";
-import { ensureContrastWithWhite, mixWithWhite, toRgba } from '@/utils/contrast'
 
 export default {
   name: "AuthShell",
@@ -44,249 +45,171 @@ export default {
     eyebrow: { type: String, default: '' },
     headline: { type: Array, default: () => [] },
     desc: { type: String, default: '' },
-    features: { type: Array, default: () => [] }
-  },
-  computed: {
-    theme() {
-      return this.$store.state.settings.theme;
-    },
-    sideTheme() {
-      return this.$store.state.settings.sideTheme;
-    },
-    bgColor() {
-      return this.$store.state.settings.headerBgColor;
-    },
-    hdColor() {
-      return this.$store.state.settings.rightToolbarColor;
-    },
-    // 把当前主题配色注入为 CSS 变量，供表单卡/输入框/按钮使用（背景与品牌区固定取参考主题，不随主题变）
-    rootCss() {
-      const accent = this.theme || '#0071e3'
-      // 主按钮 / 激活 Tab / 焦点环都是「填充色承载白字」，主题色过亮时压暗到达标
-      const accentStrong = ensureContrastWithWhite(accent)
-      const accentFocus = mixWithWhite(accent, 0.35)
-      return '--login-accent:' + accentStrong +
-        ';--current-color:' + accent +
-        ';--current-color-strong:' + accentStrong +
-        ';--current-color-focus:' + accentFocus +
-        ';--current-color-ring:' + toRgba(accentFocus, 0.26) +
-        ';--login-panel:' + (this.bgColor || '#1d1d1f') +
-        ';--login-text:' + (this.hdColor || '#f5f5f7') + ';'
-    }
+    features: { type: Array, default: () => [] },
+    cardEyebrow: { type: String, default: '' },
+    cardTitle: { type: String, default: '' }
   }
 }
 </script>
 
 <style rel="stylesheet/scss" lang="scss">
+// 令牌与尺寸均取自 highway-command/theme.css（night-cyan 与 .login-* 规则）
 .auth-shell {
-  position: relative;
+  --bg: #060b1a;
+  --panel: rgba(16, 30, 66, .55);
+  --panel-br: rgba(64, 120, 255, .22);
+  --txt: #dce6ff;
+  --sub: #99acd6;
+  --cyan: #2bd4ff;
+  --red: #ff4d5e;
   box-sizing: border-box;
   height: 100%;
   overflow-y: auto;
-  padding: 36px max(24px, 6vw) 60px;
-  // 背景固定取自 highway-command 参考主题（night-cyan），不随系统主题变化，也不使用 siteInfo 背景图
-  background:
-    repeating-linear-gradient(90deg, transparent 0 59px, #2bd4ff14 59px 60px),
-    radial-gradient(ellipse at 15% 70%, #163465, transparent 65%),
-    #060b1a;
-  --auth-sub: #99acd6;
-  --auth-cyan: #2bd4ff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 36px max(24px, 6vw);
+  background: repeating-linear-gradient(90deg, transparent 0 59px, #2bd4ff06 59px 60px), radial-gradient(ellipse at 15% 70%, #163465, transparent 65%), var(--bg);
+  color: var(--txt);
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color-scheme: dark;
+  *, *::before, *::after { box-sizing: border-box; }
+  h1, h2, p { margin: 0; }
 }
+.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.auth-brand { display: flex; align-items: center; gap: 10px; }
+.auth-logo { width: 32px; height: 32px; flex: none; }
+.auth-name { font-size: 23px; font-weight: 750; color: var(--cyan); letter-spacing: 2px; }
 .auth-layout {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 1080px;
-  margin: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
   align-items: center;
-  gap: 6vw;
+  gap: 7vw;
+  max-width: 1180px;
+  margin: 70px auto;
 }
 .auth-story {
   min-width: 0;
-  color: #dce6ff;
-  animation: authFadeUp 0.6s ease both;
-}
-.auth-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.auth-logo {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.3));
-}
-.auth-name {
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  word-break: break-all;
-}
-.auth-eyebrow {
-  margin: 56px 0 0;
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: var(--auth-cyan);
-}
-.auth-headline {
-  margin: 18px 0;
-  font-size: clamp(30px, 3.6vw, 46px);
-  line-height: 1.3;
-  font-weight: 600;
-  color: #fff;
+  h1 {
+    font-size: clamp(32px, 4vw, 56px);
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: 1px;
+    margin: 20px 0;
+    background: linear-gradient(90deg, #fff, #67b6ff);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+  > p:not(.auth-eyebrow) { max-width: 470px; color: var(--sub); line-height: 1.9; }
 }
 .auth-hl { display: block; }
-.auth-desc {
-  max-width: 440px;
-  margin: 0;
-  line-height: 1.9;
-  color: var(--auth-sub);
-}
-.auth-features {
-  display: grid;
-  gap: 14px;
-  margin-top: 32px;
-  color: var(--auth-sub);
-  span {
-    border-left: 3px solid var(--auth-cyan);
-    padding-left: 14px;
-  }
-}
+.auth-eyebrow { font-size: 10px; letter-spacing: 2px; color: var(--cyan); }
+.auth-features { display: grid; gap: 14px; margin-top: 32px; color: var(--sub); span { border-left: 3px solid var(--cyan); padding-left: 14px; } }
 
-// 表单卡：底色取系统主题面板色，浅色主题换白底深字
 .auth-card {
-  position: relative;
-  box-sizing: border-box;
   min-width: 0;
   padding: 36px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--login-panel, #1d1d1f) 82%, transparent);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 20px 60px rgba(0, 0, 0, 0.45),
-    0 8px 24px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  animation: authFadeUp 0.6s ease 0.08s both;
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--login-accent, #0071e3), var(--current-color, #3b82f6), transparent);
-    opacity: 0.9;
+  border: 1px solid var(--panel-br);
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 #2bd4ff22, 0 16px 48px #0003;
+  color: var(--txt);
+  h2 { font-size: 25px; font-weight: 700; margin: 12px 0; letter-spacing: 0; color: var(--txt); display: block; }
+  .auth-card-sub { color: var(--sub); font-size: 12px; }
+  .el-loading-mask { background: rgba(6, 11, 26, .6); }
+
+  // 表单：标签在上（参考页 label 24px 0 8px），输入框 12px 内边距、7px 圆角、底色同页面底色
+  .el-form-item { margin: 0; }
+  .el-form-item__label {
+    display: block;
+    float: none;
+    padding: 0;
+    margin: 24px 0 8px;
+    line-height: 1.6;
+    color: var(--sub);
+    font-size: 12px;
   }
-  .el-form-item { margin-bottom: 20px; }
-  .el-input {
-    height: 48px;
-    input {
-      height: 48px;
-      background: color-mix(in srgb, var(--login-accent, #ffffff) 10%, rgba(255, 255, 255, 0.04));
-      border-color: color-mix(in srgb, var(--login-accent, #ffffff) 25%, rgba(255, 255, 255, 0.1));
-      color: var(--login-text, #f5f5f7);
-      border-radius: 10px;
-      transition: border-color 0.3s, box-shadow 0.3s;
-      &:focus {
-        border-color: var(--current-color-focus, #2997ff);
-        box-shadow: 0 0 0 3px var(--current-color-ring, rgba(41, 151, 255, 0.2));
-      }
-      &::placeholder { color: rgba(255, 255, 255, 0.35); }
-    }
+  .el-form-item.is-required:not(.is-no-asterisk) > .el-form-item__label:before { display: none; }
+  .el-form-item__content { line-height: 1.6; }
+  .el-form-item.reg-actions { margin-top: 20px; }
+  .el-tabs { margin-top: 12px; }
+  .el-form-item__error { color: var(--red); }
+  .el-input__inner {
+    height: auto;
+    line-height: 1.6;
+    padding: 12px;
+    font-size: 13px;
+    color: var(--txt);
+    background: var(--bg);
+    border: 1px solid var(--panel-br);
+    border-radius: 7px;
+    &::placeholder { color: rgba(153, 172, 214, .6); }
+    &:hover { border-color: var(--panel-br); }
+    &:focus { border-color: var(--panel-br); outline: 2px solid var(--cyan); outline-offset: 4px; }
   }
-  // 前缀图标（svg 与字体图标）统一用次要文字色；深色卡上必须足够亮
-  .input-icon,
-  .el-input__icon {
-    color: rgba(255, 255, 255, 0.6) !important;
+  .el-input--suffix .el-input__inner { padding-right: 44px; }
+  .el-input__suffix { right: 8px; }
+  .el-input__icon { color: var(--cyan); line-height: 1.6; }
+  .el-input .el-input__clear { color: var(--sub); }
+  // 「输入框 + 获取验证码」
+  .el-input-group { display: flex; align-items: stretch; }
+  .el-input-group > .el-input__inner { flex: 1; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .el-input-group__append {
+    flex: 0 0 auto;
+    width: auto;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    background: var(--bg);
+    color: var(--cyan);
+    border: 1px solid var(--panel-br);
+    border-left: none;
+    border-radius: 0 7px 7px 0;
+    .el-button { margin: 0; padding: 0 14px; height: 100%; border: 0; background: transparent; color: var(--cyan); font-size: 12px; white-space: nowrap; border-radius: 0; }
   }
-  .input-icon {
-    height: 48px;
-    width: 14px;
-    margin-left: 2px;
-  }
+  .el-checkbox { margin: 20px 0 20px !important; }
+  .el-checkbox__label { color: var(--sub); font-size: 12px; }
+  .el-checkbox__inner { background: var(--bg); border-color: var(--panel-br); }
+  .el-checkbox__input.is-checked .el-checkbox__inner { background: var(--cyan); border-color: var(--cyan); }
+  .el-checkbox__input.is-checked .el-checkbox__inner::after { border-color: var(--bg); }
+  .el-checkbox__input.is-focus .el-checkbox__inner { border-color: var(--cyan); }
+  .el-checkbox__input.is-checked + .el-checkbox__label { color: var(--sub); }
+
+  // 主按钮：参考页 .login-submit
   .el-button--primary {
-    height: 48px;
-    border-radius: 10px;
-    font-size: 16px;
-    font-weight: 500;
-    background-color: var(--login-accent, #0071e3);
-    border-color: var(--login-accent, #0071e3);
-    box-shadow: none;
-    transition: filter .18s ease, transform .12s ease;
-    &:hover, &:focus {
-      background-color: var(--login-accent, #0071e3);
-      border-color: var(--login-accent, #0071e3);
-      filter: brightness(1.07);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.24);
-    }
-    &:active { filter: brightness(0.95); transform: translateY(1px); }
+    width: 100%;
+    padding: 12px;
+    margin-top: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bg);
+    background: var(--cyan);
+    border: 1px solid var(--cyan);
+    border-radius: 7px;
+    &:hover, &:focus, &:active { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
   }
+  .el-button--primary.is-loading::before { background: rgba(43, 212, 255, .3); }
+  // 文字按钮（立即注册 / 返回登录 / 微信登录）：参考页 .login-eye 的青色小字
+  .el-button--text { color: var(--cyan); font-size: 12px; padding: 5px; }
+  .el-button--text:hover, .el-button--text:focus { color: var(--cyan); }
+
+  // Tab：青色激活，细分隔线用面板描边色
+  .el-tabs__header { margin: 0; }
+  .el-tabs__nav-wrap::after { height: 1px; background-color: var(--panel-br); }
+  .el-tabs__item { height: 36px; line-height: 36px; padding: 0 20px 0 0; font-size: 13px; color: var(--sub); &.is-active { color: var(--cyan); } &:hover { color: var(--txt); } }
+  .el-tabs__active-bar { background-color: var(--cyan); }
+  .el-divider { background-color: var(--panel-br); }
 }
 
-.auth-footer {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 40px;
-  line-height: 40px;
-  text-align: center;
-  color: var(--auth-sub);
-  font-size: 12px;
-}
+.auth-footer { text-align: center; color: var(--sub); font-size: 11px; }
 
-.auth-shell.theme-light,
-.auth-shell.theme-blue {
-  .auth-card {
-    background: rgba(255, 255, 255, 0.9);
-    border-color: rgba(0, 0, 0, 0.08);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.7) inset,
-      0 20px 60px rgba(0, 0, 0, 0.18),
-      0 8px 24px rgba(0, 0, 0, 0.1);
-    // 浅底卡片强制深色文字，盖过内联的浅色 hdColor
-    color: #1d1d1f !important;
-    .el-input input {
-      background: color-mix(in srgb, var(--login-accent, #0071e3) 6%, rgba(0, 0, 0, 0.02));
-      border-color: color-mix(in srgb, var(--login-accent, #0071e3) 25%, rgba(0, 0, 0, 0.1));
-      color: #1d1d1f;
-      &:focus { border-color: var(--login-accent, #0071e3); }
-      &::placeholder { color: rgba(0, 0, 0, 0.35); }
-    }
-    .input-icon,
-    .el-input__icon { color: rgba(0, 0, 0, 0.45) !important; }
-  }
-}
+@media (prefers-reduced-motion: reduce) { .auth-shell *, .auth-shell *::before, .auth-shell *::after { animation: none !important; transition: none !important; } }
 
-@keyframes authFadeUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .auth-story, .auth-card { animation: none; }
-}
-
-@media screen and (max-width: 768px) {
-  .auth-shell { padding: 24px 20px 56px; align-items: flex-start; }
-  .auth-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    max-width: 480px;
-  }
-  .auth-eyebrow,
-  .auth-desc,
+@media (max-width: 760px) {
+  .auth-shell { padding: 24px 20px; }
+  .auth-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 30px auto; max-width: 480px; }
+  .auth-story h1 { font-size: 32px; }
   .auth-features { display: none; }
-  .auth-headline { margin: 20px 0 0; font-size: 28px; }
-  .auth-card { padding: 28px 20px 20px; }
+  .auth-card { padding: 24px; }
 }
 </style>

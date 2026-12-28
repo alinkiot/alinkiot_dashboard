@@ -5,10 +5,12 @@
     :def-logo="defLogo"
     :copyright="copyright"
     :loading="loadInfo"
-    eyebrow="SIGN IN"
+    eyebrow="IOT PLATFORM"
     :headline="['登录平台，', '管理你的设备与数据。']"
     desc="汇聚设备接入、实时监测与历史数据，随时掌握项目运行状态。"
     :features="['设备与数据统一管理', '实时监测与历史追溯', '告警与报表']"
+    card-eyebrow="SIGN IN"
+    card-title="登录平台"
   >
       <div v-if="isWxLogin && wxLoginBox">
         <el-divider></el-divider>
@@ -18,18 +20,17 @@
         <el-tab-pane v-for="item in loginTypes" :key="item"
                      :label="item ==='username_login'?'帐号登录':'手机登录'"
                      :name="item" v-if="item!=='wechat_login'">
-          <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form" v-if="item==='username_login'">
-            <el-form-item prop="username">
+          <el-form ref="loginForm" :model="loginForm" :rules="loginRules" label-position="top" class="login-form" v-if="item==='username_login'">
+            <el-form-item label="账号" prop="username">
               <el-input
                 v-model="loginForm.username"
                 type="text"
                 auto-complete="off"
                 placeholder="请输入账号"
               >
-                <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
               </el-input>
             </el-form-item>
-            <el-form-item prop="password">
+            <el-form-item label="密码" prop="password">
               <el-input
                 v-model="loginForm.password"
                 type="password"
@@ -38,10 +39,9 @@
                 :show-password="true"
                 @keyup.enter.native="handleLogin"
               >
-                <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
               </el-input>
             </el-form-item>
-            <el-form-item prop="code" v-if="captchaEnabled">
+            <el-form-item label="验证码" prop="code" v-if="captchaEnabled">
               <el-input
                 v-model="loginForm.code"
                 auto-complete="off"
@@ -49,7 +49,6 @@
                 style="width: 63%"
                 @keyup.enter.native="handleLogin"
               >
-                <svg-icon slot="prefix" icon-class="validCode" class="el-input__icon input-icon" />
               </el-input>
               <div class="login-code">
                 <img :src="codeUrl" @click="getSiteInfo" class="login-code-img"/>
@@ -69,24 +68,22 @@
               </el-button>
             </el-form-item>
           </el-form>
-          <el-form ref="loginPhoneForm" :model="loginPhoneForm" :rules="loginPhoneRules" class="login-form" v-if="item ==='phone_login'">
-            <el-form-item prop="phone">
+          <el-form ref="loginPhoneForm" :model="loginPhoneForm" :rules="loginPhoneRules" label-position="top" class="login-form" v-if="item ==='phone_login'">
+            <el-form-item label="手机号" prop="phone">
               <el-input
                 v-model="loginPhoneForm.phone"
                 type="text"
-                prefix-icon="el-icon-mobile"
                 auto-complete="off"
                 placeholder="请输入手机号"
               >
               </el-input>
             </el-form-item>
-            <el-form-item prop="verifyCode">
+            <el-form-item label="验证码" prop="verifyCode">
               <el-input
                 v-model="loginPhoneForm.verifyCode"
                 type="text"
                 auto-complete="off"
                 placeholder="请输入验证码"
-                prefix-icon="el-icon-message"
                 @keyup.enter.native="handlePhoneLogin"
               >
                 <el-button slot="append" @click="getPhoneCode">{{phoneCodeTitle}}</el-button>
@@ -336,152 +333,21 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss">
-
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.login-form {
-  // 「输入框 + 获取验证码」：按钮区与输入框同高、同底色、同边框，合成一个整体
-  .el-input-group {
-    display: flex;
-    align-items: stretch;
-    .el-input__inner {
-      flex: 1;
-      min-width: 0;
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
-    }
-    .el-input-group__append {
-      // Element 默认 width:1px，在 flex 里会被压缩，导致按钮文字显示不全
-      flex: 0 0 auto;
-      width: auto;
-      min-width: 112px;
-      justify-content: center;
-      overflow: visible;
-      display: flex;
-      align-items: center;
-      box-sizing: border-box;
-      height: 48px;
-      padding: 0 16px;
-      background: color-mix(in srgb, var(--login-accent, #ffffff) 10%, rgba(255, 255, 255, 0.04));
-      border: 1px solid color-mix(in srgb, var(--login-accent, #ffffff) 25%, rgba(255, 255, 255, 0.1));
-      border-left: none;
-      border-radius: 0 10px 10px 0;
-      color: var(--login-accent, #2997ff);
-      .el-button {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        border: none;
-        background: transparent;
-        color: inherit;
-        font-size: 14px;
-        line-height: 1;
-        white-space: nowrap;
-        overflow: visible;
-      }
-    }
-  }
-  .el-checkbox__label {
-    color: rgba(255, 255, 255, 0.55);
-  }
-}
-
-// 登录卡内的 Tab：默认样式是浅色主题配色，放在深色毛玻璃卡上几乎看不清
-.auth-card {
-  .el-tabs__header {
-    margin-bottom: 24px;
-  }
-  .el-tabs__nav-wrap::after {
-    height: 1px;
-    background-color: rgba(255, 255, 255, 0.1);
-  }
-  .el-tabs__item {
-    height: 36px;
-    line-height: 36px;
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.5);
-
-    &.is-active {
-      color: var(--login-text, #f5f5f7);
-      font-weight: 500;
-    }
-    &:hover {
-      color: rgba(255, 255, 255, 0.78);
-    }
-  }
-  .el-tabs__active-bar {
-    height: 2px;
-    border-radius: 1px;
-    background-color: var(--login-accent, #0071e3);
-  }
-}
-.login-tip {
-  font-size: 13px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.35);
-}
+// 外壳、输入框、按钮、Tab 样式都在 AuthShell；这里只放登录页独有的验证码图片
 .login-code {
   width: 33%;
-  height: 48px;
   float: right;
   img {
     cursor: pointer;
     vertical-align: middle;
-    height: 48px;
+    height: 100%;
     max-width: 100%;
-    border-radius: 8px;
+    border-radius: 7px;
     object-fit: cover;
   }
 }
 .login-code-img {
-  height: 48px;
-  border-radius: 8px;
+  height: 46px;
+  border-radius: 7px;
 }
-.link-type{
-  margin-left: 4px;
-  font-size: 14px;
-}
-
-.go-btn {
-  color: var(--login-accent, #2997ff);
-  font-size: 13px;
-}
-
-.auth-shell.theme-light,
-.auth-shell.theme-blue {
-  .login-form {
-    .el-input-group__append {
-      background: color-mix(in srgb, var(--login-accent, #0071e3) 6%, rgba(0, 0, 0, 0.02));
-      border-color: color-mix(in srgb, var(--login-accent, #0071e3) 25%, rgba(0, 0, 0, 0.1));
-      color: var(--login-accent, #0071e3);
-    }
-    .el-checkbox__label {
-      color: rgba(0, 0, 0, 0.55);
-    }
-  }
-
-  // 浅底卡片上的 Tab 换回深色文字
-  .el-tabs__nav-wrap::after {
-    background-color: rgba(0, 0, 0, 0.08);
-  }
-  .el-tabs__item {
-    color: rgba(0, 0, 0, 0.5);
-    &.is-active {
-      color: #1d1d1f;
-    }
-    &:hover {
-      color: rgba(0, 0, 0, 0.75);
-    }
-  }
-}
-
 </style>
