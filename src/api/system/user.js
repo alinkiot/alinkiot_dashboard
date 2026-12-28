@@ -10,6 +10,16 @@ export function listUser(query) {
   })
 }
 
+// 群组等页面选人用的账号选项：GET /system/user/options（所有登录账号可调）。
+// 返回本租户主账号和子账号，字段 userId、userName、nickName、accountType、status；管理员调用要带 tenantId
+export function listUserOptions(query) {
+  return request({
+    url: '/system/user/options',
+    method: 'get',
+    params: query
+  })
+}
+
 // 查询用户详细
 export function getUser(userId) {
   return request({

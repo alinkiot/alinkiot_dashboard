@@ -136,7 +136,7 @@
 </template>
 
 <script>
-import { listUser } from "@/api/system/user";
+import { listUserOptions } from "@/api/system/user";
 import { isAdmin } from "@/utils/account";
 import { checkPermi } from "@/utils/permission";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
@@ -306,21 +306,16 @@ export default {
       this.memberSelection = [];
       this.loadMemberCandidates();
     },
+    // 候选账号：GET /system/user/options（本租户主账号和子账号，管理员带 tenantId=群组 owner），只显示 status='0' 的。
+    // 只读时（没有保存权限）不请求；接口返回 data 数组（兼容 rows）
     loadMemberCandidates() {
+      if (!this.canSaveGroup) { this.memberCandidates = []; return Promise.resolve(); }
       this.memberLoading = true;
-      const admin = isAdmin();
-      const params = { pageNum: 1, pageSize: 1000 };
-      if (admin && this.form.owner) params.tenantId = this.form.owner;
-      const ownerReq = admin && this.form.owner
-        ? listUser({ pageNum: 1, pageSize: 10, accountType: '1', tenantId: this.form.owner }).then(r => r.rows || []).catch(() => [])
-        : Promise.resolve([]);
-      return Promise.all([listUser(params), ownerReq]).then(([res, owners]) => {
-        const list = (res.rows || []).filter(u => u.status !== '1');
-        const store = this.$store.state.user;
-        const self = !admin && store.id !== undefined ? [{ userId: store.id, userName: store.name, nickName: '', accountType: store.accountType || '1' }] : [];
-        const map = new Map();
-        owners.concat(self, list).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, u); });
-        this.memberCandidates = Array.from(map.values());
+      const params = {};
+      if (isAdmin() && this.form.owner) params.tenantId = this.form.owner;
+      return listUserOptions(params).then(res => {
+        const list = res.data || res.rows || [];
+        this.memberCandidates = list.filter(u => u.status === undefined || u.status === '0');
       }).catch(() => {
         this.memberCandidates = [];
       }).finally(() => { this.memberLoading = false; });
