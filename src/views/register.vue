@@ -18,7 +18,7 @@
         </el-input>
       </el-form-item>
       <el-form-item label="手机号" prop="phone">
-        <el-input v-model="registerForm.phone" type="text" maxlength="11" auto-complete="off" placeholder="手机号（用于商务联系）">
+        <el-input v-model="registerForm.phone" type="text" maxlength="11" auto-complete="off" placeholder="手机号">
         </el-input>
       </el-form-item>
       <el-form-item label="密码" prop="password">
@@ -106,7 +106,7 @@ export default {
           { required: true, validator: equalToPassword, trigger: "blur" }
         ],
         phone: [
-          { required: true, trigger: "blur", message: "请输入手机号（用于商务联系）" },
+          { required: true, trigger: "blur", message: "请输入手机号" },
           { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的 11 位手机号", trigger: "blur" }
         ],
         nickName: [
