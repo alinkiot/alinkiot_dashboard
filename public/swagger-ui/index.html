@@ -44,11 +44,19 @@
             var data = e.data;
             if(data && data.type === 'swagger' && data.spec){
                 var token = data.token;
+                // Try it out 的协议和主机用当前页面的（spec 里默认是 http 和后端配置的 host），basePath 保持不变
+                var spec = data.spec;
+                spec.schemes = [window.location.protocol.replace(':', '')];
+                spec.host = window.location.host;
                 const ui = SwaggerUIBundle({
                     // 接口定义由父页面带 token 取好后直接传入，不再由 iframe 自己请求（会没有 Authorization）
-                    spec: data.spec,
+                    spec: spec,
                     // “Try it out” 发出的同源请求加上 Authorization 头
                     requestInterceptor: function (req) {
+                        // 兜底：https 页面下把指向本站的 http 地址改成 https，避免混合内容导致 Failed to fetch
+                        if (window.location.protocol === 'https:' && req.url.indexOf('http://' + window.location.host) === 0) {
+                            req.url = 'https://' + req.url.substring('http://'.length);
+                        }
                         if (token && (req.url.charAt(0) === '/' || req.url.indexOf(window.location.origin) === 0)) {
                             req.headers = req.headers || {};
                             req.headers['Authorization'] = 'Bearer ' + token;
