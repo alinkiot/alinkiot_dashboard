@@ -103,7 +103,7 @@
         </el-form-item>
         <el-form-item label="角色" prop="roleId">
           <el-select v-model="form.roleId" placeholder="请选择角色" style="width:100%" :disabled="admin && !form.userId && !form.tenantId">
-            <el-option v-for="r in roleList" :key="r.roleId" :label="r.roleName" :value="r.roleId" :disabled="r.status === '1'" />
+            <el-option v-for="r in roleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
           </el-select>
           <div class="form-tip">数据范围由角色决定：全租户、仅本人、仅授权项目（需在项目详情里授权）。</div>
         </el-form-item>
@@ -193,6 +193,16 @@ export default {
     };
   },
   computed: {
+    // 角色下拉：不列已停用的角色；编辑时该账号当前绑定的角色即使已停用也保留并标注“已停用”，避免回显成数字
+    roleChoices() {
+      const cur = this.form.roleId;
+      const list = this.roleList.filter(r => r.status !== '1' || r.roleId === cur)
+        .map(r => ({ roleId: r.roleId, label: r.status === '1' ? r.roleName + '（已停用）' : r.roleName }));
+      if (cur !== undefined && cur !== null && !list.some(r => r.roleId === cur)) {
+        list.push({ roleId: cur, label: this.form.roleName || ('#' + cur) });
+      }
+      return list;
+    },
     admin() {
       return isAdmin();
     }
@@ -281,6 +291,7 @@ export default {
           phonenumber: u.phonenumber,
           email: u.email,
           roleId: u.roleId,
+          roleName: row.roleName,
           status: u.status,
           remark: u.remark,
           expireTime: u.expireTime

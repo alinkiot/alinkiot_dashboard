@@ -251,11 +251,10 @@
         <el-form-item v-if="form.accountType === '2'" label="角色" prop="roleId">
           <el-select v-model="form.roleId" placeholder="请选择角色" style="width:100%" :disabled="!form.tenantId">
             <el-option
-              v-for="item in roleOptions"
+              v-for="item in roleChoices"
               :key="item.roleId"
-              :label="item.roleName"
+              :label="item.label"
               :value="item.roleId"
-              :disabled="item.status == 1"
             ></el-option>
           </el-select>
         </el-form-item>
@@ -400,6 +399,16 @@ export default {
     };
   },
   computed: {
+    // 角色下拉：不列已停用的角色；编辑时该账号当前绑定的角色即使已停用也保留并标注“已停用”，避免回显成数字
+    roleChoices() {
+      const cur = this.form.roleId;
+      const list = this.roleOptions.filter(r => r.status !== '1' || r.roleId === cur)
+        .map(r => ({ roleId: r.roleId, label: r.status === '1' ? r.roleName + '（已停用）' : r.roleName }));
+      if (cur !== undefined && cur !== null && !list.some(r => r.roleId === cur)) {
+        list.push({ roleId: cur, label: this.form.roleName || ('#' + cur) });
+      }
+      return list;
+    },
     // 标记待清理只能操作租户主账号：选中项必须全是 accountType='1'
     lifecycleSelectable() {
       return this.isAdminUser && this.selection.length > 0 && this.selection.every(r => String(r.accountType) === '1');
@@ -544,6 +553,7 @@ export default {
         this.form.status = u.status;
         this.form.remark = u.remark;
         this.form.roleId = u.roleId;
+        this.form.roleName = row.roleName;
         this.open = true;
         this.title = "修改用户";
         // 子账号可改角色：取其租户的租户角色
