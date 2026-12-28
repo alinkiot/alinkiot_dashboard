@@ -1,0 +1,152 @@
+<template>
+  <div class="project-members">
+    <div v-if="canEdit" class="member-add">
+      <el-select v-model="addUserId" placeholder="选择子账号" filterable clearable size="small" class="member-select">
+        <el-option v-for="u in candidates" :key="u.userId" :label="userLabel(u)" :value="u.userId" />
+      </el-select>
+      <el-select v-model="addAccess" size="small" class="member-access">
+        <el-option label="只读" value="r" />
+        <el-option label="可写" value="w" />
+      </el-select>
+      <el-button type="primary" size="small" icon="el-icon-plus" :disabled="!addUserId" :loading="saving" @click="handleAdd">添加成员</el-button>
+    </div>
+    <div class="member-scroll">
+      <el-table v-loading="loading" :data="members" size="small" style="min-width: 560px" empty-text="暂无授权成员">
+        <el-table-column label="账号" prop="userName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="昵称" prop="nickName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="角色" prop="roleName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="数据范围" width="100">
+          <template slot-scope="scope">{{ scopeText(scope.row) }}</template>
+        </el-table-column>
+        <el-table-column label="权限" width="110">
+          <template slot-scope="scope">
+            <el-select v-if="canEdit" :value="scope.row.access" size="mini" :disabled="saving" @change="v => changeAccess(scope.row, v)">
+              <el-option label="只读" value="r" />
+              <el-option label="可写" value="w" />
+            </el-select>
+            <span v-else>{{ scope.row.access === 'w' ? '可写' : '只读' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="canEdit" label="操作" width="80" fixed="right">
+          <template slot-scope="scope">
+            <el-button type="text" size="mini" icon="el-icon-delete" :disabled="saving" @click="handleRemove(scope.row)">移除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+    <div class="member-tip">只读成员只能查看项目及其设备；可写成员可修改。需先给子账号分配“仅授权项目”范围的角色，授权才有意义。</div>
+  </div>
+</template>
+
+<script>
+import { listProjectMembers, saveProjectMembers, listSubAccounts } from '@/api/iot/project';
+import { checkPermi } from '@/utils/permission';
+
+const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' };
+
+export default {
+  name: 'ProjectMembers',
+  props: {
+    projectId: { type: [Number, String], required: true },
+    // 项目所属租户（项目 owner）：管理员查候选子账号时作为 tenantId
+    tenantId: { type: [Number, String], default: undefined },
+    admin: { type: Boolean, default: false }
+  },
+  data() {
+    return {
+      loading: false,
+      saving: false,
+      members: [],
+      subAccounts: [],
+      addUserId: undefined,
+      addAccess: 'r'
+    };
+  },
+  computed: {
+    canEdit() {
+      return checkPermi(['system:project:edit']);
+    },
+    candidates() {
+      const used = new Set(this.members.map(m => String(m.userId)));
+      return this.subAccounts.filter(u => !used.has(String(u.userId)) && u.status !== '1');
+    }
+  },
+  watch: {
+    projectId() { this.load(); }
+  },
+  created() {
+    this.load();
+    this.loadSubAccounts();
+  },
+  methods: {
+    userLabel(u) {
+      return u.nickName && u.nickName !== u.userName ? u.nickName + '（' + u.userName + '）' : u.userName;
+    },
+    // 成员接口没有返回数据范围字段（规格 3.6），优先用行内 dataScope，其次按子账号列表里同一用户的 dataScope
+    scopeText(row) {
+      let v = row.dataScope;
+      if (v === undefined || v === null) {
+        const u = this.subAccounts.find(o => String(o.userId) === String(row.userId));
+        v = u && u.dataScope;
+      }
+      return SCOPE_TEXT[String(v)] || '-';
+    },
+    load() {
+      this.loading = true;
+      listProjectMembers(this.projectId).then(res => {
+        this.members = res.data || [];
+      }).catch(() => { this.members = []; }).finally(() => { this.loading = false; });
+    },
+    loadSubAccounts() {
+      const q = this.admin && this.tenantId ? { tenantId: this.tenantId } : {};
+      listSubAccounts(q).then(res => { this.subAccounts = res.rows || []; }).catch(() => {});
+    },
+    // 接口是整体覆盖：每次提交完整成员列表，失败则重新加载以回到服务端状态
+    save(list, okMsg) {
+      this.saving = true;
+      const body = list.map(m => ({ userId: m.userId, access: m.access }));
+      return saveProjectMembers(this.projectId, body).then(() => {
+        this.$modal.msgSuccess(okMsg);
+      }).catch(() => {}).finally(() => {
+        this.saving = false;
+        this.load();
+      });
+    },
+    handleAdd() {
+      if (!this.addUserId) return;
+      const list = this.members.concat([{ userId: this.addUserId, access: this.addAccess }]);
+      this.save(list, '添加成功').then(() => { this.addUserId = undefined; });
+    },
+    changeAccess(row, access) {
+      const list = this.members.map(m => m.userId === row.userId ? { userId: m.userId, access } : m);
+      this.save(list, '修改成功');
+    },
+    handleRemove(row) {
+      this.$modal.confirm('确认移除成员“' + row.userName + '”的项目授权吗？').then(() => {
+        return this.save(this.members.filter(m => m.userId !== row.userId), '已移除');
+      }).catch(() => {});
+    }
+  }
+};
+</script>
+
+<style scoped>
+.member-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.member-select { width: 220px; }
+.member-access { width: 100px; }
+.member-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+.member-tip {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-text-tertiary, #909399);
+}
+</style>

@@ -112,6 +112,8 @@
     <el-empty v-else description="无项目"/>
 
     <el-drawer :title="title" :visible.sync="open" direction="rtl" size="40%">
+      <el-tabs v-model="drawerTab" class="drawer-tabs">
+      <el-tab-pane label="基本信息" name="base">
       <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="padding: 10px;">
         <el-form-item label="项目标识" prop="name">
           <el-input v-model="form.name" placeholder="请输入项目标识" />
@@ -153,20 +155,21 @@
           <el-button size="mini" @click="cancel">取 消</el-button>
         </el-form-item>
       </el-form>
+      </el-tab-pane>
+      <el-tab-pane v-if="canMembers && form.id" label="授权成员" name="members" lazy>
+        <project-members :project-id="form.id" :tenant-id="form.owner" :admin="isAdminUser" />
+      </el-tab-pane>
+      </el-tabs>
     </el-drawer>
 
     <el-dialog title="分配管理员" :visible.sync="assignOpen" width="460px" append-to-body>
       <el-form label-width="80px">
         <el-form-item label="项目">{{ assignProject && assignProject.title }}</el-form-item>
-        <InputTableSelect
-          v-if="assignOpen"
-          formLabel="管理员"
-          label="管理员"
-          table="user"
-          showColumn="nickName"
-          :queryId="assignProject && assignProject.owner"
-          @selectDone="selectAssignOwnerDone"
-        />
+        <el-form-item label="管理员">
+          <el-select v-model="assignOwner" placeholder="请选择租户主账号" filterable style="width:100%" @change="onAssignOwnerChange">
+            <el-option v-for="t in tenantOwners" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
+          </el-select>
+        </el-form-item>
         <el-form-item v-if="!hasAuthRecords" label="产品">
           <el-radio-group v-model="assignProductMode">
             <el-radio label="copy">复制</el-radio>
@@ -245,7 +248,9 @@
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import { checkPermi } from "@/utils/permission";
 import {toProject, getProject, transferProject} from "@/api/iot/system";
-import InputTableSelect from "@/components/InputTableSelect";
+import ProjectMembers from "./components/ProjectMembers";
+import { listTenantOwners } from "@/api/system/subuser";
+import { isAdmin, isTenantOwner } from "@/utils/account";
 import {validate2Check} from "@/assets/js/iot";
 import {detectAuthRecords} from "@/views/iot/product/components/authSupport";
 
@@ -261,7 +266,7 @@ const REASON_LABELS = {
 };
 export default {
   name: "Project",
-  components: { InputTableSelect },
+  components: { ProjectMembers },
   dicts: ['sys_normal_disable', 'iot_category'],
   data() {
     return {
@@ -272,6 +277,10 @@ export default {
       assignProject: null,
       assignOwner: undefined,
       assignOwnerName: '',
+      // 「分配」下拉：只列租户主账号
+      tenantOwners: [],
+      // 抽屉页签
+      drawerTab: 'base',
       assignProductMode: 'copy',
       // 有 auth_device 的环境没有「复制/迁移产品」选项，也不传 productMode
       hasAuthRecords: false,
@@ -324,6 +333,9 @@ export default {
     };
   },
   computed:{
+    isAdminUser() { return isAdmin(); },
+    // 授权成员：只有管理员和租户主账号可见，且有查询权限
+    canMembers() { return (isAdmin() || isTenantOwner()) && checkPermi(['system:project:query']); },
     resultNotices() { return (this.resultAuth && this.resultAuth.notices) || []; },
     resultKept() { return this.resultNotices.filter(n => n.action === 'kept'); },
     theme() {
@@ -446,6 +458,7 @@ export default {
     /** 修改按钮操作 */
     handleUpdate(row) {
       this.reset();
+      this.drawerTab = 'base';
       const id = row.id
       this.loading = true;
       getObject(this.table, id).then(response => {
@@ -480,6 +493,7 @@ export default {
     },
     /** 分配按钮：只改管理员，不打开编辑抽屉 */
     handleAssign(project) {
+      listTenantOwners().then(res => { this.tenantOwners = res.rows || []; }).catch(() => {});
       this.assignProject = project;
       this.assignOwner = undefined;
       this.assignOwnerName = '';
@@ -514,11 +528,13 @@ export default {
       if (devices === undefined || devices === null || devices === '') return { short: '--', full: '' };
       return { short: typeof devices === 'number' ? devices + ' 台' : String(devices), full: '' };
     },
-    selectAssignOwnerDone(row) {
-      if (row && row.userId !== undefined) {
-        this.assignOwner = row.userId;
-        this.assignOwnerName = row.nickName || row.userName;
-      }
+    tenantLabel(t) {
+      const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
+      return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
+    },
+    onAssignOwnerChange(id) {
+      const t = this.tenantOwners.find(o => o.userId === id);
+      this.assignOwnerName = t ? (t.nickName || t.userName) : '';
     },
     submitAssign() {
       const project = this.assignProject;
@@ -606,6 +622,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.drawer-tabs {
+  padding: 0 10px;
+}
 .result-kept-tip { margin-bottom: 12px; }
 .reason-tag { margin-right: 6px; }
 .record-link { color: var(--current-color, #409eff); cursor: pointer; }
