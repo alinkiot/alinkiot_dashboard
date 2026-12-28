@@ -29,6 +29,7 @@ import RightPanel from '@/components/RightPanel'
 import { AppMain, Navbar, Settings, Sidebar, TagsView } from './components'
 import ResizeMixin from './mixin/ResizeHandler'
 import { mapState } from 'vuex'
+import { getToken } from '@/utils/auth'
 import variables from '@/assets/styles/variables.scss'
 import { ensureContrastWithWhite, mixWithWhite, toRgba } from '@/utils/contrast'
 
@@ -124,7 +125,8 @@ export default {
     },
     async getSiteInfo() {
       const project = this.$route.params.project
-      await this.$store.dispatch('settings/SiteInfo', project)
+      // 布局只在登录后挂载（登录跳转或刷新页面已有 token），带 token 请求一次以获取私密配置
+      await this.$store.dispatch(getToken() ? 'settings/SiteInfoAuth' : 'settings/SiteInfo', project)
       const body = document.getElementsByTagName('body')[0]
       body.className = this.sideTheme
     },

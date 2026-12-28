@@ -48,12 +48,12 @@ export function logout() {
 }
 
 // 获取站点信息
-export function siteInfo(project) {
+// withToken=true 时携带登录 token，后端会额外返回「前端私密配置」
+export function siteInfo(project, withToken) {
   return request({
     url: '/siteInfo',
-    headers: {
-      isToken: false
-    },
+    // isToken === false 时请求拦截器不附带 token
+    headers: withToken ? {} : { isToken: false },
     method: 'get',
     params: { project: getProject(project) },
     timeout: 20000
