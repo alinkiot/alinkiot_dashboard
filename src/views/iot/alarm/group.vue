@@ -100,7 +100,7 @@
             <div v-else class="member-list">
               <div v-for="user in users" :key="user.userId" class="member-item">
                 <i class="el-icon-user-solid member-avatar"></i>
-                <span class="member-name">{{ user.userName }}</span>
+                <span class="member-name">{{ memberName(user) }}</span>
                 <el-button type="text" size="mini" icon="el-icon-close" class="member-remove" @click="removeUser(user)">移除</el-button>
               </div>
             </div>
@@ -192,9 +192,46 @@ export default {
     }
   },
   methods: {
+    // 群组 users：库里是 JSON 数组字符串 [{userId,userName}]，也可能已是数组，历史数据可能只是 id（"183" 或 "1,2"）。
+    // 统一解析成 [{userId,userName}]，解析失败返回空数组，不报错
+    parseUsers(raw) {
+      if (raw === undefined || raw === null || raw === '') return [];
+      let v = raw;
+      if (typeof v === 'string') {
+        try { v = JSON.parse(v); } catch (e) { v = v.split(','); }
+      }
+      if (!Array.isArray(v)) v = [v];
+      const out = [];
+      v.forEach(item => {
+        if (item === null || item === undefined || item === '') return;
+        if (typeof item === 'object') {
+          if (item.userId === undefined || item.userId === null) return;
+          out.push({ userId: item.userId, userName: item.userName || '' });
+        } else {
+          const n = Number(String(item).trim());
+          if (!isNaN(n) && String(item).trim() !== '') out.push({ userId: n, userName: '' });
+        }
+      });
+      return out;
+    },
     getMemberCount(row) {
-      if (!row.users) return 0;
-      try { return JSON.parse(row.users).length; } catch { return 0; }
+      return this.parseUsers(row.users).length;
+    },
+    candidateOf(user) {
+      return this.memberCandidates.find(u => String(u.userId) === String(user.userId));
+    },
+    // 成员账号名：保存的 userName，缺失时用候选账号补
+    accountOf(user) {
+      if (user.userName) return user.userName;
+      const c = this.candidateOf(user);
+      return c ? c.userName : '';
+    },
+    // 显示名：账号，候选里有昵称且不同时追加“（昵称）”；都没有显示 #id
+    memberName(user) {
+      const account = this.accountOf(user);
+      const c = this.candidateOf(user);
+      if (!account) return '#' + user.userId;
+      return c && c.nickName && c.nickName !== account ? account + '（' + c.nickName + '）' : account;
     },
     getList() {
       this.loading = true;
@@ -246,8 +283,10 @@ export default {
       this.activeTab = 'info';
       getObject(this.table, row.id).then(response => {
         this.form = response.data;
-        this.users = response.data.users ? JSON.parse(response.data.users) : [];
+        this.users = this.parseUsers(response.data.users);
         this.openDialog = true;
+        // 候选账号用来给只有 id 的历史成员补名字
+        this.loadMemberCandidates();
         this.title = "编辑" + this.desc;
       });
     },
@@ -260,6 +299,9 @@ export default {
       this.openMemberSelector = true;
       this.memberKeyword = '';
       this.memberSelection = [];
+      this.loadMemberCandidates();
+    },
+    loadMemberCandidates() {
       this.memberLoading = true;
       const admin = isAdmin();
       const params = { pageNum: 1, pageSize: 1000 };
@@ -267,7 +309,7 @@ export default {
       const ownerReq = admin && this.form.owner
         ? listUser({ pageNum: 1, pageSize: 10, accountType: '1', tenantId: this.form.owner }).then(r => r.rows || []).catch(() => [])
         : Promise.resolve([]);
-      Promise.all([listUser(params), ownerReq]).then(([res, owners]) => {
+      return Promise.all([listUser(params), ownerReq]).then(([res, owners]) => {
         const list = (res.rows || []).filter(u => u.status !== '1');
         const store = this.$store.state.user;
         const self = !admin && store.id !== undefined ? [{ userId: store.id, userName: store.name, nickName: '', accountType: store.accountType || '1' }] : [];
@@ -296,7 +338,8 @@ export default {
           this.activeTab = 'info';
           return;
         }
-        const data = { ...this.form, users: JSON.stringify(this.users) };
+        // 按库里的格式写回：[{userId,userName}]，userName 缺失时用候选账号补上
+        const data = { ...this.form, users: JSON.stringify(this.users.map(u => ({ userId: u.userId, userName: this.accountOf(u) }))) };
         if (data.id) {
           updateObject(this.table, data).then(() => {
             this.$modal.msgSuccess("修改成功");
