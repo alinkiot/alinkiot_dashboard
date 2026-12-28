@@ -58,7 +58,9 @@
         :showType.sync="showType"
         @queryTable="getList"
         :showImport="true"
+        importPerm="system:device:import"
         :showDownload="true"
+        downloadPerm="system:device:export"
         @download="handleExport"/>
     </el-row>
     <DeviceTable

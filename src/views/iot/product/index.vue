@@ -37,6 +37,7 @@
         :showSearch.sync="showSearch"
         @queryTable="getList"
         :showDownload="true"
+        downloadPerm="system:product:export"
         @download="handleExport"/>
     </el-row>
 

@@ -15,6 +15,7 @@
           :columns="columns"
           @queryTable="getList"
           :showDownload="true"
+          downloadPerm="system:history:export"
           @download="handleExport"
         />
       </el-row>

@@ -15,6 +15,7 @@
         :columns="columns"
         :showSearch.sync="showSearch"
         :showDownload="true"
+        downloadPerm="system:history:export"
         @queryTable="getList"
         @download="handleExport"/>
       <el-table v-loading="loading" :data="tableList" stripe>
