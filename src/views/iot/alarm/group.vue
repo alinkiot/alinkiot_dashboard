@@ -72,7 +72,7 @@
       <el-tabs v-model="activeTab">
         <!-- 基本信息 -->
         <el-tab-pane label="基本信息" name="info">
-          <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="margin-top:12px">
+          <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="margin-top:12px" :disabled="!canSaveGroup">
             <el-form-item label="群组名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入群组名称" />
             </el-form-item>
@@ -94,14 +94,14 @@
         <!-- 成员管理（编辑时才显示） -->
         <el-tab-pane label="成员管理" name="members" :disabled="!form.id">
           <div style="margin-top:12px">
-            <el-button type="primary" size="small" icon="el-icon-plus" @click="openMemberDialog">添加成员</el-button>
+            <el-button v-if="canSaveGroup" type="primary" size="small" icon="el-icon-plus" @click="openMemberDialog">添加成员</el-button>
             <el-divider v-if="users.length > 0" content-position="left">已添加成员（{{ users.length }} 人）</el-divider>
             <el-empty v-if="users.length === 0" description="暂无成员，点击上方添加" :image-size="80" style="margin-top:12px" />
             <div v-else class="member-list">
               <div v-for="user in users" :key="user.userId" class="member-item">
                 <i class="el-icon-user-solid member-avatar"></i>
                 <span class="member-name">{{ memberName(user) }}</span>
-                <el-button type="text" size="mini" icon="el-icon-close" class="member-remove" @click="removeUser(user)">移除</el-button>
+                <el-button v-if="canSaveGroup" type="text" size="mini" icon="el-icon-close" class="member-remove" @click="removeUser(user)">移除</el-button>
               </div>
             </div>
           </div>
@@ -109,7 +109,7 @@
       </el-tabs>
 
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button v-if="canSaveGroup" type="primary" @click="submitForm">确 定</el-button>
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
@@ -138,6 +138,7 @@
 <script>
 import { listUser } from "@/api/system/user";
 import { isAdmin } from "@/utils/account";
+import { checkPermi } from "@/utils/permission";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 
 export default {
@@ -185,6 +186,10 @@ export default {
     this.getList();
   },
   computed: {
+    // 新增需要 system:group:add，修改需要 system:group:edit；没有时表单只读，不能增删成员、不显示确定
+    canSaveGroup() {
+      return checkPermi([this.form && this.form.id ? 'system:group:edit' : 'system:group:add']);
+    },
     filteredMembers() {
       const k = (this.memberKeyword || '').trim().toLowerCase();
       if (!k) return this.memberCandidates;

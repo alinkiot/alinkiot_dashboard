@@ -121,7 +121,7 @@
       direction="rtl"
       size="30%"
     >
-      <el-form ref="createForm" :model="form" :rules="rules" label-width="100px" style="padding: 20px;">
+      <el-form ref="createForm" :model="form" :rules="rules" label-width="100px" style="padding: 20px;" :disabled="!canSaveRule">
         <el-form-item label="告警名称：" prop="name">
           <el-input v-model="form.name" placeholder="请输入告警名称" />
         </el-form-item>
@@ -183,7 +183,7 @@
           <el-input rows="4" v-model="form.content" type="textarea" placeholder="请输入消息模板" />
         </el-form-item>
         <el-form-item>
-            <el-button size="mini" type="primary" @click="submitForm">保 存</el-button>
+            <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveRule">保 存</el-button>
             <el-button size="mini" @click="cancel">取 消</el-button>
         </el-form-item>
       </el-form>
@@ -201,6 +201,7 @@
 
 <script>
 import RuleBoard from "./components/ruleBoard";
+import { checkPermi } from "@/utils/permission";
 import InputTableSelect from "@/components/InputTableSelect";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import { listType } from "@/api/system/dict/type";
@@ -276,6 +277,10 @@ export default {
     };
   },
   computed:{
+    // 新增需要 system:rule:add，修改需要 system:rule:edit；没有时表单只读、不显示保存
+    canSaveRule() {
+      return checkPermi([this.form && this.form.id ? 'system:rule:edit' : 'system:rule:add']);
+    },
     checkShowGroup() {
       const types = this.form.notifyType
       return types && (types.includes('wechat') || types.includes('sms'))
