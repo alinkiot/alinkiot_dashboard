@@ -3,6 +3,7 @@
 import request from '@/utils/request';
 import { queryObject, getObject } from '@/api/iot/table';
 import { listUser } from '@/api/system/user';
+import { checkRegx } from '@/assets/js/iot';
 import { silentProbe } from '@/utils/request';
 
 export const AUTH_TABLE = 'auth_device';
@@ -80,6 +81,12 @@ export function parseAuthConfig(v) {
 // 后端对没有 system:auth_device:edit 的账号把凭据（pk、authConfig）返回成 ***：原样显示、只读，不能提交回去
 export const MASK = '***';
 export const isMasked = v => v === MASK;
+
+// 表单校验：凭据处于隐藏状态（值为 ***）时放行，其余按 checkRegx 校验
+export function checkRegxMaskable(rule, value, callback) {
+  if (isMasked(value)) return callback();
+  return checkRegx(rule, value, callback);
+}
 
 const missing = v => v === undefined || v === null;
 

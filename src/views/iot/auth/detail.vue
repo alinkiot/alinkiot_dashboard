@@ -82,7 +82,7 @@ import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow, isMasked } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow, isMasked, checkRegxMaskable } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 import { isAdmin } from '@/utils/account';
 
@@ -107,8 +107,8 @@ export default {
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
         protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
         autoRegister: [{ required: true, message: '请选择注册类型', trigger: 'change' }],
-        pk: [{ required: true, len: 8, validator: checkRegx, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
-        ps: [{ required: true, len: 16, validator: checkRegx, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
+        pk: [{ required: true, len: 8, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
+        ps: [{ required: true, len: 16, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
       }
     };
   },
