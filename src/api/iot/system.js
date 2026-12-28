@@ -59,7 +59,7 @@ export function kickDevice(data) {
 
 export function deviceControl(Addr, cmd) {
   return request({
-    url: '/system/device/control?addr=' + Addr,
+    url: '/system/control/device?addr=' + Addr,
     method: 'post',
     data: cmd
   })
