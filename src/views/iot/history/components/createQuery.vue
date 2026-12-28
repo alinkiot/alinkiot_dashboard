@@ -1,6 +1,6 @@
 <template>
     <el-form :model="params" :rules="validator" ref="queryForm" size="small" :inline="true" class="search-form">
-      <SelectDevice @deviceChange="deviceChange"/>
+      <SelectDevice :deviceId="deviceId" @deviceChange="deviceChange"/>
       <!-- 有时间条件时拆成两行：第一行选设备，第二行聚合 / 时间范围 / 查询 -->
       <div v-if="showDateRange" class="form-row-break"></div>
       <div v-if="showDateRange" class="date-range-group">
@@ -35,6 +35,7 @@ export default {
   },
   dicts: ['echart_aggregate'],
   props: {
+    deviceId: { type: [String, Number], default: undefined },
     fields: {
       type: Array,
       default: function (){

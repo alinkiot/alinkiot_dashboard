@@ -35,6 +35,11 @@ export default {
     options: {
       type: Array,
       default: function (){ return []}
+    },
+    // 相对时间的默认秒数（选项加载后自动选中并触发 change）
+    defaultSeconds: {
+      type: Number,
+      default: 30 * 60
     }
   },
   data() {
@@ -48,14 +53,16 @@ export default {
     }
   },
   created() {
-
+    // 选项在组件创建前已加载（如弹窗内懒渲染）时 watch 不会触发，这里补一次初始化
+    if (this.options.length > 0) {
+      this.initOptions();
+    }
   },
   methods: {
     change2shortcuts(){
       const that = this;
       const arr = [];
       this.options.map(item =>{
-        console.log('1111');
         const value = parseInt(item.value);
         if(value > 0){
           arr.push({
@@ -68,7 +75,26 @@ export default {
           })
         }
       });
+      // 默认值不在选项里时补一项，保证下拉能正确显示
+      if (!arr.some(i => i.value === this.defaultSeconds)) {
+        const h = this.defaultSeconds / 3600;
+        arr.push({
+          text: '最近' + (h >= 1 && h % 1 === 0 ? h + '小时' : this.defaultSeconds + '秒'),
+          value: this.defaultSeconds,
+          onClick(picker) {
+            that.seconds = that.defaultSeconds;
+            that.setRange(picker);
+          }
+        });
+      }
       return arr;
+    },
+    initOptions() {
+      this.pickerOptions = {
+        shortcuts: this.change2shortcuts()
+      };
+      this.seconds = this.defaultSeconds;
+      this.selectChange();
     },
     rangeChange() {
       this.$emit('change', this.type, this.dateRange);
@@ -88,11 +114,7 @@ export default {
   },
   watch: {
     options(){
-      this.pickerOptions = {
-        shortcuts: this.change2shortcuts()
-      };
-      this.seconds = 30 * 60;
-      this.selectChange();
+      this.initOptions();
     }
   }
 }

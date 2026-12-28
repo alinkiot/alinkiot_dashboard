@@ -1,7 +1,8 @@
 <template>
   <div class="app-container">
     <CreateQuery
-      component="iot/history/table"
+      :deviceId="deviceId"
+      :component="menuComponent"
       @handleQuery="handleQuery"
       :fields="fields" v-show="showSearch"/>
     <el-row v-if="columns.length === 0" :gutter="32">
@@ -9,7 +10,7 @@
     </el-row>
     <el-row v-else>
       <right-toolbar
-        component="iot/history/table"
+        :component="menuComponent"
         :menuQuery='menuQuery'
         :table="table"
         :columns="columns"
@@ -72,6 +73,15 @@ export default {
   dicts: ['iot_product_type', 'iot_level'],
   components: {
     CreateQuery
+  },
+  props: {
+    // 弹窗模式：固定到指定设备，且不显示「保存到菜单」
+    deviceId: { type: [String, Number], default: undefined }
+  },
+  computed: {
+    menuComponent() {
+      return this.deviceId ? undefined : 'iot/history/table';
+    }
   },
   data() {
     return {

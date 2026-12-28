@@ -22,19 +22,40 @@
         </el-tab-pane>
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
           <div class="live-pane">
-            <el-tooltip content="设备日志" placement="left">
-              <el-button class="log-btn" size="mini" icon="el-icon-document" circle @click="logVisible = true"/>
-            </el-tooltip>
-            <DeviceBoard :devId="deviceId" :showImport="true"/>
+            <div class="live-main">
+              <DeviceBoard :devId="deviceId" :showImport="true"/>
+            </div>
+            <div class="live-side">
+              <el-dropdown trigger="click" placement="bottom-end" @command="onLiveCommand">
+                <el-button class="live-more-btn" size="mini" icon="el-icon-setting" title="更多"/>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item command="history" icon="el-icon-data-line">历史数据</el-dropdown-item>
+                  <el-dropdown-item command="log" icon="el-icon-document">设备日志</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
+            </div>
           </div>
         </el-tab-pane>
       </el-tabs>
     </template>
+    <el-dialog
+      v-if="historyVisible && device"
+      :title="'历史数据 - ' + (device.name || device.addr)"
+      :visible.sync="historyVisible"
+      :fullscreen="isMobile"
+      width="90%"
+      top="5vh"
+      append-to-body
+      destroy-on-close
+      custom-class="history-dialog">
+      <HistoryTable :deviceId="device.id"/>
+    </el-dialog>
     <DeviceLogDialog :visible.sync="logVisible" :device="device" :is-child="!!product && product.nodeType === 'children'"/>
   </div>
 </template>
 <script>
 import { updateDetailTag } from "@/utils/detailTag";
+import HistoryTable from "@/views/iot/history/table.vue";
 import DeviceLogDialog from "./components/deviceLogDialog.vue";
 
 import TopicBoard from "./components/topicBoard.vue";
@@ -59,7 +80,8 @@ export default {
     ExtendEditor,
     ChildrenBoard,
     MapBoard,
-    DeviceLogDialog
+    DeviceLogDialog,
+    HistoryTable
   },
   data() {
     return {
@@ -68,6 +90,8 @@ export default {
       activeName: 'baseInfo', // 当前页的名称,查询页面
       deviceId: undefined,
       logVisible: false,
+      historyVisible: false,
+      isMobile: window.innerWidth <= 768,
     };
   },
   created() {
@@ -107,6 +131,10 @@ export default {
       const icon = type === 'gateway' ? 'gateway' : (type === 'children' ? 'sensor' : 'device');
       updateDetailTag(this, title, 'iot/device/index', icon);
     },
+    onLiveCommand(cmd) {
+      if (cmd === 'history') this.historyVisible = true;
+      else if (cmd === 'log') this.logVisible = true;
+    },
     handleTabClick(tab) {
       // 切到地图 tab 时：地图在隐藏时初始化，需要重算高度、尺寸并重新定位到设备
       if (tab && tab.name === 'mapTab') {
@@ -129,14 +157,45 @@ export default {
   cursor:default;
 }
 
+// 实时状态：左侧面板 + 右侧窄栏（只放「更多」下拉），互不重叠
 .live-pane {
-  position: relative;
-  .log-btn {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
+  display: flex;
+  align-items: flex-start;
+}
+.live-main {
+  flex: 1;
+  min-width: 0;
+}
+.live-side {
+  flex: 0 0 24px;
+  width: 24px;
+  margin-left: 8px; // 与左侧卡片隔开，右侧不留空隙
+  display: flex;
+  justify-content: flex-end;
+  // 控制按钮行高约 28px，24px 的小按钮下移 2px 与其垂直居中对齐
+  padding-top: 2px;
+}
+.live-more-btn.el-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1;
+  &:hover,
+  &:focus {
+    border: none;
+    background: rgba(0, 0, 0, 0.06);
   }
 }
 
+</style>
+
+<!-- 弹窗 append-to-body，不在组件根节点内，需非 scoped 样式 -->
+<style lang="scss">
+.history-dialog .el-dialog__body {
+  padding: 0 10px 10px;
+}
 </style>
