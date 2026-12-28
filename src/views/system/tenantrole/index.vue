@@ -43,7 +43,7 @@
           </template>
         </el-table-column>
         <el-table-column label="人数" width="80" align="center">
-          <template slot-scope="scope">{{ userCountOf(scope.row) === null ? '-' : userCountOf(scope.row) }}</template>
+          <template slot-scope="scope">{{ scope.row.userCount || 0 }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createTime" width="160">
           <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
@@ -51,7 +51,7 @@
         <el-table-column label="操作" width="160" fixed="right" class-name="small-padding fixed-width">
           <template slot-scope="scope">
             <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:role:edit']">修改</el-button>
-            <el-tooltip :disabled="!hasUsers(scope.row)" content="该角色下还有账号，不能删除" placement="top">
+            <el-tooltip :disabled="!hasUsers(scope.row)" content="该角色下还有账号" placement="top">
               <span>
                 <el-button size="mini" type="text" icon="el-icon-delete" :disabled="hasUsers(scope.row)"
                   @click="handleDelete(scope.row)" v-hasPermi="['system:role:remove']">删除</el-button>
@@ -105,7 +105,7 @@
 
 <script>
 import { listRole, getRole, addRole, updateRole, delRole, changeRoleStatus } from '@/api/system/role';
-import { roleMenuTreeselect } from '@/api/system/menu';
+import { treeselect, roleMenuTreeselect } from '@/api/system/menu';
 import { listTenantOwners } from '@/api/system/subuser';
 import { isAdmin } from '@/utils/account';
 
@@ -169,14 +169,8 @@ export default {
       const o = SCOPE_OPTIONS.find(s => s.value === String(v));
       return o ? o.label : '-';
     },
-    // 人数字段名规格未写，兼容 userCount / userNum / count；都没有返回 null
-    userCountOf(row) {
-      const v = [row.userCount, row.userNum, row.count].find(x => x !== undefined && x !== null);
-      return v === undefined ? null : Number(v);
-    },
     hasUsers(row) {
-      const n = this.userCountOf(row);
-      return n !== null && n > 0;
+      return Number(row.userCount) > 0;
     },
     getList() {
       this.loading = true;
@@ -209,12 +203,15 @@ export default {
       this.menuOptions = [];
       this.resetForm('form');
     },
-    // 菜单树：服务端对非管理员只返回可分配菜单。返回 menus（树）和 checkedKeys（已选），沿用角色管理页的写法
+    // 菜单树（后端已按身份过滤可分配菜单）：
+    // 新增（无 roleId）：GET /system/menu/list?show=treeselect，返回 data（树）；
+    // 编辑：带 queryFun=roleMenuTreeselect 和 roleId，返回 menus（树）和 checkedKeys
     loadMenuTree(roleId) {
       this.treeLoading = true;
-      return roleMenuTreeselect(roleId).then(res => {
-        this.menuOptions = res.menus || res.data || [];
-        return res.checkedKeys || [];
+      const req = roleId ? roleMenuTreeselect(roleId) : treeselect();
+      return req.then(res => {
+        this.menuOptions = (roleId ? res.menus : res.data) || [];
+        return roleId ? (res.checkedKeys || []) : [];
       }).finally(() => { this.treeLoading = false; });
     },
     handleAdd() {
@@ -257,29 +254,38 @@ export default {
           dataScope: f.dataScope,
           status: f.status,
           remark: f.remark,
-          menuIds
+          menuIds,
+          menuCheckStrictly: true
         };
-        let req;
+        // 主账号的 tenantId 由会话决定；管理员新增必须选租户（不带 tenantId 为系统角色）；roleKey 由服务端生成
+        const doSave = () => {
+          let req;
+          if (f.roleId) {
+            body.roleId = f.roleId;
+            req = updateRole(body);
+          } else {
+            if (this.admin) body.tenantId = f.tenantId;
+            req = addRole(body);
+          }
+          this.submitting = true;
+          // 失败时（如菜单超出可分配范围，后端整体拒绝）后端 msg 由请求拦截器弹出
+          return req.then(() => {
+            this.$modal.msgSuccess(f.roleId ? '修改成功' : '新增成功');
+            this.open = false;
+            this.getList();
+          }).catch(() => {}).finally(() => { this.submitting = false; });
+        };
+        // 修改角色会清掉该角色下账号的会话
         if (f.roleId) {
-          body.roleId = f.roleId;
-          req = updateRole(body);
+          this.$modal.confirm('保存后该角色下的账号需要重新登录，确认保存吗？').then(doSave).catch(() => {});
         } else {
-          // 主账号的 tenantId 由会话决定；roleKey 由服务端生成
-          if (this.admin) body.tenantId = f.tenantId;
-          req = addRole(body);
+          doSave();
         }
-        this.submitting = true;
-        // 失败时后端 msg（如越权菜单）由请求拦截器弹出
-        req.then(() => {
-          this.$modal.msgSuccess(f.roleId ? '修改成功' : '新增成功');
-          this.open = false;
-          this.getList();
-        }).catch(() => {}).finally(() => { this.submitting = false; });
       });
     },
     handleStatusChange(row) {
       const text = row.status === '0' ? '启用' : '停用';
-      const tip = row.status === '0' ? '' : '，该角色下账号的会话将被清除，需要重新登录';
+      const tip = row.status === '0' ? '' : '，该角色下的账号需要重新登录';
       this.$modal.confirm('确认要' + text + '角色“' + row.roleName + '”吗' + tip + '？').then(() => {
         this.$set(row, 'statusLoading', true);
         return changeRoleStatus(row.roleId, row.status);
@@ -292,7 +298,7 @@ export default {
       });
     },
     handleDelete(row) {
-      this.$modal.confirm('确认删除角色“' + row.roleName + '”吗？').then(() => delRole(row.roleId)).then(() => {
+      this.$modal.confirm('确认删除角色“' + row.roleName + '”吗？该角色下的账号需要重新登录。').then(() => delRole(row.roleId)).then(() => {
         this.getList();
         this.$modal.msgSuccess('删除成功');
       }).catch(() => {});
