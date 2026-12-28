@@ -1,13 +1,13 @@
 <template>
-  <div class="register">
+  <div :class="'register ' + sideTheme" :style="rootCss">
     <theme-picker style="visibility: hidden; width: 0px;" />
     <div class="reg-layout">
       <section class="reg-story">
         <div class="reg-brand">
-          <el-image v-if="logo" :src="logo" fit="contain" class="logo-img">
-            <el-image slot="error" :src="defLogo" fit="contain" class="logo-img" />
+          <el-image v-if="logo" :src="logo" fit="contain" class="reg-logo">
+            <el-image slot="error" :src="defLogo" fit="contain" class="reg-logo" />
           </el-image>
-          <div class="title">{{title}}</div>
+          <div class="reg-name">{{title}}</div>
         </div>
         <p class="reg-eyebrow">CREATE ACCOUNT</p>
         <h1 class="reg-headline">创建账号，<br>开始接入你的项目。</h1>
@@ -18,7 +18,7 @@
           <span>告警与报表</span>
         </div>
       </section>
-      <el-form ref="registerForm" :model="registerForm" :rules="registerRules" class="register-form" v-loading="loadInfo">
+      <el-form ref="registerForm" :style="'color:'+hdColor" :model="registerForm" :rules="registerRules" class="register-form" v-loading="loadInfo">
         <p class="reg-eyebrow">REGISTER</p>
         <h2 class="reg-title">用户注册</h2>
         <el-form-item prop="username">
@@ -86,6 +86,7 @@
 <script>
 import { register } from "@/api/login";
 import ThemePicker from "@/components/ThemePicker/index.vue";
+import { ensureContrastWithWhite, mixWithWhite, toRgba } from '@/utils/contrast'
 
 
 export default {
@@ -94,6 +95,28 @@ export default {
   computed: {
     theme() {
       return this.$store.state.settings.theme;
+    },
+    sideTheme() {
+      return this.$store.state.settings.sideTheme;
+    },
+    bgColor() {
+      return this.$store.state.settings.headerBgColor;
+    },
+    hdColor() {
+      return this.$store.state.settings.rightToolbarColor;
+    },
+    // 与登录页同一套取值：把当前主题配色注入为 CSS 变量
+    rootCss() {
+      const accent = this.theme || '#0071e3'
+      const accentStrong = ensureContrastWithWhite(accent)
+      const accentFocus = mixWithWhite(accent, 0.35)
+      return this.bgCss +
+        ';--login-accent:' + accentStrong +
+        ';--current-color:' + accent +
+        ';--current-color-focus:' + accentFocus +
+        ';--current-color-ring:' + toRgba(accentFocus, 0.26) +
+        ';--login-panel:' + (this.bgColor || '#1d1d1f') +
+        ';--login-text:' + (this.hdColor || '#f5f5f7') + ';'
     },
 
   },
@@ -107,6 +130,7 @@ export default {
     };
     return {
       title : process.env.VUE_APP_TITLE,
+      bgCss : '',
       defLogo: require("@/assets/logo/logo.png"),
       logo : undefined,
       registerForm: {
@@ -162,6 +186,8 @@ export default {
       this.loadInfo = true;
       const project = this.$route.params.project;
       const data = await this.$store.dispatch("settings/SiteInfo", project);
+      const bgPath = (data.background && data.background !== '') ? data.background : '/images/bg.jpg';
+      this.bgCss = "backgroundImage: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('" + bgPath + "'); background-color: #000;"
       this.logo = data.logo ? data.logo : this.defLogo;
       this.title = data['site_title'] ? data['site_title'] : process.env.VUE_APP_TITLE;
       this.copyright = data.copyright;
@@ -201,24 +227,16 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss">
-// 视觉参考 highway-command / night-cyan：深蓝底 + 细竖线网格 + 青蓝高光 + 半透明面板
+// 配色全部来自系统主题变量（--login-accent / --login-panel / --login-text / --current-color*），与登录页同源
 .register {
-  --reg-bg: #060b1a;
-  --reg-panel: rgba(16, 30, 66, 0.55);
-  --reg-br: rgba(64, 120, 255, 0.22);
-  --reg-txt: #dce6ff;
-  --reg-sub: #99acd6;
-  --reg-cyan: #2bd4ff;
   position: relative;
   min-height: 100%;
   height: 100%;
   overflow-y: auto;
   padding: 36px max(24px, 6vw) 60px;
-  color: var(--reg-txt);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 59px, rgba(43, 212, 255, 0.03) 59px 60px),
-    radial-gradient(ellipse at 15% 70%, #163465, transparent 65%),
-    var(--reg-bg);
+  background-color: #000;
+  background-position: center center;
+  background-size: cover;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -233,8 +251,11 @@ export default {
   align-items: center;
   gap: 6vw;
 }
+// 品牌区直接坐在背景图（带 40% 黑色遮罩）上，文字用白色系
 .reg-story {
   min-width: 0;
+  color: #f5f5f7;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
   animation: regFadeUp 0.6s ease both;
 }
 .reg-brand {
@@ -242,47 +263,47 @@ export default {
   align-items: center;
   gap: 14px;
 }
-.logo-img {
+.reg-logo {
   width: 48px;
   height: 48px;
   flex: none;
   object-fit: contain;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.3));
 }
-.title {
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: var(--reg-cyan);
+.reg-name {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   word-break: break-all;
 }
 .reg-eyebrow {
   margin: 0;
   font-size: 11px;
   letter-spacing: 2px;
-  color: var(--reg-cyan);
+  color: #fff;
 }
 .reg-story .reg-eyebrow { margin-top: 56px; }
 .reg-headline {
   margin: 18px 0;
-  font-size: clamp(30px, 3.6vw, 48px);
+  font-size: clamp(30px, 3.6vw, 46px);
   line-height: 1.3;
-  letter-spacing: 1px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
 }
 .reg-desc {
   max-width: 440px;
   margin: 0;
   line-height: 1.9;
-  color: var(--reg-sub);
+  color: rgba(255, 255, 255, 0.72);
 }
 .reg-features {
   display: grid;
   gap: 14px;
   margin-top: 32px;
-  color: var(--reg-sub);
+  color: rgba(255, 255, 255, 0.72);
   span {
-    border-left: 3px solid var(--reg-cyan);
+    border-left: 3px solid var(--current-color-focus, #2997ff);
     padding-left: 14px;
   }
 }
@@ -291,62 +312,77 @@ export default {
   position: relative;
   min-width: 0;
   padding: 36px;
-  border: 1px solid var(--reg-br);
-  border-radius: 14px;
-  background: var(--reg-panel);
-  box-shadow: inset 0 1px 0 rgba(43, 212, 255, 0.13), 0 16px 48px rgba(0, 0, 0, 0.3);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--login-panel, #1d1d1f) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 20px 60px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
   animation: regFadeUp 0.6s ease 0.08s both;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--login-accent, #0071e3), var(--current-color, #3b82f6), transparent);
+    opacity: 0.9;
+  }
   .reg-title {
     margin: 12px 0 24px;
     font-size: 25px;
-    font-weight: 700;
-    color: #fff;
+    font-weight: 500;
+    color: var(--login-text, #f5f5f7);
   }
+  .reg-eyebrow { color: var(--login-accent, #0071e3); }
   .el-form-item { margin-bottom: 20px; }
-  .el-form-item__error { color: #ff7a87; }
   .el-input {
-    height: 44px;
+    height: 48px;
     input {
-      height: 44px;
-      background: rgba(6, 11, 26, 0.55);
-      border: 1px solid var(--reg-br);
-      border-radius: 8px;
-      color: var(--reg-txt);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      height: 48px;
+      background: color-mix(in srgb, var(--login-accent, #ffffff) 10%, rgba(255, 255, 255, 0.04));
+      border-color: color-mix(in srgb, var(--login-accent, #ffffff) 25%, rgba(255, 255, 255, 0.1));
+      color: var(--login-text, #f5f5f7);
+      border-radius: 10px;
+      transition: border-color 0.3s, box-shadow 0.3s;
       &:focus {
-        border-color: var(--reg-cyan);
-        box-shadow: 0 0 0 2px rgba(43, 212, 255, 0.2);
+        border-color: var(--current-color-focus, #2997ff);
+        box-shadow: 0 0 0 3px var(--current-color-ring, rgba(41, 151, 255, 0.2));
       }
-      &::placeholder { color: rgba(153, 172, 214, 0.65); }
+      &::placeholder { color: rgba(255, 255, 255, 0.35); }
     }
-    .el-input__suffix { color: var(--reg-sub); }
   }
   .input-icon {
-    height: 44px;
+    height: 48px;
     width: 14px;
     margin-left: 2px;
-    color: var(--reg-sub);
+    color: rgba(255, 255, 255, 0.55) !important;
   }
   .reg-submit {
     width: 100%;
-    height: 44px;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 2px;
-    color: #060b1a;
-    background: var(--reg-cyan);
-    border-color: var(--reg-cyan);
-    transition: filter 0.15s ease;
-    &:hover, &:focus { filter: brightness(1.1); color: #060b1a; background: var(--reg-cyan); border-color: var(--reg-cyan); }
-    &.is-loading { opacity: 0.8; }
+    height: 48px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 500;
+    background: var(--login-accent, #0071e3);
+    border-color: var(--login-accent, #0071e3);
+    &:hover, &:focus {
+      background: var(--login-accent, #0071e3);
+      border-color: var(--login-accent, #0071e3);
+      filter: brightness(1.1);
+    }
   }
   .reg-back {
     margin-top: 12px;
     text-align: right;
     font-size: 13px;
-    color: var(--reg-sub);
-    .el-button--text { color: var(--reg-cyan); padding: 0 0 0 4px; }
+    color: rgba(255, 255, 255, 0.55);
+    .el-button--text { color: var(--current-color-focus, #2997ff); padding: 0 0 0 4px; }
   }
 }
 
@@ -358,8 +394,33 @@ export default {
   left: 0;
   width: 100%;
   text-align: center;
-  color: var(--reg-sub);
+  color: rgba(255, 255, 255, 0.55);
   font-size: 12px;
+}
+
+// 浅色系主题：卡片换白底深字（与登录页一致）
+.register.theme-light,
+.register.theme-blue {
+  .register-form {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.7) inset,
+      0 20px 60px rgba(0, 0, 0, 0.18),
+      0 8px 24px rgba(0, 0, 0, 0.1);
+    color: #1d1d1f !important;
+    .reg-title { color: #1d1d1f; }
+    .el-input input {
+      background: color-mix(in srgb, var(--login-accent, #0071e3) 6%, rgba(0, 0, 0, 0.02));
+      border-color: color-mix(in srgb, var(--login-accent, #0071e3) 25%, rgba(0, 0, 0, 0.1));
+      color: #1d1d1f;
+      &:focus { border-color: var(--login-accent, #0071e3); }
+      &::placeholder { color: rgba(0, 0, 0, 0.35); }
+    }
+    .input-icon { color: rgba(0, 0, 0, 0.45) !important; }
+    .reg-back { color: rgba(0, 0, 0, 0.55); }
+    .reg-back .el-button--text { color: var(--login-accent, #0071e3); }
+  }
 }
 
 @keyframes regFadeUp {
@@ -381,6 +442,6 @@ export default {
   .reg-desc,
   .reg-features { display: none; }
   .reg-headline { margin: 20px 0 0; font-size: 28px; }
-  .register-form { padding: 24px 20px; }
+  .register-form { padding: 28px 20px 20px; }
 }
 </style>
