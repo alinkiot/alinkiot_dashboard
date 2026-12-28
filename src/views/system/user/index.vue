@@ -49,7 +49,7 @@
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-tooltip content="名下没有设备也没有项目" placement="top">
+            <el-tooltip content="名下没有设备、项目、产品、授权记录" placement="top">
               <el-checkbox v-model="filterNoData" @change="handleQuery">无数据</el-checkbox>
             </el-tooltip>
             <el-tooltip content="超过 90 天没登录，或从未登录" placement="top">
