@@ -49,8 +49,12 @@
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-checkbox v-model="filterNoData" @change="handleQuery">无数据</el-checkbox>
-            <el-checkbox v-model="filterNoLogin" @change="handleQuery">近 90 天无登录</el-checkbox>
+            <el-tooltip content="名下没有设备也没有项目" placement="top">
+              <el-checkbox v-model="filterNoData" @change="handleQuery">无数据</el-checkbox>
+            </el-tooltip>
+            <el-tooltip content="超过 90 天没登录，或从未登录" placement="top">
+              <el-checkbox v-model="filterNoLogin" @change="handleQuery">近 90 天无登录</el-checkbox>
+            </el-tooltip>
           </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
@@ -69,14 +73,18 @@
             >新增</el-button>
           </el-col>
           <el-col :span="1.5">
-            <el-button
-              type="danger"
-              icon="el-icon-delete"
-              size="mini"
-              :disabled="multiple"
-              @click="handleDelete"
-              v-hasPermi="['system:user:remove']"
-            >删除</el-button>
+            <el-tooltip :disabled="!hasNonSubSelected" content="只能删除子账号，租户主账号请用待清理和停用" placement="top">
+              <span>
+                <el-button
+                  type="danger"
+                  icon="el-icon-delete"
+                  size="mini"
+                  :disabled="multiple || hasNonSubSelected"
+                  @click="handleDelete"
+                  v-hasPermi="['system:user:remove']"
+                >删除</el-button>
+              </span>
+            </el-tooltip>
           </el-col>
           <el-col :span="1.5">
             <el-button
@@ -111,14 +119,16 @@
             <template slot-scope="scope">{{ accountTypeText(scope.row.accountType) }}</template>
           </el-table-column>
           <el-table-column label="租户" align="center" key="tenant" v-if="columns[4].visible" min-width="120" :show-overflow-tooltip="true">
-            <template slot-scope="scope">{{ tenantNameOf(scope.row) }}</template>
+            <template slot-scope="scope">{{ scope.row.tenantName || '-' }}</template>
           </el-table-column>
           <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[5].visible" width="120" />
           <el-table-column label="生命周期" align="center" key="lifecycle" v-if="columns[6].visible" width="100">
             <template slot-scope="scope">
-              <el-tag v-if="scope.row.lifecycle === '1'" size="mini" type="warning">待清理</el-tag>
-              <span v-else-if="scope.row.lifecycle === undefined || scope.row.lifecycle === null">-</span>
-              <span v-else>{{ lifecycleText(scope.row.lifecycle) }}</span>
+              <el-tooltip v-if="scope.row.lifecycle === '1'" placement="top" :content="lifecycleTip(scope.row)">
+                <el-tag size="mini" type="warning">待清理</el-tag>
+              </el-tooltip>
+              <span v-else-if="scope.row.lifecycle === '0'">正常</span>
+              <span v-else>-</span>
             </template>
           </el-table-column>
           <el-table-column label="状态" align="center" key="status" v-if="columns[7].visible">
@@ -153,6 +163,7 @@
                 v-hasPermi="['system:user:edit']"
               >修改</el-button>
               <el-button
+                v-if="String(scope.row.accountType) === '2'"
                 size="mini"
                 type="text"
                 icon="el-icon-delete"
@@ -290,13 +301,12 @@ import { roleOptions, listTenantOwners } from "@/api/system/subuser";
 import { isAdmin } from "@/utils/account";
 
 // 账号类型（后端字符串）：0 管理员、1 租户主账号、2 子账号
+const parseTimeText = v => String(v);
 const ACCOUNT_TYPES = [
   { value: '0', label: '管理员' },
   { value: '1', label: '租户主账号' },
   { value: '2', label: '子账号' }
 ];
-// 生命周期：0 正常、1 待清理；2 已导出、3 已清理为二期
-const LIFECYCLE_TEXT = { '0': '正常', '1': '待清理', '2': '已导出', '3': '已清理' };
 
 export default {
   name: "User",
@@ -397,6 +407,10 @@ export default {
     },
     isAdminUser() {
       return isAdmin();
+    },
+    // 一期只能删除子账号：选中项里有管理员或租户主账号就禁用批量删除
+    hasNonSubSelected() {
+      return this.selection.some(r => String(r.accountType) !== '2');
     }
   },
   created() {
@@ -408,18 +422,14 @@ export default {
       const o = ACCOUNT_TYPES.find(t => t.value === String(v));
       return o ? o.label : '-';
     },
-    lifecycleText(v) {
-      return LIFECYCLE_TEXT[String(v)] || String(v);
+    // 待清理的提示：标记时间和说明（生命周期一期只有 0 正常、1 待清理）
+    lifecycleTip(row) {
+      const t = row.lifecycleTime ? parseTimeText(row.lifecycleTime) : '';
+      return [t ? '标记时间：' + t : '', row.lifecycleRemark ? '说明：' + row.lifecycleRemark : ''].filter(Boolean).join('；') || '待清理';
     },
     tenantLabel(t) {
       const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
       return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
-    },
-    // 租户列：管理员没有租户；其余按 tenantId 查租户主账号
-    tenantNameOf(row) {
-      if (String(row.accountType) === '0' || row.tenantId === undefined || row.tenantId === null) return '-';
-      const t = this.tenantOptions.find(o => String(o.userId) === String(row.tenantId));
-      return t ? this.tenantLabel(t) : '#' + row.tenantId;
     },
     /** 查询用户列表 */
     getList() {

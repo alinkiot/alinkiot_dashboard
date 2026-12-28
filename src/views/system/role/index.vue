@@ -267,8 +267,7 @@ export default {
         query[this.roleSearchField] = this.queryParams.roleKeyword;
       }
       listRole(query).then(response => {
-          // 已软删的角色（delFlag=2，如服务商、游客）不显示
-          this.roleList = (response.rows || []).filter(r => String(r.delFlag) !== '2');
+          this.roleList = response.rows || [];
           this.total = response.total;
           this.loading = false;
         }
