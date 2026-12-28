@@ -94,7 +94,8 @@ service.interceptors.response.use(res => {
   error => {
     const res = error.response
     if (isSilentProbe(error.config && error.config.url)) return Promise.reject(error)
-    if (res && (res.status === 401 || res.status === 403 || res.status === 500 || res.status === 400 || res.status === 404)){
+    // 409（并发冲突）只在请求配置了 rawError 时交给 handle_request，由调用方自己提示；其余请求保持原有处理
+    if (res && (res.status === 401 || res.status === 403 || res.status === 500 || res.status === 400 || res.status === 404 || (res.status === 409 && error.config && error.config.rawError === true))){
       const code = res.data.code ? res.data.code : res.status
       return handle_request(res, code)
     } else{
@@ -122,7 +123,9 @@ service.interceptors.response.use(res => {
 function handle_request(res, code) {
   if (code !== 200 && code !== 401 && res.config && res.config.rawError === true) {
     const m = (res.data && res.data.msg) || errorCode[code] || errorCode['default']
-    return Promise.reject(new Error(typeof m === 'string' ? m : String(m)))
+    const err = new Error(typeof m === 'string' ? m : String(m))
+    err.code = code
+    return Promise.reject(err)
   }
   if (code !== 200 && isSilentProbe(res.config && res.config.url)) return Promise.reject(new Error('probe failed'))
   // 获取错误信息

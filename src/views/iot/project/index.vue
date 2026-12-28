@@ -80,6 +80,7 @@
               <el-button
                 size="mini"
                 icon="el-icon-s-custom"
+                v-if="isAdminUser"
                 v-hasPermi="['system:project:transfer']"
                 @click="handleAssign(project)"
               >分配</el-button>
@@ -550,7 +551,7 @@ export default {
       const head = same
         ? '「' + this.assignOwnerName + '」已是项目「' + project.title + '」的管理员，确认重新分配？项目下还不属于他的设备、应用、场景会迁移给他，'
         : '确认将项目「' + project.title + '」分配给「' + this.assignOwnerName + '」？项目下的设备、应用、场景会一并迁移，';
-      this.$modal.confirm(head + productText + '（已属于该管理员的产品不处理）。').then(() => {
+      this.$modal.confirm(head + productText + '（已属于该管理员的产品不处理）。移交后，该项目的成员授权会清空。').then(() => {
         this.assigning = true;
         return transferProject(Object.assign({ id: project.id, owner: this.assignOwner }, this.hasAuthRecords ? {} : { productMode: mode })).then(res => {
           const r = (res && res.data) || {};

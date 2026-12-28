@@ -12,11 +12,16 @@
     </div>
     <div class="member-scroll">
       <el-table v-loading="loading" :data="members" size="small" style="min-width: 560px" empty-text="暂无授权成员">
-        <el-table-column label="账号" prop="userName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="账号" min-width="150" show-overflow-tooltip>
+          <template slot-scope="scope">
+            <span>{{ scope.row.userName }}</span>
+            <el-tag v-if="inactiveText(scope.row)" size="mini" type="info" effect="plain" class="inactive-tag">{{ inactiveText(scope.row) }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="昵称" prop="nickName" min-width="100" show-overflow-tooltip />
         <el-table-column label="角色" prop="roleName" min-width="100" show-overflow-tooltip />
         <el-table-column label="数据范围" width="100">
-          <template slot-scope="scope">{{ scopeText(scope.row) }}</template>
+          <template slot-scope="scope">{{ SCOPE_TEXT[scope.row.dataScope] || '-' }}</template>
         </el-table-column>
         <el-table-column label="权限" width="110">
           <template slot-scope="scope">
@@ -59,7 +64,9 @@ export default {
       members: [],
       subAccounts: [],
       addUserId: undefined,
-      addAccess: 'r'
+      addAccess: 'r',
+      version: undefined,
+      SCOPE_TEXT
     };
   },
   computed: {
@@ -68,7 +75,7 @@ export default {
     },
     candidates() {
       const used = new Set(this.members.map(m => String(m.userId)));
-      return this.subAccounts.filter(u => !used.has(String(u.userId)) && u.status !== '1');
+      return this.subAccounts.filter(u => !used.has(String(u.userId)) && this.isCandidate(u));
     }
   },
   watch: {
@@ -82,34 +89,55 @@ export default {
     userLabel(u) {
       return u.nickName && u.nickName !== u.userName ? u.nickName + '（' + u.userName + '）' : u.userName;
     },
-    // 成员接口没有返回数据范围字段（规格 3.6），优先用行内 dataScope，其次按子账号列表里同一用户的 dataScope
-    scopeText(row) {
-      let v = row.dataScope;
-      if (v === undefined || v === null) {
-        const u = this.subAccounts.find(o => String(o.userId) === String(row.userId));
-        v = u && u.dataScope;
-      }
-      return SCOPE_TEXT[String(v)] || '-';
+    isExpired(u) {
+      if (!u.expireTime) return false;
+      const t = new Date(String(u.expireTime).replace(/-/g, '/')).getTime();
+      return !isNaN(t) && t <= Date.now();
+    },
+    // 已停用或已过期的成员照常显示，标注为不生效
+    inactiveText(row) {
+      if (row.status === '1') return '已停用';
+      if (this.isExpired(row)) return '已过期，不生效';
+      return '';
+    },
+    applyList(res) {
+      this.members = res.data || [];
+      if (res.version !== undefined && res.version !== null) this.version = String(res.version);
     },
     load() {
       this.loading = true;
-      listProjectMembers(this.projectId).then(res => {
-        this.members = res.data || [];
+      return listProjectMembers(this.projectId).then(res => {
+        this.applyList(res);
       }).catch(() => { this.members = []; }).finally(() => { this.loading = false; });
     },
     loadSubAccounts() {
       const q = this.admin && this.tenantId ? { tenantId: this.tenantId } : {};
       listSubAccounts(q).then(res => { this.subAccounts = res.rows || []; }).catch(() => {});
     },
-    // 接口是整体覆盖：每次提交完整成员列表，失败则重新加载以回到服务端状态
+    // 候选：status 为 0 且未过期，并排除已在成员里的
+    isCandidate(u) {
+      return u.status === '0' && !this.isExpired(u);
+    },
+    // 接口是整体覆盖：每次提交完整成员列表和最近一次 GET 的 version。
+    // 成功返回新成员列表（可能带新 version），没有 version 就再 GET 一次；失败也重新拉取以回到服务端状态
     save(list, okMsg) {
       this.saving = true;
       const body = list.map(m => ({ userId: m.userId, access: m.access }));
-      return saveProjectMembers(this.projectId, body).then(() => {
+      return saveProjectMembers(this.projectId, body, this.version).then(res => {
         this.$modal.msgSuccess(okMsg);
-      }).catch(() => {}).finally(() => {
+        if (res && Array.isArray(res.data) && res.version !== undefined && res.version !== null) {
+          this.applyList(res);
+          return null;
+        }
+        return this.load();
+      }).catch(e => {
+        // rawError：409 提示固定文案，其余失败显示后端 msg（如具体哪个账号不合法）；网络错误已由拦截器提示
+        if (e && !e.isAxiosError) {
+          this.$message.error(e.code === 409 ? '成员已被修改，请刷新后再试' : (e.message || '保存失败'));
+        }
+        return this.load();
+      }).finally(() => {
         this.saving = false;
-        this.load();
       });
     },
     handleAdd() {
@@ -142,6 +170,9 @@ export default {
 .member-scroll {
   width: 100%;
   overflow-x: auto;
+}
+.inactive-tag {
+  margin-left: 6px;
 }
 .member-tip {
   margin-top: 10px;
