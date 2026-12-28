@@ -111,7 +111,7 @@
         </el-row>
 
         <div class="table-scroll">
-        <el-table v-loading="loading" :data="userList" style="min-width: 1100px" @selection-change="handleSelectionChange">
+        <el-table v-loading="loading" :data="userList" style="min-width: 1300px" @selection-change="handleSelectionChange">
           <el-table-column type="selection" width="50" align="center" />
           <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" :show-overflow-tooltip="true" />
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" :show-overflow-tooltip="true" />
@@ -150,8 +150,7 @@
           <el-table-column
             label="操作"
             align="center"
-            width="200"
-            fixed="right"
+            width="260"
             class-name="small-padding fixed-width"
           >
             <template slot-scope="scope" v-if="scope.row.userId !== 1">

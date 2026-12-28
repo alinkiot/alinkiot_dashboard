@@ -11,28 +11,28 @@
       <el-button type="primary" size="small" icon="el-icon-plus" :disabled="!addUserId" :loading="saving" @click="handleAdd">添加成员</el-button>
     </div>
     <div class="member-scroll">
-      <el-table v-loading="loading" :data="members" size="small" style="min-width: 560px" empty-text="暂无授权成员">
-        <el-table-column label="账号" min-width="150" show-overflow-tooltip>
+      <el-table v-loading="loading" :data="members" size="small" style="min-width: 760px" empty-text="暂无授权成员">
+        <el-table-column label="账号" min-width="170" show-overflow-tooltip>
           <template slot-scope="scope">
             <span>{{ scope.row.userName }}</span>
             <el-tag v-if="inactiveText(scope.row)" size="mini" type="info" effect="plain" class="inactive-tag">{{ inactiveText(scope.row) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="昵称" prop="nickName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="昵称" prop="nickName" min-width="110" show-overflow-tooltip />
         <el-table-column label="角色" prop="roleName" min-width="100" show-overflow-tooltip />
-        <el-table-column label="数据范围" width="100">
+        <el-table-column label="数据范围" min-width="110">
           <template slot-scope="scope">{{ SCOPE_TEXT[scope.row.dataScope] || '-' }}</template>
         </el-table-column>
-        <el-table-column label="权限" width="110">
+        <el-table-column label="权限" min-width="130">
           <template slot-scope="scope">
-            <el-select v-if="canEdit" :value="scope.row.access" size="mini" :disabled="saving" @change="v => changeAccess(scope.row, v)">
+            <el-select v-if="canEdit" :value="scope.row.access" size="mini" style="width:100%" :disabled="saving" @change="v => changeAccess(scope.row, v)">
               <el-option label="只读" value="r" />
               <el-option label="可写" value="w" />
             </el-select>
             <span v-else>{{ scope.row.access === 'w' ? '可写' : '只读' }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="canEdit" label="操作" width="80" fixed="right">
+        <el-table-column v-if="canEdit" label="操作" width="90">
           <template slot-scope="scope">
             <el-button type="text" size="mini" icon="el-icon-delete" :disabled="saving" @click="handleRemove(scope.row)">移除</el-button>
           </template>

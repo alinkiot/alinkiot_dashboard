@@ -28,7 +28,7 @@
     </el-row>
 
     <div class="table-scroll">
-      <el-table v-loading="loading" :data="roleList" style="min-width: 760px">
+      <el-table v-loading="loading" :data="roleList" style="min-width: 920px">
         <el-table-column v-if="admin" label="所属租户" min-width="110" show-overflow-tooltip>
           <template slot-scope="scope">{{ tenantNameOf(scope.row.tenantId) }}</template>
         </el-table-column>
@@ -48,7 +48,7 @@
         <el-table-column label="创建时间" prop="createTime" width="160">
           <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right" class-name="small-padding fixed-width">
+        <el-table-column label="操作" width="170" class-name="small-padding fixed-width">
           <template slot-scope="scope">
             <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:role:edit']">修改</el-button>
             <el-tooltip :disabled="!hasUsers(scope.row)" content="该角色下还有账号" placement="top">
