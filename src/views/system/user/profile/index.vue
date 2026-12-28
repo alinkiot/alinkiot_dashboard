@@ -20,10 +20,6 @@
                 <span class="profile-info__label"><svg-icon icon-class="user" /> 用户名</span>
                 <span class="profile-info__value">{{ user.userName }}</span>
               </li>
-              <li class="profile-info__item" v-if="user.dept">
-                <span class="profile-info__label"><svg-icon icon-class="tree" /> 部门</span>
-                <span class="profile-info__value">{{ user.dept.deptName }} / {{ postGroup }}</span>
-              </li>
               <li class="profile-info__item">
                 <span class="profile-info__label"><svg-icon icon-class="peoples" /> 角色</span>
                 <span class="profile-info__value">{{ roleGroup }}</span>

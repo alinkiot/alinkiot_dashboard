@@ -2,6 +2,7 @@
 // 并隐藏产品上已迁移的认证/协议设置。旧环境（青云等）探测失败时保持原有行为，且不弹任何提示。
 import request from '@/utils/request';
 import { queryObject, getObject } from '@/api/iot/table';
+import { listUser } from '@/api/system/user';
 import { silentProbe } from '@/utils/request';
 
 export const AUTH_TABLE = 'auth_device';
@@ -159,25 +160,22 @@ export function parseAuthProtocolConfig(raw) {
   return {};
 }
 
-// 所属用户选择：选项 { value: 用户id, label: 昵称(用户名), deptId }。用户列表需要 system:user:list（仅管理员有）
-export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName, deptId: u.deptId });
-// 按用户名/昵称搜索：like 条件是「且」，所以分别查再合并去重
+// 所属用户选择：选项 { value: 用户id, label: 昵称(用户名) }。用户列表需要 system:user:list（仅管理员有）
+export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName });
+// 按用户名/昵称搜索，只列租户主账号（/system/user/list?accountType=1，管理员自己作为默认项已在选项里）：用户名和昵称条件是「且」，所以分别查再合并去重
 export function searchUserOptions(keyword) {
-  const base = { pageNum: 1, pageSize: 20 };
+  const base = { pageNum: 1, pageSize: 20, accountType: '1' };
   const reqs = keyword
-    ? [queryObject('user', { ...base, 'userName[like]': keyword }), queryObject('user', { ...base, 'nickName[like]': keyword })]
-    : [queryObject('user', base)];
+    ? [listUser({ ...base, userName: keyword }), listUser({ ...base, nickName: keyword })]
+    : [listUser(base)];
   return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
     const map = new Map();
     results.forEach(res => ((res && res.rows) || []).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, userOption(u)); }));
     return Array.from(map.values());
   });
 }
-// 把选中的用户换成提交字段：只在不是默认用户（自己 / 记录原值）时传 owner，同时传该用户的 deptId 作为 ownerDept
+// 把选中的用户换成提交字段：只在不是默认用户（自己 / 记录原值）时传 owner
 export function ownerFields(options, owner, defaultOwner) {
   if (owner === undefined || owner === null || owner === '' || String(owner) === String(defaultOwner)) return {};
-  const o = (options || []).find(i => String(i.value) === String(owner));
-  const data = { owner };
-  if (o && o.deptId !== undefined && o.deptId !== null) data.ownerDept = o.deptId;
-  return data;
+  return { owner };
 }

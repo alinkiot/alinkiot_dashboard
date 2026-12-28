@@ -36,7 +36,8 @@ function mergeBuiltinThemes(response) {
 }
 
 // 查询详细
-export function getObject(table, id) {
+// config：可选，合并进请求配置（如 { rawError: true } 让失败不弹统一提示）
+export function getObject(table, id, config) {
   // 默认主题选择器回显：内置主题 id 直接本地返回，不走后端
   if(table === 'config' && typeof id === 'string' && id.indexOf('builtin-theme-') === 0){
     const builtin = buildBuiltinThemeConfigRows().find(r => r.configId === id);
@@ -46,7 +47,8 @@ export function getObject(table, id) {
   }
   return request({
     url: '/system/'+table+'/' + id,
-    method: 'get'
+    method: 'get',
+    ...(config || {})
   })
 }
 

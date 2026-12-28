@@ -328,7 +328,12 @@ export default {
     queryRelation(table, ids, callback) {
       let arr = [];
       if(ids.length > 0){
-        getObject(table, ids.join(',')).then(response => {
+        // 项目可能对当前账号不可见（403 或查不到）：静默失败，不弹错误，批量失败时逐个再查，查不到的由调用方显示 #id
+        const silent = table === 'project' ? { rawError: true } : undefined;
+        const fetchAll = silent && ids.length > 1
+          ? getObject(table, ids.join(','), silent).catch(() => Promise.all(ids.map(id => getObject(table, id, silent).then(r => r.data).catch(() => null))).then(list => ({ data: list.filter(Boolean) })))
+          : getObject(table, ids.join(','), silent);
+        fetchAll.then(response => {
           const rows = response.data;
           if(Array.isArray(rows)){
             arr = rows;
@@ -415,7 +420,7 @@ export default {
             const project = this.projects.filter(item => {
               return item.id == row.project
             });
-            return project && project[0] ? project[0].title : 'ID:' + row.project + ' 无效';
+            return project && project[0] ? project[0].title : '#' + row.project;
           }else{
             return '未关联'
           }

@@ -46,7 +46,7 @@
       <el-form-item v-if="scopeSupported" label="共享范围" prop="scope">
         <el-radio-group v-model="form.scope" :disabled="!scopeEditable">
           <el-radio label="private">私有</el-radio>
-          <el-radio label="public">公共</el-radio>
+          <el-radio v-if="isAdminUser || form.scope === 'public'" label="public" :disabled="!isAdminUser">公共</el-radio>
         </el-radio-group>
         <div class="scope-tip">{{ scopeEditable ? '公共产品所有人可见、可克隆，但只有你和管理员可以修改。' : '只有产品所有者或管理员可以修改共享范围。' }}</div>
       </el-form-item>
@@ -72,6 +72,7 @@ import ImageUpload from "@/components/ImageUpload/index.vue";
 import InputTableSelect from "@/components/InputTableSelect";
 import {createObject, updateObject, getObject, queryObject} from "@/api/iot/table";
 import {hasScopeKey, canChangeScope} from "./productShare";
+import { isAdmin } from "@/utils/account";
 
 // 新建时探测后端是否有 scope 列（青云、青云2 没有），结果缓存
 let scopeSupportPromise = null;
@@ -121,6 +122,10 @@ export default {
     };
   },
   computed: {
+    // 公共产品只有管理员能设置；非管理员看到已是公共的产品时只读显示
+    isAdminUser() {
+      return isAdmin();
+    },
     scopeEditable() {
       return canChangeScope(this.product);
     }
@@ -189,7 +194,7 @@ export default {
     submitForm: function () {
       this.$refs["form"].validate(valid => {
         if (valid) {
-          if (!this.scopeSupported || !this.scopeEditable) this.$delete(this.form, 'scope');
+          if (!this.scopeSupported || !this.scopeEditable || (!isAdmin() && this.form.scope === 'public')) this.$delete(this.form, 'scope');
           this.loading = true;
           if (this.product) {
             updateObject('product', this.form).then(response => {

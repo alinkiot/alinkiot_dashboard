@@ -197,7 +197,7 @@ export default {
         pk, ps, origPk: pk, origPs: ps,
         owner: rec.owner
       };
-      this.userOptions = rec.owner !== undefined && rec.owner !== null ? [{ value: rec.owner, label: rec.ownerName || String(rec.owner), deptId: rec.ownerDept }] : [];
+      this.userOptions = rec.owner !== undefined && rec.owner !== null ? [{ value: rec.owner, label: rec.ownerName || String(rec.owner) }] : [];
       this.productName = rec.productName || (rec.product && rec.product.name) || '';
       if (!this.productName && this.pid != null) {
         getObject('product', this.pid).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
@@ -219,7 +219,7 @@ export default {
         const cur = this.form.owner;
         if (cur !== undefined && cur !== null && !list.some(o => o.value === cur)) {
           const old = this.userOptions.find(o => o.value === cur);
-          list.push(old || { value: cur, label: this.record.ownerName || String(cur), deptId: this.record.ownerDept });
+          list.push(old || { value: cur, label: this.record.ownerName || String(cur) });
         }
         this.userOptions = list;
       }).finally(() => { this.userLoading = false; });
@@ -229,7 +229,7 @@ export default {
         if (!valid) return;
         const data = buildFormBody({ ...this.form, id: this.record.id }, this.form.hasTransport);
         this.saving = true;
-        // 管理员改了所属用户才提交 owner，并带上该用户的部门 ownerDept
+        // 管理员改了所属用户才提交 owner
         const ownerData = this.isAdmin ? ownerFields(this.userOptions, this.form.owner, this.record.owner) : {};
         updateAuth({ ...data, ...ownerData, id: this.record.id }).then(() => {
           this.$modal.msgSuccess('保存成功');
