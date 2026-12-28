@@ -159,9 +159,16 @@ export default {
     border: 1px solid var(--panel-br);
     border-radius: 7px;
     &::placeholder { color: rgba(153, 172, 214, .6); }
-    &:hover { border-color: var(--panel-br); }
-    &:focus { border-color: var(--panel-br); outline: 2px solid var(--cyan); outline-offset: 4px; }
+    // hover 描边稍亮；focus 为 2px 青色 outline offset 4px（去掉全局主题加的 3px 蓝色 box-shadow）
+    &:hover { border-color: rgba(64, 120, 255, .5); }
+    &:focus { border-color: rgba(64, 120, 255, .5); outline: 2px solid var(--cyan); outline-offset: 4px; box-shadow: none; }
   }
+  // 校验错误态：四种交互状态下四边都保持红色描边
+  .el-form-item.is-error .el-input__inner,
+  .el-form-item.is-error .el-input__inner:hover,
+  .el-form-item.is-error .el-input__inner:focus { border-color: var(--red); }
+  // Element 的 tabs 内容区默认 overflow:hidden，会把输入框 focus outline 的左右两侧裁掉
+  .el-tabs__content { overflow: visible; }
   .el-input--suffix .el-input__inner { padding-right: 44px; }
   .el-input__suffix { right: 8px; }
   .el-input__icon { color: var(--cyan); line-height: 1.6; }
