@@ -89,7 +89,7 @@
                 <el-button slot="append" @click="getPhoneCode">{{phoneCodeTitle}}</el-button>
               </el-input>
             </el-form-item>
-            <el-form-item style="width:100%;">
+            <el-form-item class="login-submit-item" style="width:100%;">
               <el-button
                 :loading="loading"
                 size="medium"
@@ -346,6 +346,8 @@ export default {
     object-fit: cover;
   }
 }
+// 登录按钮与上一项之间留出校验提示（绝对定位）的位置，避免错误提示压在按钮上
+.login-submit-item { margin-top: 22px !important; }
 .login-code-img {
   height: 46px;
   border-radius: 7px;
