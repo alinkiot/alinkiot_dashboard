@@ -144,7 +144,7 @@
         </el-form-item>
       </el-form>
       <span slot="footer" class="dialog-footer">
-          <el-button type="primary" @click="handleEdit">保存</el-button>
+          <el-button type="primary" @click="handleEdit" v-hasPermi="['system:config:edit']">保存</el-button>
       </span>
     </el-dialog>
     <!-- 添加或修改参数配置对话框 -->
@@ -170,7 +170,7 @@
             <el-input v-model="form.configValue" placeholder="请输入参数键值" />
           </el-form-item>
           <div style="text-align: right;">
-            <el-button size="mini" type="primary" @click="submitForm">确 定</el-button>
+            <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveConfig">确 定</el-button>
             <el-button size="mini" @click="cancel">取 消</el-button>
           </div>
         </template>
@@ -181,6 +181,7 @@
 
 <script>
 import { isAdmin } from "@/utils/account";
+import { checkPermi } from "@/utils/permission";
 import { listConfig, getConfig, delConfig, addConfig, updateConfig, refreshCache } from "@/api/system/config";
 import { queryObject } from "@/api/iot/table";
 import ImageDialog from "./components/imageDialog.vue"
@@ -266,6 +267,10 @@ export default {
     };
   },
   computed: {
+    // 新增需要 system:config:add，修改需要 system:config:edit（只覆盖通用键值表单，专用配置弹窗的保存按钮未改）
+    canSaveConfig() {
+      return checkPermi([this.form && this.form.configId ? 'system:config:edit' : 'system:config:add']);
+    },
     title() {
       const key = this.form.configKey
       if(key){
