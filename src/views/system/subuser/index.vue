@@ -1,0 +1,399 @@
+<template>
+  <div class="app-container subuser-page">
+    <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" class="search-form">
+      <el-form-item v-if="admin" label="所属租户" prop="tenantId">
+        <el-select v-model="queryParams.tenantId" placeholder="全部租户" clearable filterable @change="handleQuery">
+          <el-option v-for="t in tenantOptions" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="账号" prop="userName">
+        <el-input v-model="queryParams.userName" placeholder="请输入账号" clearable @keyup.enter.native="handleQuery" />
+      </el-form-item>
+      <el-form-item label="手机号" prop="phonenumber">
+        <el-input v-model="queryParams.phonenumber" placeholder="请输入手机号" clearable @keyup.enter.native="handleQuery" />
+      </el-form-item>
+      <el-form-item label="状态" prop="status">
+        <el-select v-model="queryParams.status" placeholder="账号状态" clearable>
+          <el-option label="正常" value="0" />
+          <el-option label="停用" value="1" />
+        </el-select>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button type="primary" icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['system:user:add']">新增</el-button>
+      </el-col>
+    </el-row>
+
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="sortedList" style="min-width: 1100px">
+        <el-table-column v-if="admin" label="所属租户" min-width="110" show-overflow-tooltip>
+          <template slot-scope="scope">{{ tenantNameOf(scope.row.tenantId) }}</template>
+        </el-table-column>
+        <el-table-column label="账号" prop="userName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="昵称" prop="nickName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="手机号" prop="phonenumber" width="125" />
+        <el-table-column label="角色" prop="roleName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="数据范围" width="110">
+          <template slot-scope="scope">{{ scopeText(scope.row) }}</template>
+        </el-table-column>
+        <el-table-column label="授权项目" width="90" align="center">
+          <template slot-scope="scope">
+            <el-button v-if="needGrant(scope.row)" type="text" size="mini" @click="showProjects(scope.row)">
+              {{ scope.row.projectCount !== undefined ? scope.row.projectCount : '查看' }}
+            </el-button>
+            <span v-else class="muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="80" align="center">
+          <template slot-scope="scope">
+            <el-switch v-model="scope.row.status" active-value="0" inactive-value="1"
+              :loading="scope.row.statusLoading" @change="handleStatusChange(scope.row)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="有效期" width="160">
+          <template slot-scope="scope">
+            <span v-if="scope.row.expireTime">{{ scope.row.expireTime }}</span>
+            <span v-else class="muted">长期有效</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" prop="createTime" width="160">
+          <template slot-scope="scope">{{ parseTime(scope.row.createTime) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="230" fixed="right" class-name="small-padding fixed-width">
+          <template slot-scope="scope">
+            <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['system:user:edit']">修改</el-button>
+            <el-button size="mini" type="text" icon="el-icon-key" @click="handleResetPwd(scope.row)" v-hasPermi="['system:user:resetPwd']">重置密码</el-button>
+            <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:user:remove']">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <pagination v-show="total>0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
+
+    <el-dialog :title="title" :visible.sync="open" width="560px" append-to-body>
+      <el-form ref="form" :model="form" :rules="rules" label-width="90px">
+        <el-form-item v-if="admin && !form.userId" label="所属租户" prop="tenantId">
+          <el-select v-model="form.tenantId" placeholder="请选择所属租户" filterable style="width:100%" @change="loadRoles">
+            <el-option v-for="t in tenantOptions" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
+          </el-select>
+          <div class="form-tip">体验账号请选“默认项目管理员”。</div>
+        </el-form-item>
+        <el-form-item label="账号" prop="userName">
+          <el-input v-model="form.userName" placeholder="请输入账号" maxlength="30" :disabled="!!form.userId" />
+          <div class="form-tip">用户名全局唯一，建议加公司前缀。</div>
+        </el-form-item>
+        <el-form-item label="昵称" prop="nickName">
+          <el-input v-model="form.nickName" placeholder="请输入昵称" maxlength="30" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phonenumber">
+          <el-input v-model="form.phonenumber" placeholder="选填，手机号全局唯一" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="form.email" placeholder="选填" maxlength="50" />
+        </el-form-item>
+        <el-form-item v-if="!form.userId" label="密码" prop="password">
+          <el-input v-model="form.password" type="password" placeholder="请输入密码" maxlength="20" show-password />
+        </el-form-item>
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="form.roleId" placeholder="请选择角色" style="width:100%" :disabled="admin && !form.userId && !form.tenantId">
+            <el-option v-for="r in roleList" :key="r.roleId" :label="r.roleName" :value="r.roleId" :disabled="r.status === '1'" />
+          </el-select>
+          <div class="form-tip">数据范围由角色决定：全租户、仅本人、仅授权项目（需在项目详情里授权）。</div>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="form.status">
+            <el-radio label="0">正常</el-radio>
+            <el-radio label="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="admin" label="有效期" prop="expireTime">
+          <el-date-picker v-model="form.expireTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss"
+            placeholder="不填为长期有效" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入备注" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" :loading="submitting" @click="submitForm">确 定</el-button>
+        <el-button @click="open = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
+    <el-dialog :title="'授权项目：' + projectUser" :visible.sync="projectOpen" width="480px" append-to-body>
+      <el-table :data="projectList" v-loading="projectLoading" size="small" max-height="320">
+        <el-table-column label="项目" min-width="140" show-overflow-tooltip>
+          <template slot-scope="scope">{{ scope.row.name || scope.row.projectName || ('#' + (scope.row.id || scope.row.projectId)) }}</template>
+        </el-table-column>
+        <el-table-column label="权限" width="90">
+          <template slot-scope="scope">{{ scope.row.access === 'w' ? '可写' : (scope.row.access === 'r' ? '只读' : '-') }}</template>
+        </el-table-column>
+      </el-table>
+      <div class="form-tip">授权在“项目详情 → 授权成员”里调整。</div>
+    </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listUser, getUser, delUser, addUser, updateUser, resetUserPwd, changeUserStatus } from '@/api/system/user';
+import { roleOptions, listTenantOwners, listUserProjects } from '@/api/system/subuser';
+import { isAdmin } from '@/utils/account';
+
+// 角色数据范围取值（规格 2.5）：'1' 全租户、'5' 仅本人、'2' 仅授权项目
+const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' };
+
+export default {
+  name: 'SubUser',
+  data() {
+    return {
+      loading: false,
+      submitting: false,
+      total: 0,
+      userList: [],
+      tenantOptions: [],
+      roleList: [],
+      title: '',
+      open: false,
+      form: {},
+      projectOpen: false,
+      projectLoading: false,
+      projectUser: '',
+      projectList: [],
+      queryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        userName: undefined,
+        phonenumber: undefined,
+        status: undefined,
+        tenantId: undefined
+      },
+      rules: {
+        tenantId: [{ required: true, message: '请选择所属租户', trigger: 'change' }],
+        userName: [
+          { required: true, message: '账号不能为空', trigger: 'blur' },
+          { min: 2, max: 30, message: '账号长度必须介于 2 和 30 之间', trigger: 'blur' }
+        ],
+        nickName: [{ required: true, message: '昵称不能为空', trigger: 'blur' }],
+        password: [
+          { required: true, message: '密码不能为空', trigger: 'blur' },
+          { min: 5, max: 20, message: '密码长度必须介于 5 和 20 之间', trigger: 'blur' }
+        ],
+        roleId: [{ required: true, message: '请选择角色', trigger: 'change' }],
+        email: [{ type: 'email', message: '请输入正确的邮箱地址', trigger: ['blur', 'change'] }],
+        phonenumber: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }]
+      }
+    };
+  },
+  computed: {
+    admin() {
+      return isAdmin();
+    },
+    // 规格没有约定排序参数，当前页内按创建时间倒序
+    sortedList() {
+      return [...this.userList].sort((a, b) => String(b.createTime || '').localeCompare(String(a.createTime || '')));
+    }
+  },
+  created() {
+    if (this.admin) {
+      listTenantOwners().then(res => { this.tenantOptions = res.rows || []; }).catch(() => {});
+    } else {
+      this.loadRoles();
+    }
+    this.getList();
+  },
+  methods: {
+    tenantLabel(t) {
+      const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
+      return t.userName === 'platform_pa' ? name + ' · 默认项目管理员' : name;
+    },
+    tenantNameOf(id) {
+      const t = this.tenantOptions.find(o => String(o.userId) === String(id));
+      return t ? this.tenantLabel(t) : (id === undefined || id === null ? '-' : '#' + id);
+    },
+    roleDataScope(row) {
+      if (row.dataScope !== undefined && row.dataScope !== null && row.dataScope !== '') return String(row.dataScope);
+      const r = this.roleList.find(o => (row.roleId !== undefined && o.roleId === row.roleId) || (row.roleName && o.roleName === row.roleName));
+      return r && r.dataScope !== undefined ? String(r.dataScope) : '';
+    },
+    scopeText(row) {
+      return SCOPE_TEXT[this.roleDataScope(row)] || '-';
+    },
+    needGrant(row) {
+      return this.roleDataScope(row) === '2';
+    },
+    getList() {
+      this.loading = true;
+      // 只看子账号：显式限定 accountType=2（管理员列表默认含全部类型）
+      const params = { ...this.queryParams, accountType: '2' };
+      Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
+      listUser(params).then(res => {
+        this.userList = res.rows || [];
+        this.total = res.total || 0;
+        this.loading = false;
+      }).catch(() => { this.loading = false; });
+    },
+    handleQuery() {
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
+    resetQuery() {
+      this.resetForm('queryForm');
+      this.queryParams.tenantId = undefined;
+      this.handleQuery();
+    },
+    // 角色下拉：主账号直接取本租户角色；管理员需带 tenantId
+    loadRoles(tenantId) {
+      const q = this.admin ? { tenantId: tenantId || this.form.tenantId } : {};
+      if (this.admin && !q.tenantId) { this.roleList = []; return Promise.resolve(); }
+      if (this.admin) this.$set(this.form, 'roleId', undefined);
+      return roleOptions(q).then(res => { this.roleList = res.data || res.rows || []; }).catch(() => { this.roleList = []; });
+    },
+    reset() {
+      this.form = {
+        userId: undefined,
+        tenantId: undefined,
+        userName: undefined,
+        nickName: undefined,
+        phonenumber: undefined,
+        email: undefined,
+        password: undefined,
+        roleId: undefined,
+        status: '0',
+        remark: undefined,
+        expireTime: undefined
+      };
+      this.resetForm('form');
+    },
+    handleAdd() {
+      this.reset();
+      this.title = '新增子账号';
+      this.open = true;
+      if (!this.admin) this.loadRoles();
+    },
+    handleUpdate(row) {
+      this.reset();
+      getUser(row.userId).then(res => {
+        const u = res.data || {};
+        this.form = {
+          userId: u.userId,
+          tenantId: u.tenantId,
+          userName: u.userName,
+          nickName: u.nickName,
+          phonenumber: u.phonenumber,
+          email: u.email,
+          roleId: res.roleIds && res.roleIds.length ? res.roleIds[0] : row.roleId,
+          status: u.status,
+          remark: u.remark,
+          expireTime: u.expireTime || row.expireTime
+        };
+        this.title = '修改子账号';
+        this.open = true;
+        if (this.admin) {
+          roleOptions({ tenantId: u.tenantId || row.tenantId }).then(r => { this.roleList = r.data || r.rows || []; }).catch(() => {});
+        }
+      });
+    },
+    submitForm() {
+      this.$refs.form.validate(valid => {
+        if (!valid) return;
+        const f = this.form;
+        // 规格：主账号场景 tenantId 由会话决定，请求里不带；管理员新建时带 tenantId
+        const body = {
+          userName: f.userName,
+          nickName: f.nickName,
+          phonenumber: f.phonenumber,
+          email: f.email,
+          roleId: f.roleId,
+          status: f.status,
+          remark: f.remark
+        };
+        if (this.admin) body.expireTime = f.expireTime || null;
+        this.submitting = true;
+        let req;
+        if (f.userId) {
+          body.userId = f.userId;
+          req = updateUser(body);
+        } else {
+          body.password = f.password;
+          body.accountType = '2';
+          if (this.admin) body.tenantId = f.tenantId;
+          req = addUser(body);
+        }
+        // 后端 msg（如用户名、手机号重复）由请求拦截器弹出
+        req.then(() => {
+          this.$modal.msgSuccess(f.userId ? '修改成功' : '新增成功');
+          this.open = false;
+          this.getList();
+        }).catch(() => {}).finally(() => { this.submitting = false; });
+      });
+    },
+    handleStatusChange(row) {
+      const text = row.status === '0' ? '启用' : '停用';
+      this.$modal.confirm('确认要' + text + '“' + row.userName + '”吗？').then(() => {
+        this.$set(row, 'statusLoading', true);
+        return changeUserStatus(row.userId, row.status);
+      }).then(() => {
+        this.$modal.msgSuccess(text + '成功');
+      }).catch(() => {
+        row.status = row.status === '0' ? '1' : '0';
+      }).finally(() => {
+        this.$set(row, 'statusLoading', false);
+      });
+    },
+    handleResetPwd(row) {
+      this.$prompt('请输入“' + row.userName + '”的新密码', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        closeOnClickModal: false,
+        inputPattern: /^.{5,20}$/,
+        inputErrorMessage: '密码长度必须介于 5 和 20 之间'
+      }).then(({ value }) => {
+        resetUserPwd(row.userId, value).then(() => { this.$modal.msgSuccess('密码重置成功'); });
+      }).catch(() => {});
+    },
+    handleDelete(row) {
+      this.$modal.confirm('确认删除子账号“' + row.userName + '”吗？').then(() => delUser(row.userId)).then(() => {
+        this.getList();
+        this.$modal.msgSuccess('删除成功');
+      }).catch(() => {});
+    },
+    showProjects(row) {
+      this.projectUser = row.userName;
+      this.projectList = [];
+      this.projectOpen = true;
+      this.projectLoading = true;
+      listUserProjects(row.userId).then(res => {
+        this.projectList = res.data || res.rows || [];
+        this.$set(row, 'projectCount', this.projectList.length);
+      }).catch(() => {}).finally(() => { this.projectLoading = false; });
+    }
+  }
+};
+</script>
+
+<style scoped>
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+.search-form ::v-deep .el-input,
+.search-form ::v-deep .el-select {
+  width: 200px;
+}
+.muted {
+  color: var(--ui-text-tertiary, #909399);
+}
+.form-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+  color: var(--ui-text-tertiary, #909399);
+}
+</style>
