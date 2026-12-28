@@ -88,8 +88,7 @@ export default {
 .auth-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
-  // 两栏顶部对齐：大标题首行字顶与卡片外框顶边对齐
-  align-items: start;
+  align-items: center;
   gap: 7vw;
   width: 100%;
   max-width: 1180px;
@@ -99,14 +98,12 @@ export default {
 .auth-main { flex: 1; min-height: 0; display: flex; align-items: center; padding: 12px 0; }
 .auth-story {
   min-width: 0;
-  position: relative;
   h1 {
     font-size: clamp(32px, 4vw, 56px);
     font-weight: 800;
     line-height: 1.3;
     letter-spacing: 1px;
-    // 负的上外边距扣掉大字号行高留白与字形上沿空隙，使首行字顶落在卡片顶线上
-    margin: -0.2em 0 20px;
+    margin: 20px 0;
     background: linear-gradient(90deg, #fff, #67b6ff);
     background-clip: text;
     -webkit-background-clip: text;
@@ -116,9 +113,6 @@ export default {
 }
 .auth-hl { display: block; }
 .auth-eyebrow { font-size: 10px; letter-spacing: 2px; color: var(--cyan); }
-// 左侧 eyebrow 上移到卡片顶线之上，不占标题位置；矮屏放不下时隐藏
-.auth-story > .auth-eyebrow { position: absolute; left: 0; bottom: 100%; margin-bottom: 14px; }
-@media (max-height: 800px) { .auth-story > .auth-eyebrow { display: none; } }
 .auth-features { display: grid; gap: 14px; margin-top: 32px; color: var(--sub); span { border-left: 3px solid var(--cyan); padding-left: 14px; } }
 
 .auth-card {
@@ -239,7 +233,7 @@ export default {
   .auth-card .el-checkbox { margin: 12px 0 12px !important; }
   .auth-name { font-size: 20px; }
   .auth-logo { width: 28px; height: 28px; }
-  .auth-story h1 { margin: -0.2em 0 12px; font-size: clamp(28px, 3.4vw, 44px); }
+  .auth-story h1 { margin: 12px 0; font-size: clamp(28px, 3.4vw, 44px); }
   .auth-features { margin-top: 20px; gap: 10px; }
 }
 @media (max-height: 700px) {
