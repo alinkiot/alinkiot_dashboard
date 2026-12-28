@@ -50,7 +50,7 @@
       <div class="amap-empty-tip" v-if="!hasLocation">
         <i class="el-icon-warning-outline"/>
         <span>该设备尚未设置位置，当前为默认地图</span>
-        <el-button type="primary" size="mini" @click="openLocationSelector">设置位置</el-button>
+        <el-button type="primary" size="mini" @click="openLocationSelector" v-hasPermi="['system:device:edit']">设置位置</el-button>
       </div>
     </div>
   </div>
@@ -58,6 +58,7 @@
 
 <script>
 import { amapStyle } from "@/utils/builtinThemes";
+import { checkPermi } from "@/utils/permission";
 import { AMapManager } from "vue-amap";
 import { mapInit } from "@/api/iot/system";
 import TableShow from "@/components/TableShow/index.vue";
@@ -127,7 +128,8 @@ export default {
         {key: 'country', title: '国家', type: 'text'},
         {key: 'district', title: '区域', type: 'text'},
         {key: 'lat', title: '经纬度', type: 'relation', on: 'lng'},
-        {key: 'location', title: '位置', type: 'map', lat: 'lat', lng:'lng', hideEmptyAction: true}
+        // 没有 system:device:edit 时位置只读（只能查看，不能设置）
+        {key: 'location', title: '位置', type: 'map', lat: 'lat', lng:'lng', hideEmptyAction: true, readonly: !checkPermi(['system:device:edit'])}
       ],
       // 地图与标记点各用一套事件，互不影响
       mapEvents: {

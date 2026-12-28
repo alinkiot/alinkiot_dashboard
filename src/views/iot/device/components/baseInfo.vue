@@ -19,7 +19,7 @@
         <ExtendEditor table="device" :id="id" />
       </el-col>
       <el-col :span="6" :xs="24" :sm="6" class="device-product-image-col" :class="{'is-empty': !product.img}" v-if="product">
-        <ImagePreview class="device-product-image" :src="product.img" empty-text="编辑产品图片" @empty-click="goProductEdit"/>
+        <ImagePreview class="device-product-image" :src="product.img" :empty-text="canEditProduct ? '编辑产品图片' : '暂无产品图片'" @empty-click="canEditProduct && goProductEdit()"/>
       </el-col>
     </el-row>
     <el-empty description="找不到该设备" v-else/>
@@ -160,9 +160,15 @@ export default {
       });
       return cols;
     },
+    // 空图片占位只有在能编辑产品时才可点
+    canEditProduct() {
+      return checkPermi(['system:product:edit']);
+    },
     shownDeviceColumns() {
       const hide = this.authMode === 'addr_only' || this.authMode === 'product_secret';
-      return this.device_columns.filter(c => !(hide && c.key === 'dk'));
+      const canEdit = checkPermi(["system:device:edit"]);
+      // 没有编辑权限时，设备 Key 后面的“重置密钥”入口也去掉
+      return this.device_columns.filter(c => !(hide && c.key === 'dk')).map(c => (!canEdit && c.click ? { ...c, click: undefined } : c));
     }
   },
   methods: {
@@ -170,8 +176,10 @@ export default {
       if(column.key === 'kickDevice'){
         this.handleKick(this.device);
       }else if(column.key === 'editDevice'){
+        if (!checkPermi(["system:device:edit"])) return;
         this.openEditDialog = true;
       }else if(column.key === 'ds' || column.key === 'dk'){
+        if (!checkPermi(["system:device:edit"])) return;
         this.secret = {
           key: this.device.dk,
           value:this.device.ds
@@ -237,7 +245,8 @@ export default {
         this.device.online = false;
         this.device.lastOnline = undefined
       }
-      this.buttons = [{icon: 'el-icon-edit-outline', key: 'editDevice', title:'编辑' }];
+      // 编辑需要 system:device:edit，没有时不显示编辑按钮
+      this.buttons = checkPermi(["system:device:edit"]) ? [{icon: 'el-icon-edit-outline', key: 'editDevice', title:'编辑' }] : [];
       if(this.device.online && checkPermi(["system:device:kick"])){
         this.buttons.push({icon: 'el-icon-switch-button', key: 'kickDevice', title:'下线', type: 'danger', loading: false })
       }
