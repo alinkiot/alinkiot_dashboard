@@ -8,7 +8,7 @@
         </el-button-group>
         <el-drawer title="远程配置" :visible.sync="drawer" @before-close="handlerClose">
             <div class="protocol-content">
-                <el-button type="primary" size="mini">读取配置</el-button>
+                <el-button type="primary" size="mini" v-hasPermi="['system:device:query']">读取配置</el-button>
                 <div class="protocol-content-box">
                     <div class="protocol-content-box-form">
                         <el-form :model="dynamicValidateForm" ref="dynamicValidateForm" label-width="100px" size="mini"
@@ -56,7 +56,7 @@
                                     }">
                                         <el-input-number v-model="domain.numReg" :min="1" :max="50"></el-input-number>
                                     </el-form-item>
-                                    <el-button class="delete-button" @click.prevent="removeDomain(domain)"
+                                    <el-button class="delete-button" @click.prevent="removeDomain(domain)" v-hasPermi="['system:device:edit']"
                                         size="mini">删除</el-button>
 
                                 </el-card>
@@ -65,8 +65,8 @@
 
                             </div>
                             <el-form-item>
-                                <el-button type="primary" @click="submitForm('dynamicValidateForm')">提交</el-button>
-                                <el-button type="primary" @click="addDomain">新增配置</el-button>
+                                <el-button type="primary" @click="submitForm('dynamicValidateForm')" v-hasPermi="['system:device:edit']">提交</el-button>
+                                <el-button type="primary" @click="addDomain" v-hasPermi="['system:device:edit']">新增配置</el-button>
                                 <el-button @click="resetForm('dynamicValidateForm')">重置</el-button>
                             </el-form-item>
                         </el-form>
