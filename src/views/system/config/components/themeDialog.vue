@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div :class="{ 'config-readonly': !canSave }">
     <ThemeForm
       :settings="settings"
       @change="change"
@@ -7,11 +7,13 @@
   </div>
 </template>
 <script>
+import savePerm from "./savePerm";
 
 import ThemeForm from "@/layout/components/Settings/themeForm.vue";
 
 import defaultSettings from '@/settings'
 export default {
+  mixins: [savePerm],
   components: { ThemeForm },
   props: {
     form: {

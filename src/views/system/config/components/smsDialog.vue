@@ -20,13 +20,15 @@
       </el-tooltip>
     </el-form-item>
     <div style="text-align: right;">
-      <el-button type="primary" @click="submitForm">保存</el-button>
+      <el-button v-if="canSave" type="primary" @click="submitForm">保存</el-button>
     </div>
   </div>
 </template>
 <script>
+import savePerm from "./savePerm";
 
 export default {
+  mixins: [savePerm],
   components: {},
   props: {
     form: {

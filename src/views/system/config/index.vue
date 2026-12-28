@@ -152,7 +152,7 @@
                :title="title"
                :visible.sync="open"
                size="550px">
-      <el-form ref="form" :model="form" :rules="rules" label-width="120px" style="padding: 20px;">
+      <el-form ref="form" :model="form" :rules="rules" label-width="120px" style="padding: 20px;" :disabled="!canSaveConfig">
         <CommForm :form="form" :isCreate="isCreate" @edit="openEdit = true" />
         <WxDialog :form="form" @submit="submitForm" v-if="form.configKey === 'wechat'" />
         <SmsDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'sms'" />
@@ -529,6 +529,11 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+/* 没有保存权限时，嵌套组件（菜单、主题）里自带的保存按钮也不可点 */
+.config-readonly {
+  pointer-events: none;
+  opacity: 0.65;
+}
 /* 站点设置搜索区只有"所属项目"一个下拉框，没有动作按钮，
    覆盖全局 .search-form > .el-form-item:last-child 的 margin-left:auto，避免被推到最右侧 */
 .search-form > .site-project-item:last-child {

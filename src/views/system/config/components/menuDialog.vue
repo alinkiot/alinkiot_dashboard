@@ -1,10 +1,14 @@
 <template>
-    <MenuForm :menu="menu" @submit="submitForm"></MenuForm>
+    <div :class="{ 'config-readonly': !canSave }">
+      <MenuForm :menu="menu" @submit="submitForm"></MenuForm>
+    </div>
 </template>
 <script>
+import savePerm from "./savePerm";
 import MenuForm from "@/views/system/menu/components/menuForm.vue";
 
 export default {
+  mixins: [savePerm],
   components: { MenuForm },
   props: {
     form: {
