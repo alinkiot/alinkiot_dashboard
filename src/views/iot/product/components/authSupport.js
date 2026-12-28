@@ -77,8 +77,14 @@ export function parseAuthConfig(v) {
   try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
 }
 
+// 后端对没有 system:auth_device:edit 的账号把凭据（pk、authConfig）返回成 ***：原样显示、只读，不能提交回去
+export const MASK = '***';
+export const isMasked = v => v === MASK;
+
 // 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内
 export function readPkPs(rec) {
+  // authConfig 整体被打码（字符串 ***）时，ps 也按打码处理
+  if (rec && isMasked(rec.authConfig)) return { pk: rec.pk || MASK, ps: MASK };
   const cfg = parseAuthConfig(rec && rec.authConfig);
   return { pk: (rec && rec.pk) || cfg.pk || '', ps: cfg.ps || '' };
 }
@@ -93,8 +99,9 @@ export function buildFormBody(f, transportSupported = true) {
   if (f.authMode === 'product_secret') {
     // 编辑：pk / ps 只在相对原值有变化时提交；新建（无 id）照常提交
     const edit = !!f.id;
-    if (f.pk && (!edit || f.pk !== (f.origPk || ''))) data.pk = f.pk;
-    if (!edit || f.ps !== (f.origPs || '')) data.authConfig = JSON.stringify({ ps: f.ps });
+    // 值仍是 *** 说明用户没改（凭据被打码）：不提交，避免把真实凭据覆盖成 ***
+    if (f.pk && !isMasked(f.pk) && (!edit || f.pk !== (f.origPk || ''))) data.pk = f.pk;
+    if (!isMasked(f.ps) && (!edit || f.ps !== (f.origPs || ''))) data.authConfig = JSON.stringify({ ps: f.ps });
   } else {
     data.authConfig = '{}';
   }

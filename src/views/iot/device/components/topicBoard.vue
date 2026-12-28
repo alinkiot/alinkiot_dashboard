@@ -16,7 +16,7 @@
             <i class="el-icon-key auth-placeholder__icon" />
             <span class="auth-placeholder__text">
               未找到该设备的授权记录
-              <el-button type="text" size="mini" class="auth-placeholder__link" @click="goAuthList">前往设备授权</el-button>
+              <el-button v-if="canOpenAuth" type="text" size="mini" class="auth-placeholder__link" @click="goAuthList">前往设备授权</el-button>
             </span>
           </div>
         </div>
@@ -103,6 +103,7 @@
 
 <script>
 import {loadDeviceAuthRecord, readPkPs, rememberAuthRow} from "@/views/iot/product/components/authSupport";
+import {checkPermi} from "@/utils/permission";
 
 // 字典 remark 转 HTML：先转义，再把换行换成 <br/>
 const escHtml = str => String(str).replace(/[&<>"']/g, c => ({
@@ -179,6 +180,10 @@ export default {
       return !!(this.device && this.device.id);
     },
     // 产品 Key/密钥只读授权记录
+    // 没有设备授权菜单的账号点“前往设备授权”只会 404，不显示链接
+    canOpenAuth() {
+      return checkPermi(['system:auth_device:list']);
+    },
     productPkPs() {
       return readPkPs(this.authRecord);
     },
@@ -246,7 +251,7 @@ export default {
           credentials: this.productCredentials,
           text: this.productCredentialsText,
           emptyText: '未设置产品 Key 和密钥',
-          jump: productConfigured ? null : this.goProductSetting
+          jump: productConfigured || !this.canOpenAuth ? null : this.goProductSetting
         }
       ];
       // 有配置的排前面，未配置的靠后（保持原相对顺序）

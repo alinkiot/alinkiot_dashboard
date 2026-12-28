@@ -28,16 +28,16 @@
           </el-form-item>
           <template v-if="form.authMode === 'product_secret'">
             <el-form-item label="产品Key" prop="pk">
-              <el-input v-model="form.pk" placeholder="8位字母数字">
-                <el-button slot="append" icon="el-icon-refresh" @click="form.pk = randomString(8)" />
+              <el-input v-model="form.pk" placeholder="8位字母数字" :readonly="isMasked(form.pk)">
+                <el-button v-if="!isMasked(form.pk)" slot="append" icon="el-icon-refresh" @click="form.pk = randomString(8)" />
               </el-input>
             </el-form-item>
             <el-form-item label="产品密钥" prop="ps">
-              <el-input v-model="form.ps" placeholder="16位字母数字">
-                <el-button slot="append" icon="el-icon-refresh" @click="form.ps = randomString(16)" />
+              <el-input v-model="form.ps" placeholder="16位字母数字" :readonly="isMasked(form.ps)">
+                <el-button v-if="!isMasked(form.ps)" slot="append" icon="el-icon-refresh" @click="form.ps = randomString(16)" />
               </el-input>
             </el-form-item>
-            <el-alert title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
+            <el-alert v-if="canEdit && !isMasked(form.pk)" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
           </template>
           <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
           <el-form-item label="协议标识" prop="protocol">
@@ -82,7 +82,7 @@ import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow, isMasked } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 import { isAdmin } from '@/utils/account';
 
@@ -175,6 +175,7 @@ export default {
     }
   },
   methods: {
+    isMasked,
     randomString,
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
