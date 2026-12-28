@@ -108,6 +108,7 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic } from "@/views/iot/product/components/productShare";
+import { currentOwnerId, isOwnTenant } from "@/utils/account";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -180,8 +181,9 @@ export default {
       if(this.queryParams.name) {
         queryParams['name[like]'] = this.queryParams.name;
       }
-      if(this.queryParams.scope === 'mine' && this.$store.state.user.id !== undefined) {
-        queryParams.owner = this.$store.state.user.id;
+      // 只看我的：按所属租户（owner 是租户主账号），子账号也能看到本租户的产品
+      if(this.queryParams.scope === 'mine' && currentOwnerId() !== undefined) {
+        queryParams.owner = currentOwnerId();
       }
       queryObject(this.table, queryParams).then(response => {
         const rows = response.rows;
@@ -251,8 +253,7 @@ export default {
     },
     // 他人的公共产品（管理员也能看到所有者名称）
     isOthersPublic(row) {
-      const uid = this.$store.state.user.id;
-      return row.scope === 'public' && row.owner !== undefined && row.owner !== null && String(row.owner) !== String(uid);
+      return row.scope === 'public' && row.owner !== undefined && row.owner !== null && !isOwnTenant(row.owner);
     },
     /** 克隆按钮操作：成功后进入新产品详情 */
     handleClone(row) {

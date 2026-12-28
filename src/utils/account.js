@@ -23,6 +23,23 @@ export function isAdmin() {
   return roles.includes('admin') || perms.includes('*:*:*');
 }
 
+/**
+ * 当前账号所属租户的 id（业务数据 owner 的取值）。
+ * 租户主账号的 tenantId 等于自己的 userId；子账号是其主账号的 id；旧环境 getInfo 没有 tenantId 时回退到自己的 userId。
+ */
+export function currentOwnerId() {
+  const tenantId = store.state.user && store.state.user.tenantId;
+  if (tenantId !== undefined && tenantId !== null && tenantId !== '') return tenantId;
+  return store.state.user ? store.state.user.id : undefined;
+}
+
+// 业务数据的 owner 是不是当前账号所属租户（子账号的数据 owner 是租户主账号，不能和自己的 userId 比较）
+export function isOwnTenant(owner) {
+  const own = currentOwnerId();
+  if (own === undefined || own === null || owner === undefined || owner === null) return false;
+  return String(owner) === String(own);
+}
+
 // 是否租户主账号（项目管理员）。没有 accountType 的环境返回 false
 export function isTenantOwner() {
   return getAccountType() === ACCOUNT_TENANT_OWNER;

@@ -140,6 +140,7 @@
 <script>
 import { queryObject } from '@/api/iot/table'
 import { silentProbe } from '@/utils/request'
+import { currentOwnerId } from '@/utils/account'
 import { AUTH_TABLE } from '@/views/iot/product/components/authSupport'
 import agentCopy from '../agent/mixins/agentCopy'
 import AgentAccessWizard from '../agent/components/AgentAccessWizard.vue'
@@ -401,7 +402,7 @@ export default {
           : []
         const same = owner => owner !== undefined && owner !== null && owner !== '' ? rows.find(row => String(row.owner) === String(owner)) : undefined
         const product = this.currentProduct || {}
-        this.productAuth = same(this.$store.state.user.id) || same(product.owner) || rows[0] || null
+        this.productAuth = same(currentOwnerId()) || same(product.owner) || rows[0] || null
       }).catch(() => {}).finally(() => {
         silentProbe.on = false
       })

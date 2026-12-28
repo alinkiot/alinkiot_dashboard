@@ -145,7 +145,7 @@ import { queryObject, getObject } from '@/api/iot/table';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
 import { AUTH_TABLE, userOption, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
-import { isAdmin } from '@/utils/account';
+import { isAdmin, currentOwnerId as ownerId } from '@/utils/account';
 
 // 设备授权：auth_device 记录的独立管理页（原产品详情页「登录方式」块）。
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
@@ -350,7 +350,7 @@ export default {
         const cur = this.form.owner;
         if (cur !== undefined && !list.some(o => o.value === cur)) {
           const old = this.userOptions.find(o => o.value === cur);
-          list.push(old || { value: cur, label: cur === this.user.id ? (this.user.name || String(cur)) : String(cur) });
+          list.push(old || { value: cur, label: String(cur) === String(ownerId()) ? (this.user.name || String(cur)) : String(cur) });
         }
         this.userOptions = list;
       }).finally(() => { this.userLoading = false; });
@@ -358,7 +358,7 @@ export default {
     openForm() {
       this.form = {
         ...this.emptyForm(),
-        owner: this.user.id,
+        owner: ownerId(),
         productId: this.queryParams.productId,
         protocol: this.defaultOption(this.dict.type.iot_protocol_id),
         autoRegister: this.defaultOption(this.dict.type.iot_auto_register),
@@ -375,7 +375,7 @@ export default {
         const f = this.form;
         const data = buildFormBody(f, this.transportSupported);
         this.saving = true;
-        createAuth({ ...data, productId: f.productId, ...(this.isAdmin ? ownerFields(this.userOptions, f.owner, this.user.id) : {}) }).then(() => {
+        createAuth({ ...data, productId: f.productId, ...(this.isAdmin ? ownerFields(this.userOptions, f.owner, ownerId()) : {}) }).then(() => {
           this.$modal.msgSuccess('保存成功');
           this.formOpen = false;
           return this.getList();

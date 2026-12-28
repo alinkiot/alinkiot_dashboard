@@ -1,5 +1,4 @@
-import store from '@/store'
-import { isAdmin } from '@/utils/account'
+import { isAdmin, currentOwnerId, isOwnTenant } from '@/utils/account'
 
 // 产品公共/私有共享：只有后端有 scope 列时才生效（青云、青云2 的产品对象没有该键）
 export const SCOPE_PUBLIC = 'public';
@@ -11,8 +10,9 @@ export const hasScopeKey = o => !!o && Object.prototype.hasOwnProperty.call(o, '
 // 管理员判断统一使用 @/utils/account；这里保留导出，兼容现有调用方
 export { isAdmin };
 
+// 当前账号所属租户 id（产品 owner 是租户主账号，不是子账号自己的 userId）
 export function currentUserId() {
-  return store.state.user.id;
+  return currentOwnerId();
 }
 
 export const FOREIGN_PRIVATE_TIP = '这是你名下设备在用的他人产品，只能查看。';
@@ -23,7 +23,7 @@ export function isForeignPublic(product) {
   if (!product || !hasScopeKey(product) || isAdmin()) return false;
   const uid = currentUserId();
   if (uid === undefined || uid === null || product.owner === undefined || product.owner === null) return false;
-  return String(product.owner) !== String(uid);
+  return !isOwnTenant(product.owner);
 }
 
 // 只有产品所有者或管理员可以改 scope
@@ -31,5 +31,5 @@ export function canChangeScope(product) {
   if (!product) return true;
   if (isAdmin()) return true;
   const uid = currentUserId();
-  return product.owner === undefined || product.owner === null || String(product.owner) === String(uid);
+  return product.owner === undefined || product.owner === null || isOwnTenant(product.owner);
 }
