@@ -52,10 +52,14 @@
       </el-col>
       <right-toolbar :table="table" :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
+    <el-alert type="info" show-icon :closable="false" class="creator-tip" title="应用的访问范围等同创建人账号" />
 
     <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column v-for="item in column" :key="item.key" :label="item.label" :prop="item.key" :width="item.width" :min-width="item.minWidth" align="center" :formatter="formatRow" show-overflow-tooltip/>
+      <el-table-column label="创建人" align="center" width="120" show-overflow-tooltip>
+        <template slot-scope="scope">{{ creatorText(scope.row) }}</template>
+      </el-table-column>
       <el-table-column label="同步状态" align="center" prop="syncStatus" width="100px">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.sys_sync_status" :value="(scope.row.syncStatus === null || scope.row.syncStatus === undefined || scope.row.syncStatus === '') ? 'wait' : scope.row.syncStatus"/>
@@ -158,6 +162,8 @@ export default {
   components: { InputTableSelect },
   data() {
     return {
+      // 创建人昵称缓存：{ [userId]: 名称 }，查不到的记为空串，页面显示 #id
+      creatorNames: {},
       table: 'app',
       desc: '应用管理',
       // 遮罩层
@@ -256,6 +262,29 @@ export default {
       });
     },
     /** 查询列表 */
+    // 创建人：行里有 creatorName 直接用；否则自己用 store 的名称；其他按用户详情静默查询（子账号没有权限时查不到，显示 #id）
+    creatorText(row) {
+      if (row.creatorName) return row.creatorName;
+      const c = row.creator;
+      if (c === undefined || c === null || c === '') return '-';
+      if (String(c) === String(this.$store.state.user.id)) return this.$store.state.user.name || '#' + c;
+      return this.creatorNames[c] || '#' + c;
+    },
+    loadCreatorNames(rows) {
+      const myId = String(this.$store.state.user.id);
+      const ids = [];
+      (rows || []).forEach(r => {
+        const c = r.creator;
+        if (!r.creatorName && c !== undefined && c !== null && c !== '' && String(c) !== myId && !(c in this.creatorNames) && !ids.includes(c)) ids.push(c);
+      });
+      ids.forEach(id => {
+        this.$set(this.creatorNames, id, '');
+        getObject('user', id, { rawError: true }).then(res => {
+          const u = res && res.data;
+          if (u) this.$set(this.creatorNames, id, u.nickName || u.userName || '');
+        }).catch(() => {});
+      });
+    },
     getList() {
       this.loading = true;
       const query = {
@@ -272,6 +301,7 @@ export default {
       queryObject(this.table, query).then(response => {
         const rows = response.rows;
         const total= response.total;
+        this.loadCreatorNames(rows);
         const ids = [];
         rows.map(row => {
           if(row.project && !ids.includes(row.project)){
@@ -436,6 +466,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.creator-tip {
+  margin-bottom: 10px;
+}
 .sync-dialog-body {
   .sync-radio-group {
     display: flex;

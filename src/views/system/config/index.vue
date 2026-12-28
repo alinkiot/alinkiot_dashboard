@@ -180,6 +180,7 @@
 </template>
 
 <script>
+import { isAdmin } from "@/utils/account";
 import { listConfig, getConfig, delConfig, addConfig, updateConfig, refreshCache } from "@/api/system/config";
 import { queryObject } from "@/api/iot/table";
 import ImageDialog from "./components/imageDialog.vue"
@@ -327,6 +328,8 @@ export default {
       const loadPage = pageNum => queryObject('project', { pageNum, pageSize }).then(response => {
         const rows = Array.isArray(response.rows) ? response.rows : [];
         rows.forEach(p => {
+          // 非管理员不能选 default 项目（平台级配置只归管理员）
+          if (!isAdmin() && p.name === 'default') return;
           const id = String(p.id);
           if (!projectIds.has(id)) {
             projectIds.add(id);

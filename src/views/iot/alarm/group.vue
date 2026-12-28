@@ -94,7 +94,7 @@
         <!-- 成员管理（编辑时才显示） -->
         <el-tab-pane label="成员管理" name="members" :disabled="!form.id">
           <div style="margin-top:12px">
-            <el-button type="primary" size="small" icon="el-icon-plus" @click="openMemberSelector = true">添加成员</el-button>
+            <el-button type="primary" size="small" icon="el-icon-plus" @click="openMemberDialog">添加成员</el-button>
             <el-divider v-if="users.length > 0" content-position="left">已添加成员（{{ users.length }} 人）</el-divider>
             <el-empty v-if="users.length === 0" description="暂无成员，点击上方添加" :image-size="80" style="margin-top:12px" />
             <div v-else class="member-list">
@@ -116,23 +116,32 @@
 
     <!-- 成员选择弹窗 -->
     <el-dialog title="选择成员" :visible.sync="openMemberSelector" width="600px" append-to-body>
-      <TableSelect
-        table="user"
-        :column="userColumn"
-        :multiple="true"
-        @selectDone="selectDone"
-      />
+      <el-input v-model="memberKeyword" size="small" clearable placeholder="按用户名称或昵称搜索" style="width:260px;margin-bottom:10px" />
+      <el-table v-loading="memberLoading" :data="filteredMembers" size="small" max-height="360" stripe
+                @selection-change="sel => memberSelection = sel">
+        <el-table-column type="selection" width="48" align="center" />
+        <el-table-column label="用户名称" prop="userName" show-overflow-tooltip />
+        <el-table-column label="昵称" prop="nickName" show-overflow-tooltip />
+        <el-table-column label="账号类型" width="100">
+          <template slot-scope="scope">{{ typeText(scope.row.accountType) }}</template>
+        </el-table-column>
+      </el-table>
+      <div class="member-tip">只能选择本租户的账号和管理员。</div>
+      <div slot="footer">
+        <el-button type="primary" size="small" :disabled="!memberSelection.length" @click="selectDone(memberSelection)">确定({{ memberSelection.length }})</el-button>
+        <el-button size="small" @click="openMemberSelector = false">取消</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import TableSelect from "@/components/TableSelect";
+import { listUser } from "@/api/system/user";
+import { isAdmin } from "@/utils/account";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 
 export default {
   name: "Group",
-  components: { TableSelect },
   dicts: ['sys_normal_disable'],
   data() {
     return {
@@ -152,10 +161,11 @@ export default {
       openMemberSelector: false,
       activeTab: 'info',
       column: [],
-      userColumn: [
-        { label: '用户名称', key: 'userName', isSearch: true, regx: true },
-        { label: '昵称', key: 'nickName', isSearch: true, regx: true }
-      ],
+      // 成员候选：本租户账号 + 管理员
+      memberLoading: false,
+      memberKeyword: '',
+      memberCandidates: [],
+      memberSelection: [],
       queryParams: {
         pageNum: 1,
         pageSize: 10
@@ -173,6 +183,13 @@ export default {
       { label: '备注', key: 'remark', minWidth: 240 }
     ];
     this.getList();
+  },
+  computed: {
+    filteredMembers() {
+      const k = (this.memberKeyword || '').trim().toLowerCase();
+      if (!k) return this.memberCandidates;
+      return this.memberCandidates.filter(u => String(u.userName || '').toLowerCase().includes(k) || String(u.nickName || '').toLowerCase().includes(k));
+    }
   },
   methods: {
     getMemberCount(row) {
@@ -233,6 +250,31 @@ export default {
         this.openDialog = true;
         this.title = "编辑" + this.desc;
       });
+    },
+    typeText(t) {
+      return { '0': '管理员', '1': '租户主账号', '2': '子账号' }[String(t)] || '-';
+    },
+    // 打开成员选择：候选 = 本租户账号（租户主账号自己 + 子账号）+ 管理员(1)。
+    // 租户主账号调 /system/user/list 只返回子账号，所以自己从 store 补上；管理员视角按群组所属租户 tenantId=group.owner 过滤
+    openMemberDialog() {
+      this.openMemberSelector = true;
+      this.memberKeyword = '';
+      this.memberSelection = [];
+      this.memberLoading = true;
+      const admin = isAdmin();
+      const params = { pageNum: 1, pageSize: 1000 };
+      if (admin && this.form.owner) params.tenantId = this.form.owner;
+      const base = [{ userId: 1, userName: 'admin', nickName: '管理员', accountType: '0' }];
+      listUser(params).then(res => {
+        const list = (res.rows || []).filter(u => u.status !== '1');
+        const store = this.$store.state.user;
+        const self = !admin && store.id !== undefined ? [{ userId: store.id, userName: store.name, nickName: '', accountType: store.accountType || '1' }] : [];
+        const map = new Map();
+        base.concat(self, list).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, u); });
+        this.memberCandidates = Array.from(map.values());
+      }).catch(() => {
+        this.memberCandidates = base;
+      }).finally(() => { this.memberLoading = false; });
     },
     selectDone(users) {
       const selected = Array.isArray(users) ? users : (users ? [users] : []);
@@ -316,5 +358,10 @@ export default {
 .member-remove {
   color: #ff3b30 !important;
   padding: 0 !important;
+}
+.member-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ui-text-tertiary, #909399);
 }
 </style>
