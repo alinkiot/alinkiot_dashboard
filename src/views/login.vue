@@ -350,4 +350,7 @@ export default {
   height: 46px;
   border-radius: 7px;
 }
+@media (max-height: 800px), (max-width: 760px) {
+  .login-code-img { height: 38px; }
+}
 </style>

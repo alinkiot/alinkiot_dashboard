@@ -10,6 +10,7 @@
         <span class="auth-name">{{title}}</span>
       </div>
     </header>
+    <main class="auth-main">
     <div class="auth-layout">
       <div class="auth-story">
         <p class="auth-eyebrow">{{eyebrow}}</p>
@@ -26,6 +27,7 @@
         <slot />
       </div>
     </div>
+    </main>
     <footer class="auth-footer">{{copyright}}</footer>
   </div>
 </template>
@@ -63,9 +65,13 @@ export default {
   --cyan: #2bd4ff;
   --red: #ff4d5e;
   box-sizing: border-box;
-  height: 100%;
-  overflow-y: auto;
-  padding: 36px max(24px, 6vw);
+  // 一屏放下：固定为视口高度（dvh 兜底 iOS 地址栏），不出现页面滚动
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 28px max(24px, 6vw) 0;
   background: repeating-linear-gradient(90deg, transparent 0 59px, #2bd4ff06 59px 60px), radial-gradient(ellipse at 15% 70%, #163465, transparent 65%), var(--bg);
   color: var(--txt);
   font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
@@ -75,7 +81,7 @@ export default {
   *, *::before, *::after { box-sizing: border-box; }
   h1, h2, p { margin: 0; }
 }
-.auth-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.auth-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .auth-brand { display: flex; align-items: center; gap: 10px; }
 .auth-logo { width: 32px; height: 32px; flex: none; }
 .auth-name { font-size: 23px; font-weight: 750; color: var(--cyan); letter-spacing: 2px; }
@@ -84,9 +90,12 @@ export default {
   grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
   align-items: center;
   gap: 7vw;
+  width: 100%;
   max-width: 1180px;
-  margin: 70px auto;
+  margin: 0 auto;
 }
+// 主体占满顶部品牌行与底部版权之间的剩余高度，并垂直居中
+.auth-main { flex: 1; min-height: 0; display: flex; align-items: center; padding: 12px 0; }
 .auth-story {
   min-width: 0;
   h1 {
@@ -108,7 +117,12 @@ export default {
 
 .auth-card {
   min-width: 0;
-  padding: 36px;
+  padding: 32px 36px;
+  // 极矮屏幕兜底：卡片内部滚动，页面本身不滚
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-br) transparent;
   border: 1px solid var(--panel-br);
   background: var(--panel);
   border-radius: 14px;
@@ -124,7 +138,7 @@ export default {
     display: block;
     float: none;
     padding: 0;
-    margin: 24px 0 8px;
+    margin: 18px 0 6px;
     line-height: 1.6;
     color: var(--sub);
     font-size: 12px;
@@ -133,11 +147,12 @@ export default {
   .el-form-item__content { line-height: 1.6; }
   .el-form-item.reg-actions { margin-top: 20px; }
   .el-tabs { margin-top: 12px; }
-  .el-form-item__error { color: var(--red); }
+  // 校验提示绝对定位在标签留白处，出现时不撑高卡片
+  .el-form-item__error { color: var(--red); font-size: 11px; line-height: 1; padding-top: 2px; }
   .el-input__inner {
     height: auto;
     line-height: 1.6;
-    padding: 12px;
+    padding: 10px 12px;
     font-size: 13px;
     color: var(--txt);
     background: var(--bg);
@@ -201,15 +216,39 @@ export default {
   .el-divider { background-color: var(--panel-br); }
 }
 
-.auth-footer { text-align: center; color: var(--sub); font-size: 11px; }
+.auth-footer { flex: none; text-align: center; color: var(--sub); font-size: 11px; line-height: 1.6; padding: 6px 0 10px; min-height: 30px; }
 
 @media (prefers-reduced-motion: reduce) { .auth-shell *, .auth-shell *::before, .auth-shell *::after { animation: none !important; transition: none !important; } }
 
-@media (max-width: 760px) {
-  .auth-shell { padding: 24px 20px; }
-  .auth-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; margin: 30px auto; max-width: 480px; }
-  .auth-story h1 { font-size: 32px; }
+// 矮屏（<=800）与手机：收紧卡片内部间距，保证注册卡在 1366x768 / 1280x720 和 390x844 一屏放下
+@media (max-height: 800px), (max-width: 760px) {
+  .auth-shell { padding-top: 16px; }
+  .auth-main { padding: 8px 0; }
+  .auth-card { padding: 22px 28px; }
+  .auth-card h2 { font-size: 22px; margin: 6px 0; }
+  .auth-card .el-form-item__label { margin: 14px 0 4px; }
+  .auth-card .el-input__inner { padding: 8px 12px; }
+  .auth-card .el-button--primary { padding: 9px; }
+  .auth-card .el-form-item.reg-actions { margin-top: 14px; }
+  .auth-card .el-checkbox { margin: 12px 0 12px !important; }
+  .auth-name { font-size: 20px; }
+  .auth-logo { width: 28px; height: 28px; }
+  .auth-story h1 { margin: 12px 0; font-size: clamp(28px, 3.4vw, 44px); }
+  .auth-features { margin-top: 20px; gap: 10px; }
+}
+@media (max-height: 700px) {
   .auth-features { display: none; }
-  .auth-card { padding: 24px; }
+  .auth-card { padding: 18px 24px; }
+  .auth-card .el-form-item__label { margin: 8px 0 3px; }
+  .auth-card .el-tabs { margin-top: 6px; }
+}
+
+@media (max-width: 760px) {
+  .auth-shell { padding-left: 20px; padding-right: 20px; }
+  .auth-main { overflow-y: auto; overflow-x: hidden; }
+  .auth-layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 auto; max-width: 480px; }
+  // 手机端隐藏左侧标题与要点，让表单卡一屏放下
+  .auth-story { display: none; }
+  .auth-card { padding: 20px; max-height: none; overflow: visible; }
 }
 </style>
