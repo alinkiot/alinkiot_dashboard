@@ -31,6 +31,18 @@ export function register(data) {
   })
 }
 
+// 校验邀请码（匿名）：{valid, tenantName}；rawError 避免失败时弹全局提示
+export function checkInvite(code) {
+  return request({
+    url: '/register/invite/' + encodeURIComponent(code),
+    headers: {
+      isToken: false
+    },
+    method: 'get',
+    rawError: true
+  })
+}
+
 // 获取用户详细信息
 export function getInfo() {
   return request({

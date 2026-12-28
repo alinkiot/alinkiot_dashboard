@@ -13,6 +13,10 @@
     card-title="用户注册"
   >
     <el-form ref="registerForm" :model="registerForm" :rules="registerRules" label-position="top" class="register-form">
+      <div v-if="inviteCode && inviteState === 'valid'" class="reg-invite ok">你将加入「{{ inviteTenant }}」的子账号</div>
+      <div v-else-if="inviteCode && inviteState === 'invalid'" class="reg-invite bad">
+        邀请链接无效或已过期，<a href="javascript:;" @click="toPlain">去普通注册</a>
+      </div>
       <el-form-item label="账号" prop="username">
         <el-input v-model="registerForm.username" type="text" auto-complete="off" placeholder="账号（2-20 位）">
         </el-input>
@@ -66,7 +70,7 @@
 </template>
 
 <script>
-import { register } from "@/api/login";
+import { register, checkInvite } from "@/api/login";
 import AuthShell from "@/components/AuthShell/index.vue";
 
 
@@ -113,6 +117,9 @@ export default {
           { max: 30, message: "公司/显示名不能超过 30 个字符", trigger: "blur" }
         ]
       },
+      inviteCode: '',
+      inviteState: '', // '' 校验中 | valid | invalid
+      inviteTenant: '',
       loadInfo: false,
       loading: false,
       copyright: ''
@@ -122,8 +129,32 @@ export default {
     const q = this.$route.query.phone;
     if (q && /^1[3-9]\d{9}$/.test(q)) this.registerForm.phone = q;
     this.getSiteInfo();
+    const inv = this.$route.query.invite;
+    this.inviteCode = typeof inv === 'string' ? inv.trim() : '';
+    if (this.inviteCode) this.verifyInvite();
   },
   methods: {
+    verifyInvite() {
+      const code = this.inviteCode;
+      checkInvite(code).then(res => {
+        const d = res && res.data;
+        if (code !== this.inviteCode) return;
+        if (d && d.valid === true) {
+          this.inviteTenant = d.tenantName || '';
+          this.inviteState = 'valid';
+        } else this.inviteState = 'invalid';
+      }).catch(() => {
+        if (code === this.inviteCode) this.inviteState = 'invalid';
+      });
+    },
+    // 去掉 invite 参数，改走普通注册
+    toPlain() {
+      const query = Object.assign({}, this.$route.query);
+      delete query.invite;
+      this.inviteCode = '';
+      this.inviteState = '';
+      this.$router.replace({ path: this.$route.path, query });
+    },
     goLogin(query) {
       let path = '/login';
       if(this.$route.params.project){
@@ -156,8 +187,10 @@ export default {
             phone: f.phone.trim()
           };
           if (f.nickName && f.nickName.trim()) body.nickName = f.nickName.trim();
+          if (this.inviteCode) body.inviteCode = this.inviteCode;
           register(body).then(res => {
-            const query = this.$route.query;
+            const query = Object.assign({}, this.$route.query);
+            delete query.invite;
             const username = this.registerForm.username;
             this.$alert("您的账号 " + username + " 已注册成功", '系统提示', {
               dangerouslyUseHTMLString: true,
@@ -179,6 +212,15 @@ export default {
 <style rel="stylesheet/scss" lang="scss">
 // 外壳、输入框、按钮样式都在 AuthShell；这里只放注册页独有的「返回登录」行
 .register-form {
+  .reg-invite {
+    margin-bottom: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 4px;
+    &.ok { color: var(--cyan); background: rgba(0, 200, 220, 0.1); }
+    &.bad { color: var(--red); background: rgba(255, 80, 80, 0.1); a { color: var(--cyan); } }
+  }
   .reg-back {
     margin-top: 12px;
     text-align: right;
