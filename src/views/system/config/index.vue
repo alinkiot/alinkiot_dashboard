@@ -171,7 +171,7 @@
           </el-form-item>
           <div style="text-align: right;">
             <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveConfig">确 定</el-button>
-            <el-button size="mini" @click="cancel">取 消</el-button>
+            <el-button size="mini" :disabled="false" @click="cancel">取 消</el-button>
           </div>
         </template>
       </el-form>

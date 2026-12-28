@@ -185,7 +185,7 @@
         </el-form-item>
         <el-form-item>
             <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveRule">保 存</el-button>
-            <el-button size="mini" @click="cancel">取 消</el-button>
+            <el-button size="mini" :disabled="false" @click="cancel">取 消</el-button>
         </el-form-item>
       </el-form>
     </el-drawer>
