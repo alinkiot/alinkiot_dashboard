@@ -307,9 +307,8 @@ export default {
       this.loadMemberCandidates();
     },
     // 候选账号：GET /system/user/options（本租户主账号和子账号，管理员带 tenantId=群组 owner），只显示 status='0' 的。
-    // 只读时（没有保存权限）不请求；接口返回 data 数组（兼容 rows）
+    // 只读视角也要请求（用来显示成员名字，找不到的显示 #id）；接口返回 data 数组（兼容 rows）
     loadMemberCandidates() {
-      if (!this.canSaveGroup) { this.memberCandidates = []; return Promise.resolve(); }
       this.memberLoading = true;
       const params = {};
       if (isAdmin() && this.form.owner) params.tenantId = this.form.owner;
