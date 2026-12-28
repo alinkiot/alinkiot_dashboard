@@ -1,5 +1,5 @@
 <template>
-  <div :class="['register', sideTheme, { 'has-bg': hasBg }]" :style="rootCss">
+  <div :class="'register ' + sideTheme" :style="rootCss">
     <theme-picker style="visibility: hidden; width: 0px;" />
     <div class="reg-layout">
       <section class="reg-story">
@@ -110,8 +110,7 @@ export default {
       const accent = this.theme || '#0071e3'
       const accentStrong = ensureContrastWithWhite(accent)
       const accentFocus = mixWithWhite(accent, 0.35)
-      return this.bgCss +
-        ';--login-accent:' + accentStrong +
+      return '--login-accent:' + accentStrong +
         ';--current-color:' + accent +
         ';--current-color-focus:' + accentFocus +
         ';--current-color-ring:' + toRgba(accentFocus, 0.26) +
@@ -130,8 +129,6 @@ export default {
     };
     return {
       title : process.env.VUE_APP_TITLE,
-      bgCss : '',
-      hasBg: false,
       defLogo: require("@/assets/logo/logo.png"),
       logo : undefined,
       registerForm: {
@@ -187,10 +184,6 @@ export default {
       this.loadInfo = true;
       const project = this.$route.params.project;
       const data = await this.$store.dispatch("settings/SiteInfo", project);
-      // 站点配置了背景图才铺图；否则只显示主题底色 + 网格光晕
-      const bgPath = data.background && data.background !== '' ? data.background : '';
-      this.hasBg = !!bgPath;
-      this.bgCss = bgPath ? "backgroundImage: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('" + bgPath + "'); background-color: #000;" : '';
       this.logo = data.logo ? data.logo : this.defLogo;
       this.title = data['site_title'] ? data['site_title'] : process.env.VUE_APP_TITLE;
       this.copyright = data.copyright;
@@ -237,31 +230,19 @@ export default {
   height: 100%;
   overflow-y: auto;
   padding: 36px max(24px, 6vw) 60px;
-  // 无背景图：主题底色；有背景图：由内联 bgCss 覆盖为图片
-  background-color: var(--login-panel, #1d1d1f);
-  background-position: center center;
-  background-size: cover;
-  --reg-fg: var(--login-text, #f5f5f7);
+  // 背景固定取自 highway-command 参考主题（night-cyan），不随系统主题变化，也不使用 siteInfo 背景图
+  background:
+    repeating-linear-gradient(90deg, transparent 0 59px, #2bd4ff14 59px 60px),
+    radial-gradient(ellipse at 15% 70%, #163465, transparent 65%),
+    #060b1a;
+  --reg-fg: #dce6ff;
+  --reg-sub: #99acd6;
+  --reg-cyan: #2bd4ff;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.register.has-bg { --reg-fg: #f5f5f7; }
 .register, .reg-layout, .register-form { box-sizing: border-box; }
-// 细网格 + 左下径向光晕：全部用主题主色加透明度；叠在背景图之上时降低强度
-.register::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 59px, color-mix(in srgb, var(--current-color, #3b82f6) 9%, transparent) 59px 60px),
-    radial-gradient(ellipse at 15% 70%, color-mix(in srgb, var(--current-color, #3b82f6) 32%, transparent), transparent 65%);
-}
-.register.has-bg::before { opacity: 0.6; }
-.reg-layout, .el-register-footer { position: relative; z-index: 1; }
-.el-register-footer { position: absolute; }
 .reg-layout {
   width: 100%;
   max-width: 1080px;
@@ -271,7 +252,7 @@ export default {
   align-items: center;
   gap: 6vw;
 }
-// 品牌区直接坐在背景图（带 40% 黑色遮罩）上，文字用白色系
+// 品牌区坐在固定深色参考背景上，文字用参考主题的浅色
 .reg-story {
   min-width: 0;
   color: var(--reg-fg);
@@ -300,31 +281,29 @@ export default {
   margin: 0;
   font-size: 11px;
   letter-spacing: 2px;
-  color: var(--current-color, #2997ff);
+  color: var(--reg-cyan);
 }
 .reg-story .reg-eyebrow { margin-top: 56px; }
-.register.has-bg .reg-story { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
-.register.has-bg .reg-story .reg-eyebrow { color: #fff; }
 .reg-headline {
   margin: 18px 0;
   font-size: clamp(30px, 3.6vw, 46px);
   line-height: 1.3;
   font-weight: 600;
-  color: var(--reg-fg);
+  color: #fff;
 }
 .reg-desc {
   max-width: 440px;
   margin: 0;
   line-height: 1.9;
-  color: color-mix(in srgb, var(--reg-fg) 72%, transparent);
+  color: var(--reg-sub);
 }
 .reg-features {
   display: grid;
   gap: 14px;
   margin-top: 32px;
-  color: color-mix(in srgb, var(--reg-fg) 72%, transparent);
+  color: var(--reg-sub);
   span {
-    border-left: 3px solid var(--current-color, #2997ff);
+    border-left: 3px solid var(--reg-cyan);
     padding-left: 14px;
   }
 }
@@ -415,7 +394,7 @@ export default {
   left: 0;
   width: 100%;
   text-align: center;
-  color: color-mix(in srgb, var(--reg-fg) 55%, transparent);
+  color: var(--reg-sub);
   font-size: 12px;
 }
 
