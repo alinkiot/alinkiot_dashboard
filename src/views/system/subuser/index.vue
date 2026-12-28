@@ -31,7 +31,7 @@
     </el-row>
 
     <div class="table-scroll">
-      <el-table v-loading="loading" :data="sortedList" style="min-width: 1100px">
+      <el-table v-loading="loading" :data="userList" style="min-width: 1100px">
         <el-table-column v-if="admin" label="所属租户" min-width="110" show-overflow-tooltip>
           <template slot-scope="scope">{{ tenantNameOf(scope.row.tenantId) }}</template>
         </el-table-column>
@@ -44,10 +44,10 @@
         </el-table-column>
         <el-table-column label="授权项目" width="90" align="center">
           <template slot-scope="scope">
-            <el-button v-if="needGrant(scope.row)" type="text" size="mini" @click="showProjects(scope.row)">
-              {{ scope.row.projectCount !== undefined ? scope.row.projectCount : '查看' }}
+            <el-button v-if="scope.row.projectCount > 0" type="text" size="mini" @click="showProjects(scope.row)" v-hasPermi="['system:user:query']">
+              {{ scope.row.projectCount }}
             </el-button>
-            <span v-else class="muted">-</span>
+            <span v-else>{{ scope.row.projectCount || 0 }}</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="80" align="center">
@@ -130,11 +130,12 @@
     <el-dialog :title="'授权项目：' + projectUser" :visible.sync="projectOpen" width="480px" append-to-body>
       <el-table :data="projectList" v-loading="projectLoading" size="small" max-height="320">
         <el-table-column label="项目" min-width="140" show-overflow-tooltip>
-          <template slot-scope="scope">{{ scope.row.name || scope.row.projectName || ('#' + (scope.row.id || scope.row.projectId)) }}</template>
+          <template slot-scope="scope">{{ scope.row.projectName || ('#' + scope.row.projectId) }}</template>
         </el-table-column>
-        <el-table-column label="权限" width="90">
+        <el-table-column label="权限" width="80">
           <template slot-scope="scope">{{ scope.row.access === 'w' ? '可写' : (scope.row.access === 'r' ? '只读' : '-') }}</template>
         </el-table-column>
+        <el-table-column label="授权时间" prop="grantTime" width="160" />
       </el-table>
       <div class="form-tip">授权在“项目详情 → 授权成员”里调整。</div>
     </el-dialog>
@@ -194,10 +195,6 @@ export default {
   computed: {
     admin() {
       return isAdmin();
-    },
-    // 规格没有约定排序参数，当前页内按创建时间倒序
-    sortedList() {
-      return [...this.userList].sort((a, b) => String(b.createTime || '').localeCompare(String(a.createTime || '')));
     }
   },
   created() {
@@ -211,27 +208,22 @@ export default {
   methods: {
     tenantLabel(t) {
       const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
-      return t.userName === 'platform_pa' ? name + ' · 默认项目管理员' : name;
+      return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
     },
     tenantNameOf(id) {
       const t = this.tenantOptions.find(o => String(o.userId) === String(id));
       return t ? this.tenantLabel(t) : (id === undefined || id === null ? '-' : '#' + id);
     },
     roleDataScope(row) {
-      if (row.dataScope !== undefined && row.dataScope !== null && row.dataScope !== '') return String(row.dataScope);
-      const r = this.roleList.find(o => (row.roleId !== undefined && o.roleId === row.roleId) || (row.roleName && o.roleName === row.roleName));
-      return r && r.dataScope !== undefined ? String(r.dataScope) : '';
+      return row.dataScope === undefined || row.dataScope === null ? '' : String(row.dataScope);
     },
     scopeText(row) {
       return SCOPE_TEXT[this.roleDataScope(row)] || '-';
     },
-    needGrant(row) {
-      return this.roleDataScope(row) === '2';
-    },
     getList() {
       this.loading = true;
       // 只看子账号：显式限定 accountType=2（管理员列表默认含全部类型）
-      const params = { ...this.queryParams, accountType: '2' };
+      const params = { ...this.queryParams, accountType: '2', 'orderBy[desc]': 'createTime' };
       Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
       listUser(params).then(res => {
         this.userList = res.rows || [];
@@ -253,7 +245,7 @@ export default {
       const q = this.admin ? { tenantId: tenantId || this.form.tenantId } : {};
       if (this.admin && !q.tenantId) { this.roleList = []; return Promise.resolve(); }
       if (this.admin) this.$set(this.form, 'roleId', undefined);
-      return roleOptions(q).then(res => { this.roleList = res.data || res.rows || []; }).catch(() => { this.roleList = []; });
+      return roleOptions(q).then(res => { this.roleList = res.data || []; }).catch(() => { this.roleList = []; });
     },
     reset() {
       this.form = {
@@ -288,15 +280,15 @@ export default {
           nickName: u.nickName,
           phonenumber: u.phonenumber,
           email: u.email,
-          roleId: res.roleIds && res.roleIds.length ? res.roleIds[0] : row.roleId,
+          roleId: u.roleId,
           status: u.status,
           remark: u.remark,
-          expireTime: u.expireTime || row.expireTime
+          expireTime: u.expireTime
         };
         this.title = '修改子账号';
         this.open = true;
         if (this.admin) {
-          roleOptions({ tenantId: u.tenantId || row.tenantId }).then(r => { this.roleList = r.data || r.rows || []; }).catch(() => {});
+          roleOptions({ tenantId: u.tenantId || row.tenantId }).then(r => { this.roleList = r.data || []; }).catch(() => {});
         }
       });
     },
@@ -304,7 +296,6 @@ export default {
       this.$refs.form.validate(valid => {
         if (!valid) return;
         const f = this.form;
-        // 规格：主账号场景 tenantId 由会话决定，请求里不带；管理员新建时带 tenantId
         const body = {
           userName: f.userName,
           nickName: f.nickName,
@@ -314,6 +305,7 @@ export default {
           status: f.status,
           remark: f.remark
         };
+        // 有效期：清空传 null（长期），仅管理员可编辑
         if (this.admin) body.expireTime = f.expireTime || null;
         this.submitting = true;
         let req;
@@ -322,8 +314,11 @@ export default {
           req = updateUser(body);
         } else {
           body.password = f.password;
-          body.accountType = '2';
-          if (this.admin) body.tenantId = f.tenantId;
+          // 主账号不传 accountType 和 tenantId（后端自动设置）；管理员建子账号必须传 accountType='2' 和 tenantId
+          if (this.admin) {
+            body.accountType = '2';
+            body.tenantId = f.tenantId;
+          }
           req = addUser(body);
         }
         // 后端 msg（如用户名、手机号重复）由请求拦截器弹出
@@ -370,8 +365,7 @@ export default {
       this.projectOpen = true;
       this.projectLoading = true;
       listUserProjects(row.userId).then(res => {
-        this.projectList = res.data || res.rows || [];
-        this.$set(row, 'projectCount', this.projectList.length);
+        this.projectList = res.data || [];
       }).catch(() => {}).finally(() => { this.projectLoading = false; });
     }
   }
