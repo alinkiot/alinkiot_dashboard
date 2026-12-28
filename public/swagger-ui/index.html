@@ -39,11 +39,22 @@
     window.onload = function() {
         // Begin Swagger UI call region
         window.addEventListener("message", (e) => {
+            // 只接受同源父页面的消息
+            if (e.origin !== window.location.origin) return;
             var data = e.data;
-            console.log(data);
-            if(data.type === 'swagger' && data.url){
+            if(data && data.type === 'swagger' && data.spec){
+                var token = data.token;
                 const ui = SwaggerUIBundle({
-                    url: data.url,
+                    // 接口定义由父页面带 token 取好后直接传入，不再由 iframe 自己请求（会没有 Authorization）
+                    spec: data.spec,
+                    // “Try it out” 发出的同源请求加上 Authorization 头
+                    requestInterceptor: function (req) {
+                        if (token && (req.url.charAt(0) === '/' || req.url.indexOf(window.location.origin) === 0)) {
+                            req.headers = req.headers || {};
+                            req.headers['Authorization'] = 'Bearer ' + token;
+                        }
+                        return req;
+                    },
                     dom_id: '#swagger-ui',
                     deepLinking: true,
                     presets: [
@@ -62,7 +73,7 @@
             type : 'swagger',
             event : 'done'
         };
-        window.parent.postMessage(message, "*");
+        window.parent.postMessage(message, window.location.origin);
     }
 </script>
 </body>
