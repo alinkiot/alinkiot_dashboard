@@ -1,70 +1,81 @@
 <template>
-  <div :class="'register ' + sideTheme" :style="rootCss">
+  <div class="register">
     <theme-picker style="visibility: hidden; width: 0px;" />
-    <el-form ref="registerForm" :style="'background-color:'+bgColor+';color:'+hdColor" :model="registerForm" :rules="registerRules" class="register-form" v-loading="loadInfo">
-      <div style="margin-bottom: 10px;">
-        <div style="width: 20%; display: inline-block;">
+    <div class="reg-layout">
+      <section class="reg-story">
+        <div class="reg-brand">
           <el-image v-if="logo" :src="logo" fit="contain" class="logo-img">
-            <el-image  slot="error" :src="defLogo" fit="contain" class="logo-img"/>
+            <el-image slot="error" :src="defLogo" fit="contain" class="logo-img" />
           </el-image>
+          <div class="title">{{title}}</div>
         </div>
-        <div class="title">{{title}}</div>
-      </div>
-      <el-button type="text" class="reg-title">用户注册</el-button>
-      <el-form-item prop="username">
-        <el-input v-model="registerForm.username" type="text" auto-complete="off" placeholder="账号">
-          <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
-        </el-input>
-      </el-form-item>
-      <el-form-item prop="phone">
-        <el-input v-model="registerForm.phone" type="text" maxlength="11" auto-complete="off" placeholder="手机号（用于商务联系）">
-          <svg-icon slot="prefix" icon-class="phone" class="el-input__icon input-icon" />
-        </el-input>
-      </el-form-item>
-      <el-form-item prop="password">
-        <el-input
-          v-model="registerForm.password"
-          type="password"
-          auto-complete="off"
-          :show-password="true"
-          placeholder="密码"
-          @keyup.enter.native="handleRegister"
-        >
-          <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
-        </el-input>
-      </el-form-item>
-      <el-form-item prop="confirmPassword">
-        <el-input
-          v-model="registerForm.confirmPassword"
-          type="password"
-          auto-complete="off"
-          placeholder="确认密码"
-          @keyup.enter.native="handleRegister"
-        >
-          <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
-        </el-input>
-      </el-form-item>
-      <el-form-item prop="nickName">
-        <el-input v-model="registerForm.nickName" type="text" maxlength="30" auto-complete="off" placeholder="公司/显示名（选填）" @keyup.enter.native="handleRegister">
-          <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
-        </el-input>
-      </el-form-item>
-      <el-form-item style="width:100%;">
-        <el-button
-          :loading="loading"
-          size="medium"
-          type="primary"
-          style="width:100%;"
-          @click.native.prevent="handleRegister"
-        >
-          <span v-if="!loading">注 册</span>
-          <span v-else>注 册 中...</span>
-        </el-button>
-        <div style="float: right;margin-top: 10px">
-          <el-button type="text" @click="goLogin({})">返回登录</el-button>
+        <p class="reg-eyebrow">CREATE ACCOUNT</p>
+        <h1 class="reg-headline">创建账号，<br>开始接入你的项目。</h1>
+        <p class="reg-desc">注册后即可登录平台，管理设备、查看实时与历史数据。</p>
+        <div class="reg-features">
+          <span>设备与数据统一管理</span>
+          <span>实时监测与历史追溯</span>
+          <span>告警与报表</span>
         </div>
-      </el-form-item>
-    </el-form>
+      </section>
+      <el-form ref="registerForm" :model="registerForm" :rules="registerRules" class="register-form" v-loading="loadInfo">
+        <p class="reg-eyebrow">REGISTER</p>
+        <h2 class="reg-title">用户注册</h2>
+        <el-form-item prop="username">
+          <el-input v-model="registerForm.username" type="text" auto-complete="off" placeholder="账号（2-20 位）">
+            <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
+          </el-input>
+        </el-form-item>
+        <el-form-item prop="phone">
+          <el-input v-model="registerForm.phone" type="text" maxlength="11" auto-complete="off" placeholder="手机号（用于商务联系）">
+            <svg-icon slot="prefix" icon-class="phone" class="el-input__icon input-icon" />
+          </el-input>
+        </el-form-item>
+        <el-form-item prop="password">
+          <el-input
+            v-model="registerForm.password"
+            type="password"
+            auto-complete="off"
+            :show-password="true"
+            placeholder="密码（5-20 位）"
+            @keyup.enter.native="handleRegister"
+          >
+            <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
+          </el-input>
+        </el-form-item>
+        <el-form-item prop="confirmPassword">
+          <el-input
+            v-model="registerForm.confirmPassword"
+            type="password"
+            auto-complete="off"
+            placeholder="确认密码"
+            @keyup.enter.native="handleRegister"
+          >
+            <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
+          </el-input>
+        </el-form-item>
+        <el-form-item prop="nickName">
+          <el-input v-model="registerForm.nickName" type="text" maxlength="30" auto-complete="off" placeholder="公司/显示名（选填）" @keyup.enter.native="handleRegister">
+            <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
+          </el-input>
+        </el-form-item>
+        <el-form-item class="reg-actions">
+          <el-button
+            :loading="loading"
+            size="medium"
+            type="primary"
+            class="reg-submit"
+            @click.native.prevent="handleRegister"
+          >
+            <span v-if="!loading">注 册</span>
+            <span v-else>注 册 中...</span>
+          </el-button>
+          <div class="reg-back">
+            已有账号？<el-button type="text" @click="goLogin({})">返回登录</el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+    </div>
     <!--  底部  -->
     <div class="el-register-footer">
       <span>{{copyright}}</span>
@@ -84,22 +95,7 @@ export default {
     theme() {
       return this.$store.state.settings.theme;
     },
-    sideTheme() {
-      return this.$store.state.settings.sideTheme;
-    },
-    bgColor() {
-      return this.$store.state.settings.headerBgColor;
-    },
-    hdColor() {
-      return this.$store.state.settings.rightToolbarColor;
-    },
-    // 把当前项目的主题色注入为 CSS 变量，供光晕/顶部高光条跟随项目主题变化
-    rootCss() {
-      const accent = this.theme || '#0071e3';
-      return this.bgCss +
-        ';--current-color:' + accent +
-        ';--reg-accent:' + accent + ';';
-    }
+
   },
   data() {
     const equalToPassword = (rule, value, callback) => {
@@ -113,7 +109,6 @@ export default {
       title : process.env.VUE_APP_TITLE,
       defLogo: require("@/assets/logo/logo.png"),
       logo : undefined,
-      bgCss : '',
       registerForm: {
         username: "",
         password: "",
@@ -167,8 +162,6 @@ export default {
       this.loadInfo = true;
       const project = this.$route.params.project;
       const data = await this.$store.dispatch("settings/SiteInfo", project);
-      const bgPath = (data.background && data.background !== '') ? data.background : '/images/bg.jpg';
-      this.bgCss = "backgroundImage: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('" + bgPath + "'); background-color: #000;"
       this.logo = data.logo ? data.logo : this.defLogo;
       this.title = data['site_title'] ? data['site_title'] : process.env.VUE_APP_TITLE;
       this.copyright = data.copyright;
@@ -208,214 +201,186 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss">
-.logo-img{
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-  vertical-align: middle;
-  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.3));
-  animation: regLogoRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-}
+// 视觉参考 highway-command / night-cyan：深蓝底 + 细竖线网格 + 青蓝高光 + 半透明面板
 .register {
+  --reg-bg: #060b1a;
+  --reg-panel: rgba(16, 30, 66, 0.55);
+  --reg-br: rgba(64, 120, 255, 0.22);
+  --reg-txt: #dce6ff;
+  --reg-sub: #99acd6;
+  --reg-cyan: #2bd4ff;
   position: relative;
-  background-color: #000000;
-  background-position: center center;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  min-height: 100%;
   height: 100%;
-  background-size: cover;
-  // 窄屏留边距，避免注册卡贴到屏幕两侧
-  padding: 20px;
-  overflow: hidden;
-
-  // 氛围光晕：与登录页一致，主题色柔光缓慢漂移
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    z-index: 0;
-    border-radius: 50%;
-    pointer-events: none;
-    filter: blur(80px);
-    opacity: 0.5;
-  }
-  &::before {
-    width: 46vw;
-    height: 46vw;
-    max-width: 640px;
-    max-height: 640px;
-    top: -12%;
-    left: -8%;
-    background: radial-gradient(circle, var(--current-color, #3b82f6), transparent 70%);
-    animation: regFloatGlowA 18s ease-in-out infinite alternate;
-  }
-  &::after {
-    width: 40vw;
-    height: 40vw;
-    max-width: 560px;
-    max-height: 560px;
-    bottom: -14%;
-    right: -6%;
-    background: radial-gradient(circle, var(--reg-accent, #0071e3), transparent 70%);
-    animation: regFloatGlowB 22s ease-in-out infinite alternate;
-  }
+  overflow-y: auto;
+  padding: 36px max(24px, 6vw) 60px;
+  color: var(--reg-txt);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 59px, rgba(43, 212, 255, 0.03) 59px 60px),
+    radial-gradient(ellipse at 15% 70%, #163465, transparent 65%),
+    var(--reg-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-
-@keyframes regFloatGlowA {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(8%, 10%, 0) scale(1.15); }
+.register, .reg-layout, .register-form { box-sizing: border-box; }
+.reg-layout {
+  width: 100%;
+  max-width: 1080px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  align-items: center;
+  gap: 6vw;
 }
-@keyframes regFloatGlowB {
-  from { transform: translate3d(0, 0, 0) scale(1.1); }
-  to   { transform: translate3d(-10%, -8%, 0) scale(1); }
+.reg-story {
+  min-width: 0;
+  animation: regFadeUp 0.6s ease both;
+}
+.reg-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.logo-img {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  object-fit: contain;
 }
 .title {
-  display: inline-block;
-  font-size: 32px;
-  font-weight: 500;
-  vertical-align: middle;
-  letter-spacing: -0.025em;
-  color: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--reg-cyan);
+  word-break: break-all;
+}
+.reg-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--reg-cyan);
+}
+.reg-story .reg-eyebrow { margin-top: 56px; }
+.reg-headline {
+  margin: 18px 0;
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.3;
+  letter-spacing: 1px;
+  font-weight: 700;
+  color: #fff;
+}
+.reg-desc {
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.9;
+  color: var(--reg-sub);
+}
+.reg-features {
+  display: grid;
+  gap: 14px;
+  margin-top: 32px;
+  color: var(--reg-sub);
+  span {
+    border-left: 3px solid var(--reg-cyan);
+    padding-left: 14px;
+  }
 }
 
 .register-form {
-  // 大屏固定 460px；窄屏占满可用宽度（受 .register 的 20px 边距约束），方便输入
   position: relative;
-  z-index: 1;
-  width: 460px;
-  max-width: 100%;
-  border-radius: 20px;
-  background: rgba(29, 29, 31, 0.82);
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  padding: 52px 44px 28px 44px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 20px 60px rgba(0, 0, 0, 0.45),
-    0 8px 24px rgba(0, 0, 0, 0.3);
-  animation: regCardEnter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-  overflow: hidden;
-
-  // 顶部一条品牌色渐变高光，与登录页呼应
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--current-color, #2997ff), var(--reg-accent, #0071e3), transparent);
-    opacity: 0.9;
+  min-width: 0;
+  padding: 36px;
+  border: 1px solid var(--reg-br);
+  border-radius: 14px;
+  background: var(--reg-panel);
+  box-shadow: inset 0 1px 0 rgba(43, 212, 255, 0.13), 0 16px 48px rgba(0, 0, 0, 0.3);
+  animation: regFadeUp 0.6s ease 0.08s both;
+  .reg-title {
+    margin: 12px 0 24px;
+    font-size: 25px;
+    font-weight: 700;
+    color: #fff;
   }
+  .el-form-item { margin-bottom: 20px; }
+  .el-form-item__error { color: #ff7a87; }
   .el-input {
-    height: 48px;
+    height: 44px;
     input {
-      height: 48px;
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.1);
-      color: #f5f5f7;
-      border-radius: 10px;
+      height: 44px;
+      background: rgba(6, 11, 26, 0.55);
+      border: 1px solid var(--reg-br);
+      border-radius: 8px;
+      color: var(--reg-txt);
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
       &:focus {
-        border-color: #2997ff;
-        box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.24);
+        border-color: var(--reg-cyan);
+        box-shadow: 0 0 0 2px rgba(43, 212, 255, 0.2);
       }
-      &::placeholder {
-        color: rgba(255, 255, 255, 0.35);
-      }
+      &::placeholder { color: rgba(153, 172, 214, 0.65); }
     }
+    .el-input__suffix { color: var(--reg-sub); }
   }
   .input-icon {
-    height: 48px;
+    height: 44px;
     width: 14px;
     margin-left: 2px;
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--reg-sub);
   }
-  .el-button--primary {
-    height: 48px;
-    border-radius: 10px;
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 0;
-    background: #0071e3;
-    border-color: #0071e3;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-    &:hover {
-      background-color: #0077ed;
-      border-color: #0077ed;
-    }
+  .reg-submit {
+    width: 100%;
+    height: 44px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #060b1a;
+    background: var(--reg-cyan);
+    border-color: var(--reg-cyan);
+    transition: filter 0.15s ease;
+    &:hover, &:focus { filter: brightness(1.1); color: #060b1a; background: var(--reg-cyan); border-color: var(--reg-cyan); }
+    &.is-loading { opacity: 0.8; }
   }
-  .reg-title {
-    color: #2997ff;
-    font-size: 17px;
-    font-weight: 500;
-  }
-}
-
-// 窄屏适当收紧内边距，把空间让给输入框
-@media screen and (max-width: 480px) {
-  .register-form {
-    padding: 36px 24px 20px;
+  .reg-back {
+    margin-top: 12px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--reg-sub);
+    .el-button--text { color: var(--reg-cyan); padding: 0 0 0 4px; }
   }
 }
 
-@keyframes regCardEnter {
-  from { opacity: 0; transform: translateY(24px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes regLogoRise {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-
-
-.register-tip {
-  font-size: 13px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.35);
-}
 .el-register-footer {
   height: 40px;
   line-height: 40px;
-  position: fixed;
+  position: absolute;
   bottom: 0;
+  left: 0;
   width: 100%;
   text-align: center;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--reg-sub);
   font-size: 12px;
-  letter-spacing: 0.01em;
 }
 
-.register.theme-light,
-.register.theme-blue {
-  .register-form {
-    border-color: rgba(0, 0, 0, 0.08);
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.7) inset,
-      0 20px 60px rgba(0, 0, 0, 0.18),
-      0 8px 24px rgba(0, 0, 0, 0.1);
-    .el-input input {
-      background: rgba(0, 0, 0, 0.03);
-      border-color: rgba(0, 0, 0, 0.1);
-      color: #1d1d1f;
-      &:focus {
-        border-color: #0071e3;
-      }
-      &::placeholder {
-        color: rgba(0, 0, 0, 0.35);
-      }
-    }
-    .input-icon {
-      color: rgba(0, 0, 0, 0.45);
-    }
-  }
-  .el-register-footer {
-    color: rgba(255, 255, 255, 0.55);
-  }
+@keyframes regFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reg-story, .register-form { animation: none; }
 }
 
+@media screen and (max-width: 768px) {
+  .register { padding: 24px 20px 56px; align-items: flex-start; }
+  .reg-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    max-width: 480px;
+  }
+  .reg-story .reg-eyebrow,
+  .reg-desc,
+  .reg-features { display: none; }
+  .reg-headline { margin: 20px 0 0; font-size: 28px; }
+  .register-form { padding: 24px 20px; }
+}
 </style>
