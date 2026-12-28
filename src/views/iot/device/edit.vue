@@ -22,19 +22,33 @@
         </el-tab-pane>
         <el-tab-pane label="实时状态" name="devStatusPane" v-if="product && product.thing && product.thing !== '[]'">
           <div class="live-pane">
-            <el-tooltip content="设备日志" placement="left">
-              <el-button class="log-btn" size="mini" icon="el-icon-document" circle @click="logVisible = true"/>
-            </el-tooltip>
+            <el-button-group class="log-btn">
+              <el-button size="mini" icon="el-icon-data-line" @click="historyVisible = true">历史数据</el-button>
+              <el-button size="mini" icon="el-icon-document" @click="logVisible = true">设备日志</el-button>
+            </el-button-group>
             <DeviceBoard :devId="deviceId" :showImport="true"/>
           </div>
         </el-tab-pane>
       </el-tabs>
     </template>
+    <el-dialog
+      v-if="historyVisible && device"
+      :title="'历史数据 - ' + (device.name || device.addr)"
+      :visible.sync="historyVisible"
+      :fullscreen="isMobile"
+      width="90%"
+      top="5vh"
+      append-to-body
+      destroy-on-close
+      custom-class="history-dialog">
+      <HistoryTable :deviceId="device.id"/>
+    </el-dialog>
     <DeviceLogDialog :visible.sync="logVisible" :device="device" :is-child="!!product && product.nodeType === 'children'"/>
   </div>
 </template>
 <script>
 import { updateDetailTag } from "@/utils/detailTag";
+import HistoryTable from "@/views/iot/history/table.vue";
 import DeviceLogDialog from "./components/deviceLogDialog.vue";
 
 import TopicBoard from "./components/topicBoard.vue";
@@ -59,7 +73,8 @@ export default {
     ExtendEditor,
     ChildrenBoard,
     MapBoard,
-    DeviceLogDialog
+    DeviceLogDialog,
+    HistoryTable
   },
   data() {
     return {
@@ -68,6 +83,8 @@ export default {
       activeName: 'baseInfo', // 当前页的名称,查询页面
       deviceId: undefined,
       logVisible: false,
+      historyVisible: false,
+      isMobile: window.innerWidth <= 768,
     };
   },
   created() {
@@ -136,7 +153,25 @@ export default {
     top: 0;
     right: 0;
     z-index: 2;
+    white-space: nowrap;
   }
 }
 
+// 小屏：按钮组不再悬浮在右上角，改为单独一行靠右，避免与下方内容错位
+@media (max-width: 767px) {
+  .live-pane .log-btn {
+    position: static;
+    display: block;
+    text-align: right;
+    margin-bottom: 8px;
+  }
+}
+
+</style>
+
+<!-- 弹窗 append-to-body，不在组件根节点内，需非 scoped 样式 -->
+<style lang="scss">
+.history-dialog .el-dialog__body {
+  padding: 0 10px 10px;
+}
 </style>

@@ -11,16 +11,14 @@
       <el-tab-pane :label="'网关日志' + (gateway && gateway.name ? ' - ' + gateway.name : '')" name="gateway"/>
     </el-tabs>
     <div class="log-toolbar">
-      <el-date-picker
-        v-model="dateRange"
-        size="small"
-        type="datetimerange"
-        value-format="yyyy-MM-dd HH:mm:ss"
-        range-separator="-"
-        start-placeholder="开始时间"
-        end-placeholder="结束时间"
-        @change="handleQuery"
-      />
+      <el-form size="small" :inline="true" class="log-time-form" @submit.native.prevent>
+        <DateTimePicker
+          v-if="visible"
+          :options="dict.type.echart_aggregate"
+          :default-seconds="DEFAULT_SECONDS"
+          @change="dateChange"
+          prop="dateRange"/>
+      </el-form>
       <el-button size="small" icon="el-icon-refresh" @click="handleQuery">刷新</el-button>
     </div>
     <el-table v-loading="loading" :data="list" max-height="420">
@@ -44,9 +42,16 @@
 <script>
 import { queryDeviceLog } from "@/api/iot/system";
 import { getGateway } from "@/api/iot/table";
+import { getDateRange } from "@/assets/js/iot";
+import DateTimePicker from "@/components/DateTimePicker/index.vue";
+
+// 默认时间范围：最近 24 小时
+const DEFAULT_SECONDS = 24 * 60 * 60;
 
 export default {
   name: "DeviceLogDialog",
+  components: { DateTimePicker },
+  dicts: ['echart_aggregate'],
   props: {
     visible: { type: Boolean, default: false },
     device: { type: Object, default: undefined },
@@ -60,7 +65,10 @@ export default {
       list: [],
       activeTab: 'device',
       gateway: undefined,
-      dateRange: null,
+      DEFAULT_SECONDS,
+      // 与历史曲线一致：dateMode 为 last（相对，值为秒）或 range（绝对，值为起止时间）
+      dateMode: 'last',
+      dateRange: DEFAULT_SECONDS,
       queryParams: { pageNum: 1, pageSize: 10 }
     };
   },
@@ -72,7 +80,8 @@ export default {
   },
   methods: {
     onOpen() {
-      this.dateRange = null;
+      this.dateMode = 'last';
+      this.dateRange = DEFAULT_SECONDS;
       this.activeTab = 'device';
       this.gateway = undefined;
       if (this.isChild && this.device && this.device.addr) {
@@ -81,6 +90,14 @@ export default {
           if (this.device && this.device.addr === addr) this.gateway = gw;
         }).catch(() => {});
       }
+      this.handleQuery();
+    },
+    dateChange(mode, value) {
+      // 弹窗打开时已按默认值查询，选择器初始化回调的相同值不重复查询
+      if (mode === this.dateMode && JSON.stringify(value) === JSON.stringify(this.dateRange)) return;
+      this.dateMode = mode;
+      this.dateRange = value;
+      if (mode === 'range' && !(value && value.length === 2)) return;
       this.handleQuery();
     },
     handleQuery() {
@@ -98,9 +115,11 @@ export default {
         addr: target.addr,
         'orderBy[desc]': 'time'
       });
-      if (this.dateRange && this.dateRange.length === 2) {
-        params['time[begin]'] = this.dateRange[0];
-        params['time[end]'] = this.dateRange[1];
+      // 相对时间在查询时换算成 yyyy-MM-dd HH:mm:ss，与原日志接口参数格式一致
+      const range = getDateRange({ dateMode: this.dateMode, dateRange: this.dateRange });
+      if (range && range.length === 2) {
+        params['time[begin]'] = range[0];
+        params['time[end]'] = range[1];
       }
       this.loading = true;
       queryDeviceLog(params).then(response => {
