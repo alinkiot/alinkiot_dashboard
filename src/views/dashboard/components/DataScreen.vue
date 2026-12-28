@@ -46,7 +46,7 @@
       </div>
 
       <!-- 主体内容 -->
-      <div class="screen-body">
+      <div class="screen-body" :class="{ 'no-online-trend': !showOnlineTrend }">
         <!-- 左列第1格：设备概览（4指标合并一格） -->
         <div class="grid-cell cell-l1">
           <div class="panel-card">
@@ -83,7 +83,7 @@
         </div>
 
         <!-- 左列第2格：设备上线趋势 -->
-        <div class="grid-cell cell-l2">
+        <div class="grid-cell cell-l2" v-show="showOnlineTrend">
           <div class="panel-card">
             <div class="card-title"><span class="title-bar" />设备在线趋势(24h)</div>
             <div class="card-body">
@@ -271,6 +271,8 @@ export default {
   data() {
     return {
       amapManager,
+      // 在线趋势：接口对非管理员返回 null（或缺失）时整张卡片隐藏
+      showOnlineTrend: true,
       zoom: 5,
       mapCenter: [116.397428, 39.90923],
       mapPlugins: ['ToolBar'],
@@ -1049,13 +1051,19 @@ export default {
     // rows 为 null 表示指标不可用，为空数组表示没有数据
     applyDeviceTrend(rows) {
       const chart = this._charts && this._charts.deviceTrend
-      if (!chart) return
-      const list = rows || []
+      const visible = rows !== null && rows !== undefined
+      if (visible !== this.showOnlineTrend) {
+        this.showOnlineTrend = visible
+        // 重新显示后容器尺寸变了，需要重算图表大小
+        if (visible && chart) this.$nextTick(() => chart.resize())
+      }
+      if (!chart || !visible) return
+      const list = rows
       chart.setOption({
         xAxis: { data: list.map((r) => dayjs(r.time).format('HH:mm')) },
         series: [{ data: list.map((r) => r.online_device) }]
       })
-      this.setEmpty('deviceTrend', !list.length, rows ? '暂无数据' : '该项目暂无在线趋势')
+      this.setEmpty('deviceTrend', !list.length, '暂无数据')
     },
 
     applyAlarm(alarm) {
@@ -1359,6 +1367,14 @@ $text-dim: var(--sc-text-dim-color);
   gap: 16px;
   margin-top: 16px;
   min-height: 536px;
+}
+
+/* 在线趋势卡片隐藏时：左上格占满左列上两行，其他卡片布局不变 */
+.screen-body.no-online-trend {
+  grid-template-areas:
+    "l1 center r1"
+    "l1 center r2"
+    "l3 cbottom r3";
 }
 
 /* 网格格子：每个格子固定占一个区域，内部卡片铺满 */
