@@ -51,7 +51,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="注册类型" prop="autoRegister">
-            <el-select v-model="form.autoRegister" placeholder="请选择注册类型" style="width:100%">
+            <el-select v-model="form.autoRegister" :disabled="!isAdmin" placeholder="请选择注册类型" style="width:100%">
               <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </el-form-item>
@@ -106,7 +106,7 @@ export default {
       rules: {
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
         protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
-        autoRegister: [{ required: true, message: '请选择注册类型', trigger: 'change' }],
+        autoRegister: [{ required: isAdmin(), message: '请选择注册类型', trigger: 'change' }],
         pk: [{ required: true, len: 8, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
         ps: [{ required: true, len: 16, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
       }
