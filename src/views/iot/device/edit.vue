@@ -27,7 +27,7 @@
             </div>
             <div class="live-side">
               <el-dropdown trigger="click" placement="bottom-end" @command="onLiveCommand">
-                <el-button size="mini" icon="el-icon-more" title="更多" circle/>
+                <el-button class="live-more-btn" size="mini" icon="el-icon-setting" title="更多"/>
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item command="history" icon="el-icon-data-line">历史数据</el-dropdown-item>
                   <el-dropdown-item command="log" icon="el-icon-document">设备日志</el-dropdown-item>
@@ -167,15 +167,25 @@ export default {
   min-width: 0;
 }
 .live-side {
-  flex: 0 0 40px;
-  width: 40px;
+  flex: 0 0 32px;
+  width: 32px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  // 控制按钮行高约 28px，24px 的小按钮下移 2px 与其垂直居中对齐
+  padding-top: 2px;
+}
+.live-more-btn.el-button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1;
 }
 @media (max-width: 767px) {
   .live-side {
-    flex-basis: 32px;
-    width: 32px;
+    flex-basis: 28px;
+    width: 28px;
   }
 }
 
