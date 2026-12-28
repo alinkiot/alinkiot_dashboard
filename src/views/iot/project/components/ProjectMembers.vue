@@ -106,6 +106,8 @@ export default {
     },
     load() {
       this.loading = true;
+      // 重新拉取前清掉旧 version，避免用别的项目或过期的 version 提交
+      this.version = undefined;
       return listProjectMembers(this.projectId).then(res => {
         this.applyList(res);
       }).catch(() => { this.members = []; }).finally(() => { this.loading = false; });
@@ -121,6 +123,11 @@ export default {
     // 接口是整体覆盖：每次提交完整成员列表和最近一次 GET 的 version。
     // 成功返回新成员列表（可能带新 version），没有 version 就再 GET 一次；失败也重新拉取以回到服务端状态
     save(list, okMsg) {
+      // PUT 必须带最近一次 GET 的 version；没拿到（列表没加载成功）就先刷新，不提交
+      if (this.version === undefined || this.version === null) {
+        this.$message.warning('成员列表还没有加载完成，请稍后再试');
+        return this.load();
+      }
       this.saving = true;
       const body = list.map(m => ({ userId: m.userId, access: m.access }));
       return saveProjectMembers(this.projectId, body, this.version).then(res => {
