@@ -75,6 +75,7 @@
               v-model="scope.row.status"
               active-value="0"
               inactive-value="1"
+              :disabled="!canEditRule"
               @change="handleStatusChange(scope.row)"
           ></el-switch>
         </template>
@@ -277,6 +278,10 @@ export default {
     };
   },
   computed:{
+    // 静默开关需要 system:rule:edit
+    canEditRule() {
+      return checkPermi(['system:rule:edit']);
+    },
     // 新增需要 system:rule:add，修改需要 system:rule:edit；没有时表单只读、不显示保存
     canSaveRule() {
       return checkPermi([this.form && this.form.id ? 'system:rule:edit' : 'system:rule:add']);
@@ -513,7 +518,11 @@ export default {
       })
     },
     handleStatusChange(row) {
-      return updateObject(this.table, {id : row.id, status : row.status});
+      // 失败（包括 403）时把开关恢复原状
+      const old = row.status === "0" ? "1" : "0";
+      return updateObject(this.table, {id : row.id, status : row.status}).catch(() => {
+        row.status = old;
+      });
       // 为啥下面不生效？
       // let text = row.status === "0" ? "启用" : "停用";
       // this.$modal.confirm('确认要"' + text + '""' + row.name + '"规则吗？').then(function() {
