@@ -3,7 +3,7 @@
     <div class="auth-title">{{ pageTitle }}</div>
     <el-tabs v-model="activeName" @tab-click="onTabClick">
       <el-tab-pane label="授权详情" name="baseInfo">
-        <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
+        <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form" :disabled="!canEdit">
           <el-form-item label="产品">
             <span>{{ productName || (pid != null ? '#' + pid : '--') }}</span>
             <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
@@ -114,6 +114,10 @@ export default {
   },
   computed: {
     // 管理员（与授权列表页同一判断）：可以修改所属用户
+    // 没有 system:auth_device:edit 时表单只读，不显示保存
+    canEdit() {
+      return this.$auth.hasPermi('system:auth_device:edit');
+    },
     isAdmin() {
       return isAdmin();
     },
