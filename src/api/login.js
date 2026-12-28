@@ -19,7 +19,7 @@ export function login(username, password, code, uuid) {
   })
 }
 
-// 注册方法
+// 注册方法：username、password、confirmPassword、phone（必填）、nickName（选填）；不需要验证码
 export function register(data) {
   return request({
     url: '/register',

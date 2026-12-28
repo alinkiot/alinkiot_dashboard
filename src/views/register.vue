@@ -16,6 +16,11 @@
           <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
+      <el-form-item prop="phone">
+        <el-input v-model="registerForm.phone" type="text" maxlength="11" auto-complete="off" placeholder="手机号（用于商务联系）">
+          <svg-icon slot="prefix" icon-class="phone" class="el-input__icon input-icon" />
+        </el-input>
+      </el-form-item>
       <el-form-item prop="password">
         <el-input
           v-model="registerForm.password"
@@ -39,19 +44,10 @@
           <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
         </el-input>
       </el-form-item>
-      <el-form-item prop="code" v-if="captchaEnabled">
-        <el-input
-          v-model="registerForm.code"
-          auto-complete="off"
-          placeholder="验证码"
-          style="width: 63%"
-          @keyup.enter.native="handleRegister"
-        >
-          <svg-icon slot="prefix" icon-class="validCode" class="el-input__icon input-icon" />
+      <el-form-item prop="nickName">
+        <el-input v-model="registerForm.nickName" type="text" maxlength="30" auto-complete="off" placeholder="公司/显示名（选填）" @keyup.enter.native="handleRegister">
+          <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
         </el-input>
-        <div class="register-code">
-          <img :src="codeUrl" @click="getSiteInfo" class="register-code-img"/>
-        </div>
       </el-form-item>
       <el-form-item style="width:100%;">
         <el-button
@@ -118,13 +114,12 @@ export default {
       defLogo: require("@/assets/logo/logo.png"),
       logo : undefined,
       bgCss : '',
-      codeUrl: "",
       registerForm: {
         username: "",
         password: "",
         confirmPassword: "",
-        code: "",
-        uuid: ""
+        phone: "",
+        nickName: ""
       },
       registerRules: {
         username: [
@@ -139,15 +134,22 @@ export default {
           { required: true, trigger: "blur", message: "请再次输入您的密码" },
           { required: true, validator: equalToPassword, trigger: "blur" }
         ],
-        code: [{ required: true, trigger: "change", message: "请输入验证码" }]
+        phone: [
+          { required: true, trigger: "blur", message: "请输入手机号（用于商务联系）" },
+          { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的 11 位手机号", trigger: "blur" }
+        ],
+        nickName: [
+          { max: 30, message: "公司/显示名不能超过 30 个字符", trigger: "blur" }
+        ]
       },
       loadInfo: false,
       loading: false,
-      copyright: '',
-      captchaEnabled: true
+      copyright: ''
     };
   },
   created() {
+    const q = this.$route.query.phone;
+    if (q && /^1[3-9]\d{9}$/.test(q)) this.registerForm.phone = q;
     this.getSiteInfo();
   },
   methods: {
@@ -170,18 +172,22 @@ export default {
       this.logo = data.logo ? data.logo : this.defLogo;
       this.title = data['site_title'] ? data['site_title'] : process.env.VUE_APP_TITLE;
       this.copyright = data.copyright;
-      this.captchaEnabled = data.captchaEnabled;
-      if (this.captchaEnabled) {
-        this.codeUrl = "data:image/gif;base64," + data.img;
-        this.registerForm.uuid = data.uuid;
-      }
       this.loadInfo = false;
     },
     handleRegister() {
       this.$refs.registerForm.validate(valid => {
         if (valid) {
           this.loading = true;
-          register(this.registerForm).then(res => {
+          // 注册没有验证码；nickName 为空时不传，由后端缺省为用户名
+          const f = this.registerForm;
+          const body = {
+            username: f.username.trim(),
+            password: f.password,
+            confirmPassword: f.confirmPassword,
+            phone: f.phone.trim()
+          };
+          if (f.nickName && f.nickName.trim()) body.nickName = f.nickName.trim();
+          register(body).then(res => {
             const query = this.$route.query;
             const username = this.registerForm.username;
             this.$alert("您的账号 " + username + " 已注册成功", '系统提示', {
@@ -191,10 +197,8 @@ export default {
               this.goLogin(query);
             }).catch(() => {});
           }).catch(() => {
+            // 错误信息（手机号已注册、用户名已存在、操作过于频繁、注册已关闭等）由请求拦截器按后端 msg 弹出
             this.loading = false;
-            if (this.captchaEnabled) {
-              this.getSiteInfo();
-            }
           })
         }
       });
@@ -374,15 +378,6 @@ export default {
   text-align: center;
   color: rgba(255, 255, 255, 0.35);
 }
-.register-code {
-  width: 33%;
-  height: 48px;
-  float: right;
-  img {
-    cursor: pointer;
-    vertical-align: middle;
-  }
-}
 .el-register-footer {
   height: 40px;
   line-height: 40px;
@@ -393,9 +388,6 @@ export default {
   color: rgba(255, 255, 255, 0.35);
   font-size: 12px;
   letter-spacing: 0.01em;
-}
-.register-code-img {
-  height: 38px;
 }
 
 .register.theme-light,
