@@ -72,8 +72,8 @@
               <a v-if="canDetail" class="product-card__more" @click.stop="handleUpdate(item)">查看详情 →</a>
               <span v-else></span>
               <div class="product-card__ops">
-                <button v-if="scopeSupported" type="button" class="product-card__op product-card__op--clone" @click.stop="handleClone(item)">克隆</button>
-                <el-tooltip :disabled="canDelete(item)" :content="deleteTip(item)" placement="top">
+                <button v-if="scopeSupported && canClone" type="button" class="product-card__op product-card__op--clone" @click.stop="handleClone(item)">克隆</button>
+                <el-tooltip v-if="canRemove" :disabled="canDelete(item)" :content="deleteTip(item)" placement="top">
                   <span>
                     <button type="button" class="product-card__op product-card__op--del" :disabled="!canDelete(item)" @click.stop="handleDelete(item)">删除</button>
                   </span>
@@ -152,8 +152,12 @@ export default {
     canRemove() {
       return this.$auth.hasPermi('system:product:remove');
     },
+    // 查看详情：有 system:product:query 即可（编辑权限不够的角色进入的是只读详情）
     canDetail() {
-      return this.$auth.hasPermi('system:product:edit');
+      return this.$auth.hasPermi('system:product:query') || this.$auth.hasPermi('system:product:edit');
+    },
+    canClone() {
+      return this.$auth.hasPermi('system:product:add');
     },
     // 后端有 scope 列时，列表行带 scope 键；没有（青云、青云2）则不显示克隆
     scopeSupported() {
