@@ -27,7 +27,7 @@
           <div class="auth-block-head">
             <div class="auth-block-title">{{ block.title }}</div>
             <el-button
-              v-if="block.configured"
+              v-if="block.configured && !block.credentials.some(c => hasMask(c.value))"
               class="copy-all-btn"
               type="text"
               size="mini"
@@ -42,6 +42,7 @@
               <span class="credential-label">{{ item.label }}</span>
               <code class="credential-value">{{ item.value }}</code>
               <el-button
+                v-if="!hasMask(item.value)"
                 class="copy-btn"
                 icon="el-icon-document-copy"
                 type="text"
@@ -102,7 +103,7 @@
 </template>
 
 <script>
-import {loadDeviceAuthRecord, readPkPs, rememberAuthRow} from "@/views/iot/product/components/authSupport";
+import {loadDeviceAuthRecord, readPkPs, rememberAuthRow, isDeviceSecretHidden} from "@/views/iot/product/components/authSupport";
 import {checkPermi} from "@/utils/permission";
 
 // 字典 remark 转 HTML：先转义，再把换行换成 <br/>
@@ -162,16 +163,23 @@ export default {
       if (remark) return escHtml(remark).replace(/\r?\n/g, '<br/>');
       return '请按设备协议文档接入';
     },
+    // 设备密钥被隐藏（缺失或 ***）时显示 ***
+    deviceSecretHidden() {
+      return isDeviceSecretHidden(this.device);
+    },
+    deviceSecretText() {
+      return this.deviceSecretHidden ? '***' : this.device.ds;
+    },
     deviceCredentials() {
       if (this.activeProtocol === 'mqtt') {
         return [
           { label: 'ClientID', value: `uzy_1_${this.device.addr}` },
           { label: 'Username', value: this.device.dk },
-          { label: 'Password', value: this.device.ds }
+          { label: 'Password', value: this.deviceSecretText }
         ];
       }
       return [
-        { label: '注册报文', value: `reg,1,${this.device.addr},${this.device.dk},${this.device.ds}\\r\\n` },
+        { label: '注册报文', value: `reg,1,${this.device.addr},${this.device.dk},${this.deviceSecretText}\\r\\n` },
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
@@ -233,7 +241,7 @@ export default {
           text: this.addrCredentials.map(c => `${c.label}: ${c.value}`).join('\n')
         }];
       }
-      const deviceConfigured = !!(this.device.dk && this.device.ds);
+      const deviceConfigured = !!(this.device.dk && (this.device.ds || this.deviceSecretHidden));
       const productConfigured = !!(this.productPkPs.pk && this.productPkPs.ps);
       const blocks = [
         {
@@ -265,6 +273,10 @@ export default {
     this.loadAuthRecord();
   },
   methods: {
+    // 值里含被隐藏的 ***（凭据没权限查看）时不提供复制，避免复制出假密钥
+    hasMask(v) {
+      return String(v).indexOf('***') >= 0;
+    },
     loadAuthRecord() {
       const target = this.device;
       this.authRecord = null;

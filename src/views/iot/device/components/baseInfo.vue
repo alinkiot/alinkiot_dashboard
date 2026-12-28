@@ -39,11 +39,11 @@
           </el-input>
         </el-form-item>
         <el-form-item label="设备密钥" prop="secret">
-          <el-input v-model="secret.value" placeholder="请输入设备密钥">
-            <el-button @click="createSecret" slot="append" type="text" icon="el-icon-refresh" circle></el-button>
+          <el-input v-model="secret.value" placeholder="请输入设备密钥" :readonly="secretHidden">
+            <el-button v-if="!secretHidden" @click="createSecret" slot="append" type="text" icon="el-icon-refresh" circle></el-button>
           </el-input>
         </el-form-item>
-        <el-alert title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" style="margin-bottom:10px;"/>
+        <el-alert v-if="!secretHidden" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" style="margin-bottom:10px;"/>
         <el-form-item>
           <el-button  type="primary" @click="addDevSecretDone">更新</el-button>
         </el-form-item>
@@ -59,7 +59,7 @@ import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import {checkRegx, randomString} from "@/assets/js/iot";
 import ExtendEditor from "@/views/iot/product/components/extendEditor.vue";
 import {kickDevice} from "@/api/iot/system";
-import {loadDeviceAuthRecord} from "@/views/iot/product/components/authSupport";
+import {loadDeviceAuthRecord, isDeviceSecretHidden} from "@/views/iot/product/components/authSupport";
 import {checkPermi} from "@/utils/permission";
 
 export default {
@@ -90,6 +90,7 @@ export default {
       device_columns: [],
       product_columns: [],
       openSecretSelector: false,
+      secretHidden: false,
       secret: { key : '', value : '' },
       device: undefined,
       product: undefined,
@@ -183,9 +184,11 @@ export default {
         this.openEditDialog = true;
       }else if(column.key === 'ds' || column.key === 'dk'){
         if (!checkPermi(["system:device:edit"])) return;
+        // ds 被隐藏（缺失或 ***）时显示 *** 只读，保存不提交 ds
+        this.secretHidden = isDeviceSecretHidden(this.device);
         this.secret = {
           key: this.device.dk,
-          value:this.device.ds
+          value: this.secretHidden ? '***' : this.device.ds
         }
         this.openSecretSelector = true;
       }
@@ -289,13 +292,14 @@ export default {
         if(valid){
           const data = {
             id: this.device.id,
-            dk: this.secret.key,
-            ds: this.secret.value
+            dk: this.secret.key
           };
+          // 隐藏状态下不提交 ds（不能提交空串、undefined 或 ***）
+          if (!this.secretHidden) data.ds = this.secret.value;
           updateObject('device', data).then(response => {
             if(response.code === 200){
               this.device.dk = this.secret.key;
-              this.device.ds = this.secret.value;
+              if (!this.secretHidden) this.device.ds = this.secret.value;
               this.$modal.msgSuccess('保存成功');
               this.openSecretSelector =  false;
             }else{

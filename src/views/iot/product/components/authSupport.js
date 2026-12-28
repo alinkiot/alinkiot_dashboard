@@ -83,6 +83,10 @@ export const isMasked = v => v === MASK;
 
 const missing = v => v === undefined || v === null;
 
+// 已有设备的 ds（设备密钥）是否被后端隐藏：字段缺失（当前线上后端）或为 ***（新后端按权限脱敏）。
+// 依据：有 id 的已有设备；新建设备没有 id，不算隐藏。ds 为 null/空串表示真的没设置，不算隐藏
+export const isDeviceSecretHidden = d => !!d && !missing(d.id) && (d.ds === undefined || isMasked(d.ds));
+
 // 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内。
 // 凭据“已隐藏”的判断（没有 system:auth_device:edit 的账号）：只对已有记录（有 id）且是一型一密（product_secret）。
 //  - 新后端：pk 返回 "***"；authConfig 是对象且每个键的值都是 "***"（如 {"ps":"***"}，原来是 {} 的仍是 {}）

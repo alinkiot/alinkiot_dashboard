@@ -141,7 +141,7 @@
 import { queryObject } from '@/api/iot/table'
 import { silentProbe } from '@/utils/request'
 import { currentOwnerId } from '@/utils/account'
-import { AUTH_TABLE } from '@/views/iot/product/components/authSupport'
+import { AUTH_TABLE, isDeviceSecretHidden } from '@/views/iot/product/components/authSupport'
 import agentCopy from '../agent/mixins/agentCopy'
 import AgentAccessWizard from '../agent/components/AgentAccessWizard.vue'
 import AgentCredential from '../agent/components/AgentCredential.vue'
@@ -275,7 +275,7 @@ export default {
       return [
         {
           value: 1, label: '一机一密', desc: '用设备自己的 dk / ds',
-          disabled: !(device.dk && device.ds), reason: '该设备没有设置 dk / ds'
+          disabled: !(device.dk && device.ds) || isDeviceSecretHidden(device), reason: isDeviceSecretHidden(device) ? '没有权限查看设备密钥 ds' : '该设备没有设置 dk / ds'
         },
         {
           value: 2, label: '一型一密', desc: '用产品的 pk / ps，同产品设备共用',
