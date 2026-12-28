@@ -115,7 +115,7 @@
     <el-drawer :title="title" :visible.sync="open" direction="rtl" size="40%">
       <el-tabs v-model="drawerTab" class="drawer-tabs">
       <el-tab-pane label="基本信息" name="base">
-      <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="padding: 10px;">
+      <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="padding: 10px;" :disabled="!canSaveProject">
         <el-form-item label="项目标识" prop="name">
           <el-input v-model="form.name" placeholder="请输入项目标识" />
         </el-form-item>
@@ -152,7 +152,7 @@
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
         <el-form-item>
-          <el-button size="mini" type="primary" @click="submitForm">确 定</el-button>
+          <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveProject">确 定</el-button>
           <el-button size="mini" @click="cancel">取 消</el-button>
         </el-form-item>
       </el-form>
@@ -335,6 +335,8 @@ export default {
   },
   computed:{
     isAdminUser() { return isAdmin(); },
+    // 抽屉里新增需要 system:project:add，修改需要 system:project:edit；没有时表单只读、不显示确定
+    canSaveProject() { return checkPermi([this.form && this.form.id ? 'system:project:edit' : 'system:project:add']); },
     // 授权成员：只有管理员和租户主账号可见，且有查询权限
     canMembers() { return (isAdmin() || isTenantOwner()) && checkPermi(['system:project:query']); },
     resultNotices() { return (this.resultAuth && this.resultAuth.notices) || []; },
