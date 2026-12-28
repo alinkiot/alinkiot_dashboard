@@ -167,10 +167,11 @@ export default {
   min-width: 0;
 }
 .live-side {
-  flex: 0 0 32px;
-  width: 32px;
+  flex: 0 0 24px;
+  width: 24px;
+  margin-left: 8px; // 与左侧卡片隔开，右侧不留空隙
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   // 控制按钮行高约 28px，24px 的小按钮下移 2px 与其垂直居中对齐
   padding-top: 2px;
 }
@@ -178,14 +179,15 @@ export default {
   width: 24px;
   height: 24px;
   padding: 0;
+  border: none;
+  background: transparent;
   border-radius: 3px;
   font-size: 14px;
   line-height: 1;
-}
-@media (max-width: 767px) {
-  .live-side {
-    flex-basis: 28px;
-    width: 28px;
+  &:hover,
+  &:focus {
+    border: none;
+    background: rgba(0, 0, 0, 0.06);
   }
 }
 
