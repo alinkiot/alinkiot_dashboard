@@ -1,7 +1,7 @@
 <template>
   <div v-if="things.length > 0">
     <el-button-group>
-      <el-button class="btn-tool" size="mini" type="primary" v-for="thing in things" :key="thing.name"  @click="openDialog(thing)" icon="el-icon-s-tools">
+      <el-button class="btn-tool" size="mini" type="primary" v-for="thing in things" :key="thing.name"  @click="openDialog(thing)" icon="el-icon-s-tools" v-hasPermi="['system:device:control']">
         {{ thing.title }}
       </el-button>
     </el-button-group>

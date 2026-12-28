@@ -10,6 +10,7 @@
         type="primary"
         icon="el-icon-s-promotion"
         @click="sendBtn(cmd)"
+        v-hasPermi="['system:device:control']"
       >{{ cmd.title }}</el-button>
 
       <!-- 枚举型：下拉菜单，点选项下发。下发值与设备上报值不一定对应，所以不显示选中状态 -->
@@ -19,6 +20,7 @@
         trigger="click"
         class="cmd-dropdown"
         @command="opt => sendEnum(cmd, opt)"
+        v-hasPermi="['system:device:control']"
       >
         <el-button size="mini" type="primary">
           {{ cmd.title }}<i class="el-icon-arrow-down el-icon--right"></i>
@@ -41,6 +43,7 @@
         type="default"
         icon="el-icon-edit"
         @click="openInput(cmd)"
+        v-hasPermi="['system:device:control']"
       >{{ cmd.title }}</el-button>
     </template>
 
