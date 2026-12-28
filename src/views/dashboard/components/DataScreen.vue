@@ -46,7 +46,7 @@
       </div>
 
       <!-- 主体内容 -->
-      <div class="screen-body" :class="{ 'no-online-trend': !showOnlineTrend }">
+      <div class="screen-body">
         <!-- 左列第1格：设备概览（4指标合并一格） -->
         <div class="grid-cell cell-l1">
           <div class="panel-card">
@@ -82,12 +82,12 @@
           </div>
         </div>
 
-        <!-- 左列第2格：设备上线趋势 -->
-        <div class="grid-cell cell-l2" v-show="showOnlineTrend">
+        <!-- 左列第2格：每日活跃设备 -->
+        <div class="grid-cell cell-l2">
           <div class="panel-card">
-            <div class="card-title"><span class="title-bar" />设备在线趋势(24h)</div>
+            <div class="card-title"><span class="title-bar" />每日活跃设备(7天)</div>
             <div class="card-body">
-              <div ref="deviceTrendChart" class="chart-container" />
+              <div ref="activeDailyChart" class="chart-container" />
             </div>
           </div>
         </div>
@@ -272,7 +272,6 @@ export default {
     return {
       amapManager,
       // 在线趋势：接口对非管理员返回 null（或缺失）时整张卡片隐藏
-      showOnlineTrend: true,
       zoom: 5,
       mapCenter: [116.397428, 39.90923],
       mapPlugins: ['ToolBar'],
@@ -793,7 +792,7 @@ export default {
           this.applyAlarmDaily(data.alarmDaily)
           this.applyProductDist(data.productDist)
           this.applyAreaDist(data.areaDist)
-          this.applyDeviceTrend(data.onlineTrend)
+          this.applyActiveDaily(data.activeDaily)
           this.applyMessageDaily(data.messageDaily)
         }
       }).catch(() => {})
@@ -857,7 +856,7 @@ export default {
         this.chartInstances.forEach(c => { try { c.dispose() } catch (e) { /* noop */ } })
       }
       this.chartInstances = []
-      this.initDeviceTrendChart()
+      this.initActiveDailyChart()
       this.initAlarmChart()
       this.initProductChart()
       this.initDeviceDailyChart()
@@ -933,13 +932,12 @@ export default {
       }
     },
 
-    initDeviceTrendChart() {
-      const chart = this.mountChart('deviceTrend', 'deviceTrendChart')
+    initActiveDailyChart() {
+      const chart = this.mountChart('activeDaily', 'activeDailyChart')
       if (!chart) return
       const p = this.themePalette()
       const opt = this.axisChartOption(p, { left: 38 })
-      opt.xAxis.boundaryGap = false
-      opt.series = [this.lineSeries(p, '在线设备', [], p.accent, p.accentRgb)]
+      opt.series = [this.barSeries(p, '活跃设备', [])]
       chart.setOption(opt)
     },
 
@@ -1048,22 +1046,18 @@ export default {
       })
     },
 
-    // rows 为 null 表示指标不可用，为空数组表示没有数据
-    applyDeviceTrend(rows) {
-      const chart = this._charts && this._charts.deviceTrend
-      const visible = rows !== null && rows !== undefined
-      if (visible !== this.showOnlineTrend) {
-        this.showOnlineTrend = visible
-        // 重新显示后容器尺寸变了，需要重算图表大小
-        if (visible && chart) this.$nextTick(() => chart.resize())
-      }
-      if (!chart || !visible) return
-      const list = rows
+    // rows 为 null 或缺失表示指标不可用：卡片保留，显示“暂无数据”
+    applyActiveDaily(rows) {
+      const chart = this._charts && this._charts.activeDaily
+      if (!chart) return
+      const days = this.lastDays(7)
+      const map = {}
+      ;(rows || []).forEach((r) => { map[dayjs(r.time).format('YYYY-MM-DD')] = r.count })
       chart.setOption({
-        xAxis: { data: list.map((r) => dayjs(r.time).format('HH:mm')) },
-        series: [{ data: list.map((r) => r.online_device) }]
+        xAxis: { data: days.map((d) => d.format('MM-DD')) },
+        series: [{ data: days.map((d) => map[d.format('YYYY-MM-DD')] || 0) }]
       })
-      this.setEmpty('deviceTrend', !list.length, '暂无数据')
+      this.setEmpty('activeDaily', !(rows && rows.length), '暂无数据')
     },
 
     applyAlarm(alarm) {
@@ -1367,14 +1361,6 @@ $text-dim: var(--sc-text-dim-color);
   gap: 16px;
   margin-top: 16px;
   min-height: 536px;
-}
-
-/* 在线趋势卡片隐藏时：左上格占满左列上两行，其他卡片布局不变 */
-.screen-body.no-online-trend {
-  grid-template-areas:
-    "l1 center r1"
-    "l1 center r2"
-    "l3 cbottom r3";
 }
 
 /* 网格格子：每个格子固定占一个区域，内部卡片铺满 */
