@@ -64,7 +64,7 @@
       <el-table-column label="角色编号" prop="roleId" width="120" />
       <el-table-column label="角色名称" prop="roleName" :show-overflow-tooltip="true" width="150" />
       <el-table-column label="租户" min-width="140" :show-overflow-tooltip="true">
-        <template slot-scope="scope">{{ tenantNameOf(scope.row) }}</template>
+        <template slot-scope="scope">{{ scope.row.tenantName || '系统角色' }}</template>
       </el-table-column>
       <el-table-column label="权限字符" prop="roleKey" :show-overflow-tooltip="true" width="150" />
       <el-table-column label="显示顺序" prop="roleSort" width="100" />
@@ -249,13 +249,6 @@ export default {
     tenantLabel(t) {
       const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
       return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
-    },
-    // 租户列：tenantId 为 0 或空的是系统角色
-    tenantNameOf(row) {
-      const id = row.tenantId;
-      if (id === undefined || id === null || String(id) === '0') return '系统角色';
-      const t = this.tenantOptions.find(o => String(o.userId) === String(id));
-      return t ? this.tenantLabel(t) : '#' + id;
     },
     /** 查询角色列表 */
     getList() {
