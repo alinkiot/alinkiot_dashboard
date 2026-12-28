@@ -27,3 +27,14 @@ export function listUserProjects(userId) {
     method: 'get'
   })
 }
+
+// 邀请注册链接（仅项目管理员）。GET 无有效邀请时 data 为 null；POST 生成新码并使旧码作废；DELETE 作废
+export function getInvite() {
+  return request({ url: '/system/subuser/invite', method: 'get' })
+}
+export function createInvite() {
+  return request({ url: '/system/subuser/invite', method: 'post' })
+}
+export function revokeInvite() {
+  return request({ url: '/system/subuser/invite', method: 'delete' })
+}

@@ -28,6 +28,9 @@
       <el-col :span="1.5">
         <el-button type="primary" icon="el-icon-plus" size="mini" @click="handleAdd" v-hasPermi="['system:user:add']">新增</el-button>
       </el-col>
+      <el-col v-if="isOwner" :span="1.5">
+        <el-button plain type="success" icon="el-icon-link" size="mini" @click="openInvite" v-hasPermi="['system:user:add']">邀请注册</el-button>
+      </el-col>
     </el-row>
 
     <!-- 不要再包一层 overflow 容器：固定列只有在 el-table 自己滚动时才能正确定位，外层滚动会让固定列盖住前面的列 -->
@@ -128,6 +131,25 @@
       </div>
     </el-dialog>
 
+    <el-dialog title="邀请注册" :visible.sync="inviteOpen" width="520px" append-to-body>
+      <div v-loading="inviteLoading" style="min-height: 90px">
+        <template v-if="invite">
+          <el-input :value="inviteUrl" readonly size="small">
+            <el-button slot="append" icon="el-icon-document-copy" @click="copyInvite">复制</el-button>
+          </el-input>
+          <div class="form-tip">有效期至 {{ invite.expireTime }}（生成后 7 天有效）。通过该链接注册的账号是你名下的「只看」角色子账号。</div>
+          <div style="margin-top: 12px">
+            <el-button size="small" type="primary" plain @click="regenInvite">重新生成</el-button>
+            <el-button size="small" type="danger" plain @click="revokeInviteLink">作废</el-button>
+          </div>
+        </template>
+        <template v-else-if="!inviteLoading">
+          <div class="form-tip" style="margin-top: 0">当前没有有效的邀请链接。</div>
+          <el-button size="small" type="primary" style="margin-top: 10px" @click="createInviteLink">生成链接</el-button>
+        </template>
+      </div>
+    </el-dialog>
+
     <el-dialog :title="'授权项目：' + projectUser" :visible.sync="projectOpen" width="480px" append-to-body>
       <el-table :data="projectList" v-loading="projectLoading" size="small" max-height="320">
         <el-table-column label="项目" min-width="140" show-overflow-tooltip>
@@ -145,8 +167,8 @@
 
 <script>
 import { listUser, getUser, delUser, addUser, updateUser, resetUserPwd, changeUserStatus } from '@/api/system/user';
-import { roleOptions, listTenantOwners, listUserProjects } from '@/api/system/subuser';
-import { isAdmin } from '@/utils/account';
+import { roleOptions, listTenantOwners, listUserProjects, getInvite, createInvite, revokeInvite } from '@/api/system/subuser';
+import { isAdmin, isTenantOwner } from '@/utils/account';
 
 // 角色数据范围取值（规格 2.5）：'1' 全租户、'5' 仅本人、'2' 仅授权项目
 const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' };
@@ -155,6 +177,9 @@ export default {
   name: 'SubUser',
   data() {
     return {
+      inviteOpen: false,
+      inviteLoading: false,
+      invite: null,
       loading: false,
       submitting: false,
       total: 0,
@@ -206,6 +231,13 @@ export default {
     },
     admin() {
       return isAdmin();
+    },
+    isOwner() {
+      return isTenantOwner();
+    },
+    // 项目为 history 路由模式，链接直接用 origin + 路径
+    inviteUrl() {
+      return this.invite ? window.location.origin + '/register?invite=' + this.invite.code : '';
     }
   },
   created() {
@@ -217,6 +249,46 @@ export default {
     this.getList();
   },
   methods: {
+    openInvite() {
+      this.inviteOpen = true;
+      this.invite = null;
+      this.inviteLoading = true;
+      getInvite().then(res => { this.invite = res.data || null; })
+        .catch(() => {}).then(() => { this.inviteLoading = false; });
+    },
+    inviteCall(fn, okMsg) {
+      this.inviteLoading = true;
+      return fn().then(res => {
+        this.invite = res.data || null;
+        if (okMsg) this.$modal.msgSuccess(okMsg);
+      }).catch(() => {}).then(() => { this.inviteLoading = false; });
+    },
+    createInviteLink() {
+      this.inviteCall(createInvite, '已生成');
+    },
+    regenInvite() {
+      this.$confirm('重新生成后，旧链接会立即失效，确定继续？', '提示', { type: 'warning' })
+        .then(() => this.inviteCall(createInvite, '已重新生成')).catch(() => {});
+    },
+    revokeInviteLink() {
+      this.$confirm('作废后该链接将无法再用于注册，确定继续？', '提示', { type: 'warning' })
+        .then(() => this.inviteCall(revokeInvite, '已作废')).catch(() => {});
+    },
+    copyInvite() {
+      const text = this.inviteUrl;
+      const done = () => this.$modal.msgSuccess('已复制');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { this.$modal.msgError('复制失败，请手动复制'); }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else fallback();
+    },
     tenantLabel(t) {
       const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
       return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
