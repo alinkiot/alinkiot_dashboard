@@ -57,9 +57,11 @@ export function kickDevice(data) {
     })
 }
 
+// 对设备控制：POST /system/control/device?addr=<设备地址>，body {name, value, format?}（权限 system:device:control）。
+// 旧路径 /system/device/control 后端没有定义；Addr 需要调用方已 encodeURIComponent
 export function deviceControl(Addr, cmd) {
   return request({
-    url: '/system/device/control?addr=' + Addr,
+    url: '/system/control/device?addr=' + Addr,
     method: 'post',
     data: cmd
   })
