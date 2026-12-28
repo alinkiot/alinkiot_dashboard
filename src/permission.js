@@ -70,6 +70,11 @@ router.beforeEach((to, from, next) => {
           next({ ...params, replace: true }) // hack方法 确保addRoutes已完成
         })
       }).catch(err => {
+        // 401：request.js 已提示“权限已变更，请重新登录”并跳转登录页，这里不再重复提示
+        if (err && err.unauthorized) {
+          NProgress.done()
+          return
+        }
         store.dispatch('LogOut').then(() => {
           Message.error(err)
           // 退出登录后留在当前项目

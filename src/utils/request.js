@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { Notification, MessageBox, Message, Loading } from 'element-ui'
+import { Notification, Message, Loading } from 'element-ui'
 import store from '@/store'
 import { getToken } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
@@ -119,6 +119,41 @@ service.interceptors.response.use(res => {
   }
 )
 
+// 登录页自己的请求（登录、验证码、注册、站点信息）的 401 不触发重新登录跳转，避免在登录页循环
+const AUTH_FREE_URLS = ['/login', '/captcha', '/register', '/siteInfo', '/system/siteInfo']
+function isAuthFreeRequest(res) {
+  const url = String((res && res.config && res.config.url) || '').split('?')[0]
+  return AUTH_FREE_URLS.some(u => url === u || url.endsWith(u))
+}
+let unauthorizedHandling = false
+export const UNAUTHORIZED_MSG = '权限已变更，请重新登录'
+
+// 401 统一处理：只提示一次“权限已变更，请重新登录”（Message，不是确认框），然后登出并跳转登录页（带 redirect）。
+// 并发的多个 401 只处理一次；已经在登录/注册页时只提示，不跳转。
+function handleUnauthorized(res) {
+  const err = new Error(UNAUTHORIZED_MSG)
+  err.code = 401
+  err.unauthorized = true
+  if (isAuthFreeRequest(res)) return Promise.reject(err)
+  if (unauthorizedHandling) return Promise.reject(err)
+  unauthorizedHandling = true
+  Message({ message: UNAUTHORIZED_MSG, type: 'warning', duration: 3000 })
+  // 登出只清本地登录状态：token 已失效，不再调用后端 logout（它也会 401）
+  store.dispatch('FedLogOut').finally(() => {
+    // 前缀规则同 api/iot/system.js 的 toProject；那里引用了本文件，这里直接拼接以免循环依赖
+    const project = store.state.settings.project
+    const loginPath = project ? '/p-' + project + '/login' : '/login'
+    const here = window.location.pathname
+    if (/\/(login|register)$/.test(here)) {
+      unauthorizedHandling = false
+      return
+    }
+    const redirect = encodeURIComponent(here + window.location.search)
+    window.location.href = loginPath + '?redirect=' + redirect
+  })
+  return Promise.reject(err)
+}
+
 // 配置了 rawError 的请求：失败时不弹提示，把服务端原始 msg 放进 Error 交给调用方处理（401 仍走统一登录处理）
 function handle_request(res, code) {
   if (code !== 200 && code !== 401 && res.config && res.config.rawError === true) {
@@ -131,26 +166,7 @@ function handle_request(res, code) {
   // 获取错误信息
   const msg = errorCode[code] || res.data.msg || errorCode['default']
   if (code === 401) {
-    if (!isRelogin.show) {
-      isRelogin.show = true;
-      MessageBox.confirm('权限已变更，请重新登录（登录状态过期也会出现此提示）', '系统提示', {
-          confirmButtonText: '重新登录',
-          cancelButtonText: '取消',
-          type: 'warning'
-        }
-      ).then(() => {
-        isRelogin.show = false;
-        store.dispatch('LogOut').then(() => {
-          // 退出登录后留在当前项目：从项目进入的回到项目登录页
-          // 前缀规则同 api/iot/system.js 的 toProject；那里引用了本文件，这里直接拼接以免循环依赖
-          const project = store.state.settings.project;
-          location.href = project ? '/p-' + project + '/login' : '/login';
-        })
-      }).catch(() => {
-        isRelogin.show = false;
-      });
-    }
-    return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
+    return handleUnauthorized(res)
   } else if (code === 403) {
     // 无权访问：只提示，不跳转、不登出；短时间内多个请求同时 403 只弹一次
     const now = Date.now()
