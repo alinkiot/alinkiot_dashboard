@@ -349,8 +349,8 @@ export default {
     const project = this.$route.params.project;
     this.currProject = getProject(project);
     this.column = [
-      {label:'项目', key:'title', isSearch: true, regx: true, icon:'el-icon-folder'},
-      {label:'公司', key:'company', icon:'el-icon-office-building'}
+      {label:'项目名称', key:'title', isSearch: true, regx: true, icon:'el-icon-folder'},
+      {label:'所属公司', key:'company', icon:'el-icon-office-building'}
     ];
     this.getList();
   },
@@ -793,7 +793,7 @@ export default {
   color: currentColor;
 }
 
-// 固定 4 字宽并两端对齐，「项目」「管理员」「创建时间」等宽
+// 固定 4 字宽并两端对齐，「项目名称」「所属公司」「管理员」「创建时间」等宽
 .card-info-text {
   flex: 0 0 4em;
   width: 4em;
