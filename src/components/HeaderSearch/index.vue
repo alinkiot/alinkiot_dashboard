@@ -49,8 +49,8 @@
               <div v-else class="spotlight-empty">未找到相关菜单</div>
             </div>
             <!-- 底部提示 -->
-            <div class="spotlight-footer">
-              可在「系统管理 → 菜单管理」编辑菜单时开启快捷菜单
+            <div v-if="footerTip" class="spotlight-footer">
+              {{ footerTip }}
             </div>
           </div>
         </transition>
@@ -115,6 +115,38 @@ export default {
         return this.options.slice(0, RESULT_LIMIT).map(o => o.item)
       }
       return this.quickList
+    },
+    // 底部提示：按当前账号实际的菜单路由与权限生成，不写死位置
+    footerTip() {
+      const switchName = '快捷菜单' // 与 menuForm.vue 中开关的文案一致
+      const has = code => {
+        const perms = this.$store.getters.permissions || []
+        return perms.includes('*:*:*') || perms.includes(code)
+      }
+      const locate = comp => {
+        const walk = (routes, parents) => {
+          for (const r of routes || []) {
+            const title = r.meta && r.meta.title
+            const compPath = (r.meta && r.meta.component) || (typeof r.component === 'string' ? r.component : '')
+            if (compPath === comp && title) {
+              return parents.length ? parents[parents.length - 1] + ' → ' + title : title
+            }
+            const hit = r.children && walk(r.children, title ? parents.concat(title) : parents)
+            if (hit) return hit
+          }
+          return ''
+        }
+        return walk(this.routes, [])
+      }
+      if (has('system:menu:edit')) {
+        const loc = locate('system/menu/index')
+        if (loc) return `可在「${loc}」编辑菜单时开启${switchName}`
+      }
+      if (has('system:project_menu:edit')) {
+        const loc = locate('iot/projectMenu/index')
+        if (loc) return `可在「${loc}」编辑菜单时开启${switchName}`
+      }
+      return ''
     },
     shortcutTitle() {
       return (this.isMac ? '⌘' : 'Ctrl') + ' + K 快速搜索'
