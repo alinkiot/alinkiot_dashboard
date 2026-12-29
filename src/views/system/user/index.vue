@@ -2,12 +2,6 @@
   <div class="app-container">
     <div class="user-content">
         <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
-          <el-form-item label="生命周期" prop="lifecycle">
-            <el-select v-model="queryParams.lifecycle" placeholder="全部" clearable>
-              <el-option label="正常" value="0" />
-              <el-option label="待清理" value="1" />
-            </el-select>
-          </el-form-item>
           <el-form-item label="用户名称" prop="userName">
             <el-input
               v-model="queryParams.userName"
@@ -39,14 +33,6 @@
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-tooltip content="名下没有设备、项目、产品、授权记录" placement="top">
-              <el-checkbox v-model="filterNoData" @change="handleQuery">无数据</el-checkbox>
-            </el-tooltip>
-            <el-tooltip content="超过 90 天没登录，或从未登录" placement="top">
-              <el-checkbox v-model="filterNoLogin" @change="handleQuery">近 90 天无登录</el-checkbox>
-            </el-tooltip>
-          </el-form-item>
-          <el-form-item>
             <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
             <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
           </el-form-item>
@@ -62,47 +48,16 @@
               v-hasPermi="['system:user:add']"
             >新增</el-button>
           </el-col>
-          <el-col :span="1.5">
-            <el-button
-              type="warning"
-              plain
-              icon="el-icon-collection-tag"
-              size="mini"
-              :disabled="!lifecycleSelectable"
-              @click="handleLifecycle('1')"
-              v-hasPermi="['system:user:edit']"
-            >标记待清理</el-button>
-          </el-col>
-          <el-col :span="1.5">
-            <el-button
-              plain
-              icon="el-icon-circle-close"
-              size="mini"
-              :disabled="!lifecycleSelectable"
-              @click="handleLifecycle('0')"
-              v-hasPermi="['system:user:edit']"
-            >取消标记</el-button>
-          </el-col>
           <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
         </el-row>
 
-                <el-table v-loading="loading" :data="userList" @selection-change="handleSelectionChange">
-          <el-table-column type="selection" width="50" align="center" />
+                <el-table v-loading="loading" :data="userList">
           <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" min-width="110" :show-overflow-tooltip="true" />
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
           <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[3].visible" width="120">
             <template slot-scope="scope">{{ dash(scope.row.phonenumber) }}</template>
           </el-table-column>
-          <el-table-column label="生命周期" align="center" key="lifecycle" v-if="columns[4].visible" width="100">
-            <template slot-scope="scope">
-              <el-tooltip v-if="scope.row.lifecycle === '1'" placement="top" :content="lifecycleTip(scope.row)">
-                <el-tag size="mini" type="warning">待清理</el-tag>
-              </el-tooltip>
-              <span v-else-if="scope.row.lifecycle === '0'">正常</span>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="状态" align="center" key="status" v-if="columns[5].visible" width="80">
+          <el-table-column label="状态" align="center" key="status" v-if="columns[4].visible" width="80">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.status"
@@ -113,19 +68,19 @@
               ></el-switch>
             </template>
           </el-table-column>
-          <el-table-column label="子账号数" align="center" key="subCount" v-if="columns[6].visible" width="90">
+          <el-table-column label="子账号数" align="center" key="subCount" v-if="columns[5].visible" width="90">
             <template slot-scope="scope">{{ dash(scope.row.subCount) }}</template>
           </el-table-column>
-          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[7].visible" width="80">
+          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[6].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.deviceCount) }}</template>
           </el-table-column>
-          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[8].visible" width="80">
+          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[7].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.projectCount) }}</template>
           </el-table-column>
-          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[9].visible" width="160">
+          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[8].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[10].visible" width="160">
+          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[9].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
@@ -267,27 +222,11 @@
       />
     </el-dialog>
 
-    <!-- 标记/取消标记待清理 -->
-    <el-dialog :title="lifecycleForm.lifecycle === '1' ? '标记待清理' : '取消标记'" :visible.sync="lifecycleOpen" width="480px" append-to-body>
-      <div class="form-tip" style="margin-bottom:10px">已选 {{ ids.length }} 个租户主账号。待清理账号仍可登录，只是进入清理候选。</div>
-      <el-form :model="lifecycleForm" label-width="70px">
-        <el-form-item label="说明">
-          <el-input v-model="lifecycleForm.remark" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="请填写标记原因" />
-        </el-form-item>
-      </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" :loading="submitting" @click="submitLifecycle">确 定</el-button>
-        <el-button @click="lifecycleOpen = false">取 消</el-button>
-      </div>
-    </el-dialog>
   </div>
 </template>
 
 <script>
-import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus, updateUserLifecycle } from "@/api/system/user";
-import { isAdmin } from "@/utils/account";
-
-const parseTimeText = v => String(v);
+import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus } from "@/api/system/user";
 
 export default {
   name: "User",
@@ -297,11 +236,6 @@ export default {
       // 遮罩层
       loading: true,
       submitting: false,
-      // 选中数组
-      ids: [],
-      selection: [],
-      // 非多个禁用
-      multiple: true,
       // 显示搜索条件
       showSearch: true,
       // 总条数
@@ -323,18 +257,13 @@ export default {
       initPassword: "123456",
       // 表单参数
       form: {},
-      filterNoData: false,
-      filterNoLogin: false,
-      lifecycleOpen: false,
-      lifecycleForm: { lifecycle: '1', remark: '' },
       // 查询参数
       queryParams: {
         pageNum: 1,
         pageSize: 10,
         userName: undefined,
         phonenumber: undefined,
-        status: undefined,
-        lifecycle: undefined
+        status: undefined
       },
       // 列信息
       columns: [
@@ -342,13 +271,12 @@ export default {
         { key: 1, label: `用户名称`, visible: true },
         { key: 2, label: `用户昵称`, visible: true },
         { key: 3, label: `手机号码`, visible: true },
-        { key: 4, label: `生命周期`, visible: true },
-        { key: 5, label: `状态`, visible: true },
-        { key: 6, label: `子账号数`, visible: true },
-        { key: 7, label: `设备数`, visible: true },
-        { key: 8, label: `项目数`, visible: true },
-        { key: 9, label: `最后登录`, visible: true },
-        { key: 10, label: `创建时间`, visible: true }
+        { key: 4, label: `状态`, visible: true },
+        { key: 5, label: `子账号数`, visible: true },
+        { key: 6, label: `设备数`, visible: true },
+        { key: 7, label: `项目数`, visible: true },
+        { key: 8, label: `最后登录`, visible: true },
+        { key: 9, label: `创建时间`, visible: true }
       ],
       // 表单校验
       rules: {
@@ -380,15 +308,6 @@ export default {
       }
     };
   },
-  computed: {
-    // 标记待清理只能操作租户主账号：选中项必须全是 accountType='1'
-    lifecycleSelectable() {
-      return this.isAdminUser && this.selection.length > 0 && this.selection.every(r => String(r.accountType) === '1');
-    },
-    isAdminUser() {
-      return isAdmin();
-    }
-  },
   created() {
     this.getList();
   },
@@ -399,17 +318,10 @@ export default {
     fmtTime(v) {
       return v ? this.parseTime(v) : '--';
     },
-    // 待清理的提示：标记时间和说明（生命周期一期只有 0 正常、1 待清理）
-    lifecycleTip(row) {
-      const t = row.lifecycleTime ? parseTimeText(row.lifecycleTime) : '';
-      return [t ? '标记时间：' + t : '', row.lifecycleRemark ? '说明：' + row.lifecycleRemark : ''].filter(Boolean).join('；') || '待清理';
-    },
     /** 查询用户列表 */
     getList() {
       this.loading = true;
       const params = { ...this.queryParams, accountType: 1, 'orderBy[desc]': 'createTime' };
-      if (this.filterNoData) params.noData = 1;
-      if (this.filterNoLogin) params.noLoginDays = 90;
       Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
       listUser(params).then(response => {
           this.userList = response.rows;
@@ -462,16 +374,7 @@ export default {
     /** 重置按钮操作 */
     resetQuery() {
       this.resetForm("queryForm");
-      this.queryParams.lifecycle = undefined;
-      this.filterNoData = false;
-      this.filterNoLogin = false;
       this.handleQuery();
-    },
-    // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.selection = selection;
-      this.ids = selection.map(item => item.userId);
-      this.multiple = !selection.length;
     },
     /** 查看子账号 */
     handleSubUsers(row) {
@@ -499,7 +402,7 @@ export default {
     /** 修改按钮操作 */
     handleUpdate(row) {
       this.reset();
-      const userId = row.userId || this.ids;
+      const userId = row.userId;
       getUser(userId).then(response => {
         const u = response.data || {};
         this.form.userId = u.userId;
@@ -559,24 +462,6 @@ export default {
           this.getList();
         }).catch(() => {}).finally(() => { this.submitting = false; });
       });
-    },
-    /** 批量标记待清理 / 取消标记 */
-    handleLifecycle(lifecycle) {
-      this.lifecycleForm = { lifecycle, remark: '' };
-      this.lifecycleOpen = true;
-    },
-    submitLifecycle() {
-      this.submitting = true;
-      updateUserLifecycle({
-        userIds: this.ids,
-        lifecycle: this.lifecycleForm.lifecycle,
-        remark: this.lifecycleForm.remark
-      }).then(res => {
-        const n = res && res.data && res.data.updated;
-        this.$modal.msgSuccess(n !== undefined ? '已更新 ' + n + ' 个账号' : '操作成功');
-        this.lifecycleOpen = false;
-        this.getList();
-      }).catch(() => {}).finally(() => { this.submitting = false; });
     }
   }
 };
