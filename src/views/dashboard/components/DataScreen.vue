@@ -224,6 +224,9 @@
 
     <!-- 项目选择弹窗 -->
     <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="!isFullscreen" :modal-append-to-body="!isFullscreen" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
+      <div style="margin-bottom: 8px">
+        <el-button size="mini" :type="project ? 'default' : 'primary'" @click="selectProjectDone(null)">全部项目</el-button>
+      </div>
       <TableSelect table="project" :column="projectColumn" @selectDone="selectProjectDone" />
     </el-dialog>
 
@@ -252,7 +255,6 @@ import { get_dashboard_info } from '@/api/iot/metrics'
 import { getObject, queryDevStatus } from '@/api/iot/table'
 import { mapInit } from '@/api/iot/system'
 import TableSelect from '@/components/TableSelect/index.vue'
-import { queryObject } from '@/api/iot/table'
 import { projectColumns } from '@/components/TableSelect/presetColumns'
 import DeviceBoard from '@/views/iot/device/components/deviceBoard.vue'
 import dayjs from 'dayjs'
@@ -357,11 +359,8 @@ export default {
     this.$store.dispatch('settings/ResolveProject').then(async (current) => {
       if (current && !this.project) {
         this.project = current
-      } else if (!this.project && !this.isProjectLocked) {
-        // 账号登录进入仪表盘：默认选中该账号可见项目列表的第一个（仅初始化时一次，手动切换/定时刷新不会重置）
-        const first = await this.fetchFirstProject()
-        if (first && !this.project && !this._isDestroyed) this.project = first
       }
+      // 默认不选项目：fetchData 不带 project，由后端按身份返回
     }).finally(() => {
       if (this._isDestroyed) return
       this.fetchData()
@@ -701,13 +700,6 @@ export default {
     fullscreenChange() {
       this.isFullscreen = screenfull.isFullscreen
       this.$nextTick(() => this.handleResize())
-    },
-
-    // 取项目选择器同一数据源（queryObject project）的第一条；无项目或失败返回 undefined
-    fetchFirstProject() {
-      return queryObject('project', { pageNum: 1, pageSize: 1 }).then((res) => {
-        return res && res.rows && res.rows.length ? res.rows[0] : undefined
-      }).catch(() => undefined)
     },
 
     handleSelectProject() {
