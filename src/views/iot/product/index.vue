@@ -268,7 +268,7 @@ export default {
       const toPublic = row.scope !== 'public';
       const msg = toPublic
         ? '是否确认公开产品"' + row.name + '"？公开后所有账号都能看到并克隆这个产品；只有创建者、所属项目管理员和超级管理员可以再修改公开状态。'
-        : '是否确认取消公开产品"' + row.name + '"？取消公开后，其他项目管理员将看不到这个产品。';
+        : '是否确认取消公开产品"' + row.name + '"？取消公开后，其他项目管理员将看不到这个产品，已克隆的产品不受影响。';
       this.$modal.confirm(msg).then(() => {
         this.toggling = true;
         return updateObject(this.table, {
