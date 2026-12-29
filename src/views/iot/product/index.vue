@@ -108,7 +108,7 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic, hasScopeKey } from "@/views/iot/product/components/productShare";
-import { currentOwnerId, isOwnTenant, isAdmin } from "@/utils/account";
+import { currentOwnerId, isAdmin } from "@/utils/account";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
