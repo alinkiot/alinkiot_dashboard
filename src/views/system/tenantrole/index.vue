@@ -109,10 +109,9 @@ import { treeselect, roleMenuTreeselect } from '@/api/system/menu';
 import { listTenantOwners } from '@/api/system/subuser';
 import { isAdmin } from '@/utils/account';
 
-// 数据范围取值（规格 2.5、3.3）：'1' 全租户、'5' 仅本人、'2' 仅授权项目
+// 数据范围取值（规格 2.5、3.3）：'1' 全租户、'2' 仅授权项目（「仅本人」5 已取消，后端存量迁移为 2）
 const SCOPE_OPTIONS = [
   { value: '1', label: '全租户' },
-  { value: '5', label: '仅本人' },
   { value: '2', label: '仅授权项目' }
 ];
 

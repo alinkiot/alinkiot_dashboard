@@ -119,7 +119,7 @@
           <el-select v-model="form.roleId" placeholder="请选择角色" style="width:100%" :disabled="admin && !form.userId && !form.tenantId">
             <el-option v-for="r in roleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
           </el-select>
-          <div class="form-tip">数据范围由角色决定：全租户、仅本人、仅授权项目（需在项目详情里授权）。</div>
+          <div class="form-tip">数据范围由角色决定：全租户、仅授权项目（需在项目详情里授权）。</div>
         </el-form-item>
         <el-form-item v-if="!sysAdmin" label="部门" prop="deptId">
           <treeselect v-model="form.deptId" :options="deptOptions" :normalizer="deptNormalizer" placeholder="选填，仅作标签"
@@ -194,8 +194,8 @@ import Treeselect from '@riophae/vue-treeselect';
 import '@riophae/vue-treeselect/dist/vue-treeselect.css';
 import { isAdmin, isTenantOwner, isSysAdmin } from '@/utils/account';
 
-// 角色数据范围取值（规格 2.5）：'1' 全租户、'5' 仅本人、'2' 仅授权项目
-const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' };
+// 角色数据范围取值（规格 2.5）：'1' 全租户、'2' 仅授权项目；查不到的取值（如迁移前的 5）显示 '-'
+const SCOPE_TEXT = { '1': '全租户', '2': '仅授权项目' };
 
 export default {
   name: 'SubUser',

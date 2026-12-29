@@ -47,7 +47,7 @@
 import { listProjectMembers, saveProjectMembers, listSubAccounts } from '@/api/iot/project';
 import { checkPermi } from '@/utils/permission';
 
-const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' };
+const SCOPE_TEXT = { '1': '全租户', '2': '仅授权项目' };
 
 export default {
   name: 'ProjectMembers',

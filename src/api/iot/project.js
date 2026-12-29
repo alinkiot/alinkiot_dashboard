@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 项目授权成员（规格 3.6）
 
 // 项目授权成员列表：data:[{userId,userName,nickName,roleName,access,dataScope,status,expireTime}]，另有 version（字符串）
-// access：r 只读 / w 可写；dataScope：1 全租户 / 5 仅本人 / 2 仅授权项目；status：0 正常 / 1 停用
+// access：r 只读 / w 可写；dataScope：1 全租户 / 2 仅授权项目；status：0 正常 / 1 停用
 export function listProjectMembers(projectId) {
   return request({
     url: '/system/project/' + projectId + '/members',
