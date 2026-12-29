@@ -121,7 +121,8 @@
           </el-col>
           <el-col :span="12" v-if="form.menuType !== 'M'">
             <el-form-item>
-              <permisTable :multiple="form.menuType === 'F'" :queryId="form.perms" @selectDone="selectDone" />
+              <permisTable v-if="canListPermission" :multiple="form.menuType === 'F'" :queryId="form.perms" @selectDone="selectDone" />
+              <el-input v-else v-model="form.perms" placeholder="请输入权限字符" maxlength="100" />
               <span slot="label">
                 <el-tooltip content="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasPermi('system:user:list')`)" placement="top">
                 <i class="el-icon-question"></i>
@@ -198,6 +199,7 @@ import Treeselect from "@riophae/vue-treeselect";
 import "@riophae/vue-treeselect/dist/vue-treeselect.css";
 import IconSelect from "@/components/IconSelect";
 import permisTable from "@/components/PermisTable/permisTable";
+import { checkPermi } from "@/utils/permission";
 import {checkRegx} from "@/assets/js/iot";
 
 export default {
@@ -251,6 +253,12 @@ export default {
       this.getTreeselect();
     }
     // this.setMenu();
+  },
+  computed: {
+    // 权限列表接口(GET /permission)仅超管可用,无权限时 perms 改手填
+    canListPermission() {
+      return checkPermi(['system:permission:list']);
+    }
   },
   methods: {
     // 选择图标
