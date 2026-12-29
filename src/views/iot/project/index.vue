@@ -76,7 +76,7 @@
                 icon="el-icon-edit-outline"
                 v-hasPermi="['system:project:query']"
                 @click="handleUpdate(project)"
-              >编辑</el-button>
+              >{{ checkPermi(['system:project:edit']) ? '编辑' : '详情' }}</el-button>
               <el-button
                 size="mini"
                 icon="el-icon-s-custom"
@@ -469,7 +469,7 @@ export default {
         this.form = response.data;
         this.loading = false;
         this.open = true;
-        this.title = "修改" + this.desc;
+        this.title = (checkPermi(['system:project:edit']) ? "修改" : "") + this.desc + (checkPermi(['system:project:edit']) ? "" : "详情");
       });
     },
     handleFile(path) {
