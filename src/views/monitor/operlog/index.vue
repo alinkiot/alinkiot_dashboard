@@ -34,7 +34,7 @@
           size="mini"
           :disabled="multiple"
           @click="handleDelete"
-          v-hasPermi="['system:operlog:remove']"
+          v-hasPermi="['system:oper_log:remove']"
         >删除</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -44,7 +44,7 @@
           icon="el-icon-delete"
           size="mini"
           @click="handleClean"
-          v-hasPermi="['system:operlog:remove']"
+          v-hasPermi="['system:oper_log:remove']"
         >清空</el-button>
       </el-col>
     </el-row>
