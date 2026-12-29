@@ -210,7 +210,12 @@ export default {
       default: function () { return undefined }
     },
     parentId: {
-      type: Number,
+      type: [Number, String],
+      default: undefined
+    },
+    // 外部提供上级菜单树（节点含 menuId/menuName/children）时不再自行加载系统菜单
+    parentOptions: {
+      type: Array,
       default: undefined
     }
   },
@@ -240,7 +245,11 @@ export default {
     };
   },
   created() {
-    this.getTreeselect();
+    if(this.parentOptions){
+      this.menuOptions = this.parentOptions;
+    }else{
+      this.getTreeselect();
+    }
     // this.setMenu();
   },
   methods: {
@@ -297,6 +306,7 @@ export default {
     reset() {
       this.form = {
         menuId: undefined,
+        id: undefined,
         parentId: this.parentId,
         menuName: undefined,
         icon: undefined,
@@ -334,6 +344,9 @@ export default {
   watch: {
     parentId() {
       this.form.parentId = this.parentId;
+    },
+    parentOptions(val) {
+      if(val) this.menuOptions = val;
     },
     menu: {
       handler(){
