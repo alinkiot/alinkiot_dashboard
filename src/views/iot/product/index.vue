@@ -42,7 +42,7 @@
     </el-row>
 
     <div v-loading="loading">
-      <el-row :gutter="16" v-if="tableList.length > 0">
+      <el-row :gutter="16" class="product-grid" v-if="tableList.length > 0">
         <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
           <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail}" @click="canDetail && handleUpdate(item)">
             <div class="product-card__cover">
@@ -329,7 +329,8 @@ export default {
 
 <style lang="scss" scoped>
 // 产品卡片：型号/模板感（封面图居上、标签展示属性），与设备卡片（实例、在线状态）区分
-.el-row {
+// 只作用于卡片网格；不能写成裸 .el-row，否则工具栏行（含右侧 float 的 right-toolbar）也会变 flex，按钮被挤到左边
+.product-grid.el-row {
   display: flex;
   flex-wrap: wrap;
 }
