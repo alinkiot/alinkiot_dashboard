@@ -2,7 +2,7 @@
   <div class="app-container tenantrole-page">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" class="search-form">
       <el-form-item v-if="admin" label="所属租户" prop="tenantId">
-        <el-select v-model="queryParams.tenantId" placeholder="全部租户" clearable filterable @change="handleQuery">
+        <el-select v-model="queryParams.tenantId" placeholder="全部租户" :clearable="!sysadminOnly" filterable @change="handleQuery">
           <el-option v-for="t in tenantOptions" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
         </el-select>
       </el-form-item>
@@ -148,15 +148,31 @@ export default {
   computed: {
     admin() {
       return isAdmin();
+    },
+    // 系统管理员（roles 含 sysadmin 且不含 admin）：后端要求必须带 tenantId，否则 403
+    sysadminOnly() {
+      const roles = this.$store.getters.roles || [];
+      return roles.includes('sysadmin') && !roles.includes('admin');
     }
   },
   created() {
     if (this.admin) {
-      listTenantOwners().then(res => { this.tenantOptions = res.rows || []; }).catch(() => {});
+      listTenantOwners().then(res => {
+        this.tenantOptions = res.rows || [];
+        if (this.sysadminOnly) this.selectFirstTenant();
+      }).catch(() => { this.loading = false; });
+      // 系统管理员要等租户列表加载完、选好租户再请求
+      if (this.sysadminOnly) return;
     }
     this.getList();
   },
   methods: {
+    selectFirstTenant() {
+      if (!this.queryParams.tenantId && this.tenantOptions.length) {
+        this.queryParams.tenantId = this.tenantOptions[0].userId;
+      }
+      if (this.queryParams.tenantId) this.getList();
+    },
     tenantLabel(t) {
       const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
       return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
@@ -189,7 +205,8 @@ export default {
     resetQuery() {
       this.resetForm('queryForm');
       this.queryParams.tenantId = undefined;
-      this.handleQuery();
+      if (this.sysadminOnly) this.selectFirstTenant();
+      else this.handleQuery();
     },
     reset() {
       this.form = {
