@@ -54,10 +54,7 @@
                 <el-table v-loading="loading" :data="userList">
           <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" min-width="110" :show-overflow-tooltip="true" />
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
-          <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[3].visible" width="120">
-            <template slot-scope="scope">{{ dash(scope.row.phonenumber) }}</template>
-          </el-table-column>
-          <el-table-column label="状态" align="center" key="status" v-if="columns[4].visible" width="80">
+          <el-table-column label="状态" align="center" key="status" v-if="columns[3].visible" width="80">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.status"
@@ -68,16 +65,16 @@
               ></el-switch>
             </template>
           </el-table-column>
-          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[5].visible" width="80">
+          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[3].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.deviceCount) }}</template>
           </el-table-column>
-          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[6].visible" width="80">
+          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[3].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.projectCount) }}</template>
           </el-table-column>
-          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[7].visible" width="160">
+          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[3].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[8].visible" width="160">
+          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[3].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
@@ -91,10 +88,10 @@
               <el-button
                 size="mini"
                 type="text"
-                icon="el-icon-edit"
+                icon="el-icon-view"
                 @click="handleUpdate(scope.row)"
-                v-hasPermi="['system:user:edit']"
-              >修改</el-button>
+                v-hasPermi="['system:user:query']"
+              >查看</el-button>
               <el-button
                 size="mini"
                 type="text"
@@ -121,8 +118,29 @@
     </div>
 
     <!-- 添加或修改用户配置对话框 -->
-    <el-dialog :title="title" :visible.sync="open" width="600px" append-to-body>
-      <el-form ref="form" :model="form" :rules="rules" label-width="90px">
+    <el-dialog :title="title" :visible.sync="open" width="600px" custom-class="user-info-dialog" append-to-body @closed="onDialogClosed">
+      <el-switch
+        v-if="viewMode && open"
+        v-model="editing"
+        class="edit-switch"
+        active-text="编辑"
+        v-hasPermi="['system:user:edit']"
+        @change="onEditToggle"
+      ></el-switch>
+      <el-form v-if="viewMode && !editing" class="readonly-form" label-width="90px">
+        <el-form-item label="用户名称">{{ dash(viewData.userName) }}</el-form-item>
+        <el-form-item label="用户昵称">{{ dash(viewData.nickName) }}</el-form-item>
+        <el-form-item label="手机号码">{{ dash(viewData.phonenumber) }}</el-form-item>
+        <el-form-item label="邮箱">{{ dash(viewData.email) }}</el-form-item>
+        <el-form-item label="用户性别">{{ dictText(dict.type.sys_user_sex, viewData.sex) }}</el-form-item>
+        <el-form-item label="状态">{{ dictText(dict.type.sys_normal_disable, viewData.status) }}</el-form-item>
+        <el-form-item label="角色">{{ dash(viewData.roleName) }}</el-form-item>
+        <el-form-item label="到期时间">{{ fmtTime(viewData.expireTime) }}</el-form-item>
+        <el-form-item label="创建时间">{{ fmtTime(viewData.createTime) }}</el-form-item>
+        <el-form-item label="最后登录">{{ fmtTime(viewData.lastLoginTime) }}</el-form-item>
+        <el-form-item label="备注">{{ dash(viewData.remark) }}</el-form-item>
+      </el-form>
+      <el-form v-show="!viewMode || editing" ref="form" :model="form" :rules="rules" label-width="90px">
         <el-row>
           <el-col :span="12">
             <el-form-item v-if="form.userId == undefined" label="用户名称" prop="userName">
@@ -180,8 +198,11 @@
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" :loading="submitting" @click="submitForm">确 定</el-button>
-        <el-button @click="cancel">取 消</el-button>
+        <template v-if="!viewMode || editing">
+          <el-button type="primary" :loading="submitting" @click="submitForm">{{ viewMode ? '保 存' : '确 定' }}</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </template>
+        <el-button v-else @click="cancel">关 闭</el-button>
       </div>
     </el-dialog>
 
@@ -277,6 +298,10 @@ export default {
       // 遮罩层
       loading: true,
       submitting: false,
+      // 用户信息弹窗：查看/编辑
+      viewMode: false,
+      editing: false,
+      viewData: {},
       // 显示搜索条件
       showSearch: true,
       // 总条数
@@ -330,12 +355,11 @@ export default {
         { key: 0, label: `用户编号`, visible: true },
         { key: 1, label: `用户名称`, visible: true },
         { key: 2, label: `用户昵称`, visible: true },
-        { key: 3, label: `手机号码`, visible: true },
-        { key: 4, label: `状态`, visible: true },
-        { key: 5, label: `设备数`, visible: true },
-        { key: 6, label: `项目数`, visible: true },
-        { key: 7, label: `最后登录`, visible: true },
-        { key: 8, label: `创建时间`, visible: true }
+        { key: 3, label: `状态`, visible: true },
+        { key: 4, label: `设备数`, visible: true },
+        { key: 5, label: `项目数`, visible: true },
+        { key: 6, label: `最后登录`, visible: true },
+        { key: 7, label: `创建时间`, visible: true }
       ],
       // 表单校验
       rules: {
@@ -380,6 +404,31 @@ export default {
     this.getList();
   },
   methods: {
+    dictText(list, v) {
+      const hit = (list || []).find(d => d.value === v);
+      return hit ? hit.label : this.dash(v);
+    },
+    onEditToggle(on) {
+      if (!on) {
+        // 关闭编辑：丢弃未保存修改，表单回到原值
+        this.fillForm(this.viewData);
+        this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
+      }
+    },
+    onDialogClosed() {
+      this.editing = false;
+      this.viewMode = false;
+    },
+    fillForm(u) {
+      this.form.userId = u.userId;
+      this.form.userName = u.userName;
+      this.form.nickName = u.nickName;
+      this.form.phonenumber = u.phonenumber;
+      this.form.email = u.email;
+      this.form.sex = u.sex;
+      this.form.status = u.status;
+      this.form.remark = u.remark;
+    },
     dash(v) {
       return v === undefined || v === null || v === '' ? '--' : v;
     },
@@ -505,6 +554,8 @@ export default {
     /** 新增按钮操作 */
     handleAdd() {
       this.reset();
+      this.viewMode = false;
+      this.editing = false;
       this.open = true;
       this.title = "添加用户";
       this.form.password = this.initPassword;
@@ -512,19 +563,22 @@ export default {
     /** 修改按钮操作 */
     handleUpdate(row) {
       this.reset();
-      const userId = row.userId;
-      getUser(userId).then(response => {
+      this.editing = false;
+      getUser(row.userId).then(response => {
         const u = response.data || {};
-        this.form.userId = u.userId;
-        this.form.userName = u.userName;
-        this.form.nickName = u.nickName;
-        this.form.phonenumber = u.phonenumber;
-        this.form.email = u.email;
-        this.form.sex = u.sex;
-        this.form.status = u.status;
-        this.form.remark = u.remark;
+        // 接口详情缺失的字段回退用列表行（如到期时间、最后登录）
+        const pick = k => (u[k] !== undefined && u[k] !== null ? u[k] : row[k]);
+        this.viewData = {
+          userId: pick('userId'), userName: pick('userName'), nickName: pick('nickName'),
+          phonenumber: pick('phonenumber'), email: pick('email'), sex: pick('sex'),
+          status: pick('status'), remark: pick('remark'), expireTime: pick('expireTime'),
+          createTime: pick('createTime'), lastLoginTime: pick('lastLoginTime'),
+          roleName: pick('roleName') || (Array.isArray(u.roles) ? u.roles.map(r => r.roleName).join('、') : undefined)
+        };
+        this.fillForm(this.viewData);
+        this.viewMode = true;
         this.open = true;
-        this.title = "修改用户";
+        this.title = "用户信息";
       });
     },
     /** 重置密码按钮操作 */
@@ -568,7 +622,13 @@ export default {
         this.submitting = true;
         req.then(() => {
           this.$modal.msgSuccess(f.userId != undefined ? "修改成功" : "新增成功");
-          this.open = false;
+          if (f.userId != undefined) {
+            // 编辑保存后回到只读，展示最新值
+            this.viewData = Object.assign({}, this.viewData, body);
+            this.editing = false;
+          } else {
+            this.open = false;
+          }
           this.getList();
         }).catch(() => {}).finally(() => { this.submitting = false; });
       });
@@ -596,6 +656,18 @@ export default {
 /* 子账号弹窗：窄屏不超出视口 */
 .sub-account-dialog {
   max-width: 95%;
+}
+.user-info-dialog {
+  max-width: 95%;
+}
+.user-info-dialog .edit-switch {
+  position: absolute;
+  top: 18px;
+  right: 56px;
+}
+.readonly-form .el-form-item {
+  margin-bottom: 8px;
+  word-break: break-all;
 }
 .sub-toolbar {
   margin-bottom: 10px;
