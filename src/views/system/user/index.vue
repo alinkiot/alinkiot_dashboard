@@ -191,6 +191,9 @@
 
     <!-- 查看子账号（只读） -->
     <el-dialog :title="'子账号：' + subTenantName" :visible.sync="subOpen" width="1000px" custom-class="sub-account-dialog" append-to-body>
+      <div class="sub-toolbar">
+        <el-button type="primary" plain icon="el-icon-plus" size="mini" v-hasPermi="['system:user:add']" @click="handleSubAdd">新增子账号</el-button>
+      </div>
       <el-table v-loading="subLoading" :data="subList" max-height="420">
         <el-table-column label="用户名称" align="center" prop="userName" min-width="110" :show-overflow-tooltip="true" />
         <el-table-column label="用户昵称" align="center" prop="nickName" min-width="110" :show-overflow-tooltip="true" />
@@ -222,10 +225,52 @@
       />
     </el-dialog>
 
+    <!-- 新增子账号（系统管理员替项目管理员建） -->
+    <el-dialog title="新增子账号" :visible.sync="subAddOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false" @closed="resetSubAdd">
+      <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="90px">
+        <el-form-item label="所属项目管理员">
+          <span>{{ subTenantName }}</span>
+        </el-form-item>
+        <el-form-item label="用户名" prop="userName">
+          <el-input v-model="subForm.userName" placeholder="请输入用户名" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="昵称" prop="nickName">
+          <el-input v-model="subForm.nickName" placeholder="请输入昵称" maxlength="30" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phonenumber">
+          <el-input v-model="subForm.phonenumber" placeholder="选填，手机号全局唯一" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="subForm.password" type="password" placeholder="请输入密码" maxlength="20" show-password />
+        </el-form-item>
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" placeholder="请选择角色" style="width:100%">
+            <el-option v-for="r in subRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
+          </el-select>
+          <div v-if="subRoleEmpty" class="form-tip" style="color:#f56c6c">该项目管理员还没有角色,请先创建</div>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="subForm.status">
+            <el-radio label="0">正常</el-radio>
+            <el-radio label="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="到期时间" prop="expireTime">
+          <el-date-picker v-model="subForm.expireTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss"
+            placeholder="不填为长期有效" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" :loading="subSubmitting" :disabled="subRoleEmpty" @click="submitSubAdd">确 定</el-button>
+        <el-button @click="subAddOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
   </div>
 </template>
 
 <script>
+import { roleOptions } from "@/api/system/subuser";
 import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus } from "@/api/system/user";
 
 export default {
@@ -251,6 +296,25 @@ export default {
       subTotal: 0,
       subTenantName: '',
       subQuery: { pageNum: 1, pageSize: 10, tenantId: undefined },
+      // 新增子账号
+      subAddOpen: false,
+      subSubmitting: false,
+      subRoleLoading: false,
+      subRoleList: [],
+      subForm: {},
+      subRules: {
+        userName: [
+          { required: true, message: '用户名不能为空', trigger: 'blur' },
+          { min: 2, max: 20, message: '用户名长度必须介于 2 和 20 之间', trigger: 'blur' }
+        ],
+        nickName: [{ required: true, message: '昵称不能为空', trigger: 'blur' }],
+        phonenumber: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }],
+        password: [
+          { required: true, message: '密码不能为空', trigger: 'blur' },
+          { min: 5, max: 20, message: '密码长度必须介于 5 和 20 之间', trigger: 'blur' }
+        ],
+        roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
+      },
       // 是否显示弹出层
       open: false,
       // 默认密码
@@ -307,6 +371,15 @@ export default {
         ]
       }
     };
+  },
+  computed: {
+    // 角色下拉：不列已停用角色
+    subRoleChoices() {
+      return this.subRoleList.filter(r => r.status !== '1').map(r => ({ roleId: r.roleId, label: r.roleName }));
+    },
+    subRoleEmpty() {
+      return this.subAddOpen && !this.subRoleLoading && this.subRoleChoices.length === 0;
+    }
   },
   created() {
     this.getList();
@@ -391,6 +464,48 @@ export default {
         this.subList = res.rows || [];
         this.subTotal = res.total || 0;
       }).catch(() => {}).finally(() => { this.subLoading = false; });
+    },
+    /** 新增子账号：角色取该项目管理员的租户角色 */
+    handleSubAdd() {
+      this.resetSubAdd();
+      this.subAddOpen = true;
+      this.subRoleLoading = true;
+      roleOptions({ tenantId: this.subQuery.tenantId }).then(res => {
+        this.subRoleList = res.data || [];
+      }).catch(() => { this.subRoleList = []; }).finally(() => { this.subRoleLoading = false; });
+    },
+    resetSubAdd() {
+      this.subForm = { userName: undefined, nickName: undefined, phonenumber: undefined, password: undefined, roleId: undefined, status: '0', expireTime: undefined };
+      this.subRoleList = [];
+      this.subRoleLoading = false;
+      this.$nextTick(() => { this.$refs.subAddForm && this.$refs.subAddForm.clearValidate(); });
+    },
+    submitSubAdd() {
+      this.$refs.subAddForm.validate(valid => {
+        if (!valid) return;
+        const f = this.subForm;
+        // 字段与子账号管理页新增一致（单个 roleId），不带部门、岗位
+        const body = {
+          userName: f.userName,
+          nickName: f.nickName,
+          phonenumber: f.phonenumber,
+          password: f.password,
+          roleId: f.roleId,
+          status: f.status,
+          expireTime: f.expireTime || null,
+          accountType: '2',
+          tenantId: this.subQuery.tenantId
+        };
+        this.subSubmitting = true;
+        // 失败 msg（含 403）由请求拦截器弹出，这里不重复提示
+        addUser(body).then(() => {
+          this.$modal.msgSuccess('新增成功');
+          this.subAddOpen = false;
+          this.subQuery.pageNum = 1;
+          this.getSubList();
+          this.getList();
+        }).catch(() => {}).finally(() => { this.subSubmitting = false; });
+      });
     },
     /** 新增按钮操作 */
     handleAdd() {
@@ -486,5 +601,8 @@ export default {
 /* 子账号弹窗：窄屏不超出视口 */
 .sub-account-dialog {
   max-width: 95%;
+}
+.sub-toolbar {
+  margin-bottom: 10px;
 }
 </style>
