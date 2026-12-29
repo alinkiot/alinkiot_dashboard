@@ -61,25 +61,25 @@
       </el-table-column>
     </el-table>
 
-    <pagination v-show="total>0" :total="total" :page.sync="queryParams.pageNum"
-                :limit.sync="queryParams.pageSize" @pagination="getList" />
+    <el-alert v-if="total > list.length" type="warning" show-icon :closable="false"
+              :title="'菜单共 ' + total + ' 条，仅显示前 ' + list.length + ' 条，请选择项目或输入菜单名称缩小范围'"/>
 
     <el-dialog :title="title" :visible.sync="open" width="680px" :lock-scroll="false">
       <el-form :inline="true" style="margin-left: 45px;">
-        <el-form-item label="项目" v-if="menu">
-          <el-tag>{{ menu.project }}</el-tag>
+        <el-form-item label="项目" v-if="menu || lockProject">
+          <el-tag>{{ menu ? menu.project : lockProject }}</el-tag>
         </el-form-item>
         <InputTableSelect style="display: inline-block;" v-else showColumn="title" label="项目" table="project"
                           @selectDone="selectFormProject"/>
       </el-form>
-      <MenuForm :menu="menu" :parentId="menuParentId" :parentOptions="parentOptions" @submit="submit" />
+      <MenuForm :menu="menu" :parentId="menuParentId" :parentOptions="parentOptions" v-loading="routerLoading" @submit="submit" />
     </el-dialog>
   </div>
 </template>
 
 <script>
 import { listProjectMenu, addProjectMenu, updateProjectMenu, delProjectMenu } from "@/api/system/projectMenu";
-import { listMenu } from "@/api/system/menu";
+import { getRouters } from "@/api/menu";
 import MenuForm from "@/views/system/menu/components/menuForm.vue";
 import InputTableSelect from "@/components/InputTableSelect/index.vue";
 
@@ -99,7 +99,7 @@ export default {
       refreshTable: true,
       queryParams: {
         pageNum: 1,
-        pageSize: 20,
+        pageSize: 500,
         project: undefined,
         menuName: undefined,
         status: undefined
@@ -107,7 +107,10 @@ export default {
       menuParentId: 0,
       menu: undefined,
       formProject: undefined,
-      systemMenus: []
+      routers: [],
+      projectMenuIds: [],
+      routerLoading: false,
+      lockProject: undefined
     };
   },
   computed: {
@@ -123,27 +126,37 @@ export default {
       });
       return roots;
     },
-    // 上级菜单：主类目 > 系统菜单树，项目菜单以 p<id> 挂在其 parentId 对应节点下
+    // 上级菜单：主类目 > getRouters 路由树中的目录（系统菜单 menuId 为数字，项目菜单为 p<id>，仅限所选项目）
     parentOptions() {
-      const sys = this.handleTree(JSON.parse(JSON.stringify(this.systemMenus)), "menuId");
-      const root = { menuId: 0, menuName: '主类目', children: sys };
-      const index = {};
-      const walk = nodes => nodes.forEach(n => { index[String(n.menuId)] = n; if (n.children) walk(n.children); });
-      index['0'] = root;
-      walk(sys);
-      const pms = this.list.map(r => ({ menuId: 'p' + r.id, menuName: r.menuName, parentId: r.parentId, children: [] }));
-      pms.forEach(n => { index[String(n.menuId)] = n; });
-      pms.forEach(n => {
-        const parent = index[String(n.parentId)] || root;
-        if (!parent.children) parent.children = [];
-        parent.children.push(n);
-      });
-      return [root];
+      const selfId = this.menu ? 'p' + this.menu.id : undefined;
+      const allowed = new Set(this.projectMenuIds.map(id => 'p' + id));
+      const isDir = n => n.component === 'Layout' || n.component === 'ParentView';
+      const build = nodes => {
+        const res = [];
+        (nodes || []).forEach(n => {
+          const id = n.menuId;
+          const sub = build(n.children);
+          if (id === undefined || id === null) {
+            // 没有 menuId 的包装节点不可选，子节点上提
+            res.push(...sub);
+            return;
+          }
+          if (String(id).startsWith('p') && !allowed.has(String(id))) return;
+          if (selfId !== undefined && String(id) === selfId) return;
+          if (!isDir(n)) return;
+          res.push({
+            menuId: id,
+            menuName: (n.meta && n.meta.title) || n.name || String(id),
+            children: sub
+          });
+        });
+        return res;
+      };
+      return [{ menuId: 0, menuName: '主类目', children: build(this.routers) }];
     }
   },
   created() {
     this.getList();
-    listMenu().then(response => { this.systemMenus = response.data || []; }).catch(() => {});
   },
   methods: {
     selectQueryProject(project) {
@@ -151,6 +164,21 @@ export default {
     },
     selectFormProject(project) {
       this.formProject = project;
+      this.loadParentOptions(project ? project.name : undefined);
+    },
+    // 按项目加载父级候选：路由树 + 该项目的项目菜单 id
+    loadParentOptions(project) {
+      this.routers = [];
+      this.projectMenuIds = [];
+      if (!project) return;
+      this.routerLoading = true;
+      Promise.all([
+        getRouters(project),
+        listProjectMenu({ project: project, pageNum: 1, pageSize: 500 })
+      ]).then(([r, l]) => {
+        this.routers = r.data || [];
+        this.projectMenuIds = (l.rows || []).map(i => i.id);
+      }).catch(() => {}).finally(() => { this.routerLoading = false; });
     },
     getList() {
       this.loading = true;
@@ -173,13 +201,16 @@ export default {
     handleAdd(row) {
       this.menu = undefined;
       this.formProject = row ? { name: row.project } : undefined;
+      this.lockProject = row ? row.project : undefined;
       this.menuParentId = row && row.id ? 'p' + row.id : 0;
+      this.loadParentOptions(row ? row.project : undefined);
       this.title = "添加项目菜单";
       this.open = true;
     },
     handleUpdate(row) {
       this.title = "修改项目菜单";
       this.menu = row;
+      this.loadParentOptions(row.project);
       this.open = true;
     },
     submit(form) {
