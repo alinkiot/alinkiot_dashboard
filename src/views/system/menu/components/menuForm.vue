@@ -327,6 +327,8 @@ export default {
         component: undefined,
         path: undefined,
         query: undefined,
+        // 必须声明: setMenu 只复制 form 已有字段;未改动时为 undefined,JSON 序列化会丢弃,PUT 不带 perms
+        perms: undefined,
         isTop: "0"
       };
       this.resetForm("form");
