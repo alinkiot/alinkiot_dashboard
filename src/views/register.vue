@@ -228,4 +228,8 @@ export default {
     color: var(--sub);
   }
 }
+@media (max-width: 760px) {
+  .register-form .reg-invite { padding: 4px 8px; margin-bottom: 4px; word-break: break-all; }
+  .register-form .reg-back { margin-top: 8px; }
+}
 </style>

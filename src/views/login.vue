@@ -355,4 +355,9 @@ export default {
 @media (max-height: 800px), (max-width: 760px) {
   .login-code-img { height: 38px; }
 }
+@media (max-width: 760px) {
+  .login-code-img { height: 40px; }
+  .login-code { width: 34%; }
+  .login-submit-item { margin-top: 20px !important; }
+}
 </style>

@@ -250,14 +250,52 @@ export default {
   .auth-card .el-tabs { margin-top: 6px; }
 }
 
+// 矮屏（<=700）：页面允许整体纵向滚动（min-height + dvh），卡片不再内部滚动，避免底部内容被裁切
+@media (max-height: 700px) {
+  .auth-shell { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+  .auth-card { max-height: none; overflow: visible; }
+}
+
+// 平板/小笔记本（<=1024）：触控目标约 40px，输入框 16px
+@media (max-width: 1024px) {
+  .auth-card .el-input__inner { font-size: 16px; line-height: 1.4; }
+  .auth-card .el-tabs__item { height: 40px; line-height: 40px; }
+  .auth-card .el-button--primary { min-height: 40px; }
+}
+
+// 手机：单列、页面整体可滚动；输入框字号 16px（防 iOS 聚焦放大）、触控目标约 40px
 @media (max-width: 760px) {
-  .auth-shell { padding-left: 20px; padding-right: 20px; }
-  .auth-name { font-size: 24px; letter-spacing: 1px; }
+  .auth-shell { padding: 12px 16px 0; height: auto; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; overflow-y: visible; }
+  .auth-top { gap: 8px; }
+  .auth-brand { gap: 8px; }
+  .auth-name { font-size: 24px; line-height: 1.2; letter-spacing: 1px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: break-all; }
   .auth-logo { width: 32px; height: 32px; }
-  .auth-main { overflow-y: auto; overflow-x: hidden; }
+  .auth-main { overflow: visible; padding: 8px 0; }
   .auth-layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 auto; max-width: 480px; }
-  // 手机端隐藏左侧标题与要点，让表单卡一屏放下
+  // 手机端隐藏左侧标题与要点，让表单卡尽量一屏放下
   .auth-story { display: none; }
-  .auth-card { padding: 20px; max-height: none; overflow: visible; }
+  .auth-card { padding: 16px 18px; max-height: none; overflow: visible; }
+  .auth-card h2 { font-size: 20px; margin: 4px 0 0; }
+  .auth-card .auth-card-sub { display: none; }
+  .auth-card .el-form-item__label { margin: 6px 0 2px; }
+  .auth-card .el-input__inner { font-size: 16px; line-height: 1.4; padding: 8px 12px; min-height: 40px; }
+  .auth-card .el-input--suffix .el-input__inner { padding-right: 44px; }
+  .auth-card .el-input__icon { line-height: 1.4; }
+  // 校验报错时给提示文字留出一行，避免压在下一项标签上（页面可纵向滚动）
+  .auth-card .el-form-item.is-error { margin-bottom: 14px; }
+  .auth-card .el-input-group__append .el-button { font-size: 13px; min-height: 38px; padding: 0 12px; }
+  .auth-card .el-button--primary { min-height: 40px; font-size: 14px; padding: 9px; }
+  .auth-card .el-button--text { min-height: 36px; font-size: 13px; }
+  .auth-card .el-tabs__item { height: 40px; line-height: 40px; font-size: 14px; }
+  .auth-card .el-checkbox { margin: 10px 0 !important; }
+  .auth-card .el-checkbox__label { font-size: 13px; }
+  .auth-card .el-form-item.reg-actions { margin-top: 12px; }
+  .auth-footer { padding: 4px 0 8px; word-break: break-all; }
+}
+// 极窄屏（320）：再收紧左右留白
+@media (max-width: 340px) {
+  .auth-shell { padding-left: 12px; padding-right: 12px; }
+  .auth-name { font-size: 20px; }
+  .auth-card { padding: 14px; }
 }
 </style>
