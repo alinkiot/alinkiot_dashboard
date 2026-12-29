@@ -93,7 +93,7 @@
     <el-dialog :title="title" :visible.sync="open" width="600px" >
       <el-form ref="form" :model="form" :rules="rules" label-width="80px">
         <el-row>
-          <el-col :span="24" v-if="form.parentId !== 0">
+          <el-col :span="24">
             <el-form-item label="上级部门" prop="parentId">
               <treeselect v-model="form.parentId" :options="deptOptions" :normalizer="normalizer" placeholder="选择上级部门" />
             </el-form-item>
@@ -187,7 +187,7 @@ export default {
       // 表单校验
       rules: {
         parentId: [
-          { required: true, message: "上级部门不能为空", trigger: "blur" }
+          { required: true, message: "上级部门不能为空", trigger: "blur", type: "number" }
         ],
         deptName: [
           { required: true, message: "部门名称不能为空", trigger: "blur" }
@@ -235,6 +235,10 @@ export default {
         children: node.children
       };
     },
+    /** 添加「顶级」根节点(parentId=0) */
+    withRoot(tree) {
+      return [{ deptId: 0, deptName: "顶级", children: tree }];
+    },
     // 取消按钮
     cancel() {
       this.open = false;
@@ -244,7 +248,7 @@ export default {
     reset() {
       this.form = {
         deptId: undefined,
-        parentId: undefined,
+        parentId: 0,
         deptName: undefined,
         orderNum: undefined,
         leader: undefined,
@@ -272,7 +276,7 @@ export default {
       this.open = true;
       this.title = "添加部门";
       listDept().then(response => {
-        this.deptOptions = this.handleTree(response.data, "deptId");
+        this.deptOptions = this.withRoot(this.handleTree(response.data, "deptId"));
       });
     },
     /** 修改按钮操作 */
@@ -284,7 +288,7 @@ export default {
         this.title = "修改部门";
       });
       listDeptExcludeChild(row.deptId).then(response => {
-        this.deptOptions = this.handleTree(response.data, "deptId");
+        this.deptOptions = this.withRoot(this.handleTree(response.data, "deptId"));
       });
     },
     /** 提交按钮 */
