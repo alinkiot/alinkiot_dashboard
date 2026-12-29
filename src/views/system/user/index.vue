@@ -2,16 +2,6 @@
   <div class="app-container">
     <div class="user-content">
         <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
-          <el-form-item label="所属租户" prop="tenantId">
-            <el-select v-model="queryParams.tenantId" placeholder="全部租户" clearable filterable>
-              <el-option v-for="t in tenantOptions" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="账号类型" prop="accountType">
-            <el-select v-model="queryParams.accountType" placeholder="全部类型" clearable>
-              <el-option v-for="o in accountTypeOptions" :key="o.value" :label="o.label" :value="o.value" />
-            </el-select>
-          </el-form-item>
           <el-form-item label="生命周期" prop="lifecycle">
             <el-select v-model="queryParams.lifecycle" placeholder="全部" clearable>
               <el-option label="正常" value="0" />
@@ -73,20 +63,6 @@
             >新增</el-button>
           </el-col>
           <el-col :span="1.5">
-            <el-tooltip :disabled="!hasNonSubSelected" content="只能删除子账号，租户主账号请用待清理和停用" placement="top">
-              <span>
-                <el-button
-                  type="danger"
-                  icon="el-icon-delete"
-                  size="mini"
-                  :disabled="multiple || hasNonSubSelected"
-                  @click="handleDelete"
-                  v-hasPermi="['system:user:remove']"
-                >删除</el-button>
-              </span>
-            </el-tooltip>
-          </el-col>
-          <el-col :span="1.5">
             <el-button
               type="warning"
               plain
@@ -111,18 +87,14 @@
         </el-row>
 
         <div class="table-scroll">
-        <el-table v-loading="loading" :data="userList" style="min-width: 1300px" @selection-change="handleSelectionChange">
+        <el-table v-loading="loading" :data="userList" style="min-width: 1500px" @selection-change="handleSelectionChange">
           <el-table-column type="selection" width="50" align="center" />
           <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" :show-overflow-tooltip="true" />
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" :show-overflow-tooltip="true" />
-          <el-table-column label="账号类型" align="center" key="accountType" v-if="columns[3].visible" width="100">
-            <template slot-scope="scope">{{ accountTypeText(scope.row.accountType) }}</template>
+          <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[3].visible" width="120">
+            <template slot-scope="scope">{{ dash(scope.row.phonenumber) }}</template>
           </el-table-column>
-          <el-table-column label="租户" align="center" key="tenant" v-if="columns[4].visible" min-width="120" :show-overflow-tooltip="true">
-            <template slot-scope="scope">{{ scope.row.tenantName || '-' }}</template>
-          </el-table-column>
-          <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[5].visible" width="120" />
-          <el-table-column label="生命周期" align="center" key="lifecycle" v-if="columns[6].visible" width="100">
+          <el-table-column label="生命周期" align="center" key="lifecycle" v-if="columns[4].visible" width="100">
             <template slot-scope="scope">
               <el-tooltip v-if="scope.row.lifecycle === '1'" placement="top" :content="lifecycleTip(scope.row)">
                 <el-tag size="mini" type="warning">待清理</el-tag>
@@ -131,7 +103,7 @@
               <span v-else>-</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" align="center" key="status" v-if="columns[7].visible">
+          <el-table-column label="状态" align="center" key="status" v-if="columns[5].visible" width="80">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.status"
@@ -142,15 +114,25 @@
               ></el-switch>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[8].visible" width="160">
-            <template slot-scope="scope">
-              <span>{{ parseTime(scope.row.createTime) }}</span>
-            </template>
+          <el-table-column label="子账号数" align="center" key="subCount" v-if="columns[6].visible" width="90">
+            <template slot-scope="scope">{{ dash(scope.row.subCount) }}</template>
+          </el-table-column>
+          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[7].visible" width="80">
+            <template slot-scope="scope">{{ dash(scope.row.deviceCount) }}</template>
+          </el-table-column>
+          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[8].visible" width="80">
+            <template slot-scope="scope">{{ dash(scope.row.projectCount) }}</template>
+          </el-table-column>
+          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[9].visible" width="160">
+            <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
+          </el-table-column>
+          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[10].visible" width="160">
+            <template slot-scope="scope">{{ fmtTime(scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
             label="操作"
             align="center"
-            width="260"
+            width="300"
             class-name="small-padding fixed-width"
           >
             <template slot-scope="scope" v-if="scope.row.userId !== 1">
@@ -162,13 +144,11 @@
                 v-hasPermi="['system:user:edit']"
               >修改</el-button>
               <el-button
-                v-if="String(scope.row.accountType) === '2'"
                 size="mini"
                 type="text"
-                icon="el-icon-delete"
-                @click="handleDelete(scope.row)"
-                v-hasPermi="['system:user:remove']"
-              >删除</el-button>
+                icon="el-icon-user"
+                @click="handleSubUsers(scope.row)"
+              >查看子账号</el-button>
               <el-button
                 size="mini"
                 type="text"
@@ -193,18 +173,6 @@
     <!-- 添加或修改用户配置对话框 -->
     <el-dialog :title="title" :visible.sync="open" width="600px" append-to-body>
       <el-form ref="form" :model="form" :rules="rules" label-width="90px">
-        <el-form-item v-if="form.userId == undefined" label="账号类型" prop="accountType">
-          <el-radio-group v-model="form.accountType" @change="onAccountTypeChange">
-            <el-radio label="1">租户主账号</el-radio>
-            <el-radio label="2">子账号</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="form.userId == undefined && form.accountType === '2'" label="所属租户" prop="tenantId">
-          <el-select v-model="form.tenantId" placeholder="请选择所属租户" filterable style="width:100%" @change="onTenantChange">
-            <el-option v-for="t in tenantOptions" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
-          </el-select>
-          <div class="form-tip">体验账号请选“默认项目管理员”。</div>
-        </el-form-item>
         <el-row>
           <el-col :span="12">
             <el-form-item v-if="form.userId == undefined" label="用户名称" prop="userName">
@@ -248,16 +216,6 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item v-if="form.accountType === '2'" label="角色" prop="roleId">
-          <el-select v-model="form.roleId" placeholder="请选择角色" style="width:100%" :disabled="!form.tenantId">
-            <el-option
-              v-for="item in roleChoices"
-              :key="item.roleId"
-              :label="item.label"
-              :value="item.roleId"
-            ></el-option>
-          </el-select>
-        </el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="form.status">
             <el-radio
@@ -277,6 +235,39 @@
       </div>
     </el-dialog>
 
+    <!-- 查看子账号（只读） -->
+    <el-dialog :title="'子账号：' + subTenantName" :visible.sync="subOpen" width="1000px" append-to-body>
+      <el-table v-loading="subLoading" :data="subList" max-height="420">
+        <el-table-column label="用户名称" align="center" prop="userName" :show-overflow-tooltip="true" />
+        <el-table-column label="用户昵称" align="center" prop="nickName" :show-overflow-tooltip="true" />
+        <el-table-column label="角色" align="center" :show-overflow-tooltip="true">
+          <template slot-scope="scope">{{ dash(scope.row.roleName) }}</template>
+        </el-table-column>
+        <el-table-column label="部门" align="center" :show-overflow-tooltip="true">
+          <template slot-scope="scope">{{ dash(scope.row.deptName) }}</template>
+        </el-table-column>
+        <el-table-column label="岗位" align="center" :show-overflow-tooltip="true">
+          <template slot-scope="scope">{{ dash(scope.row.postNames) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" align="center" width="70">
+          <template slot-scope="scope">{{ scope.row.status === '0' ? '正常' : (scope.row.status === '1' ? '停用' : '--') }}</template>
+        </el-table-column>
+        <el-table-column label="最后登录" align="center" width="160">
+          <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
+        </el-table-column>
+        <el-table-column label="到期时间" align="center" width="160">
+          <template slot-scope="scope">{{ fmtTime(scope.row.expireTime) }}</template>
+        </el-table-column>
+      </el-table>
+      <pagination
+        v-show="subTotal>0"
+        :total="subTotal"
+        :page.sync="subQuery.pageNum"
+        :limit.sync="subQuery.pageSize"
+        @pagination="getSubList"
+      />
+    </el-dialog>
+
     <!-- 标记/取消标记待清理 -->
     <el-dialog :title="lifecycleForm.lifecycle === '1' ? '标记待清理' : '取消标记'" :visible.sync="lifecycleOpen" width="480px" append-to-body>
       <div class="form-tip" style="margin-bottom:10px">已选 {{ ids.length }} 个租户主账号。待清理账号仍可登录，只是进入清理候选。</div>
@@ -294,17 +285,10 @@
 </template>
 
 <script>
-import { listUser, getUser, delUser, addUser, updateUser, resetUserPwd, changeUserStatus, updateUserLifecycle } from "@/api/system/user";
-import { roleOptions, listTenantOwners } from "@/api/system/subuser";
+import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus, updateUserLifecycle } from "@/api/system/user";
 import { isAdmin } from "@/utils/account";
 
-// 账号类型（后端字符串）：0 管理员、1 租户主账号、2 子账号
 const parseTimeText = v => String(v);
-const ACCOUNT_TYPES = [
-  { value: '0', label: '管理员' },
-  { value: '1', label: '租户主账号' },
-  { value: '2', label: '子账号' }
-];
 
 export default {
   name: "User",
@@ -327,15 +311,17 @@ export default {
       userList: null,
       // 弹出层标题
       title: "",
-      // 租户主账号列表（所属租户下拉）
-      tenantOptions: [],
-      accountTypeOptions: ACCOUNT_TYPES,
+      // 子账号弹窗
+      subOpen: false,
+      subLoading: false,
+      subList: [],
+      subTotal: 0,
+      subTenantName: '',
+      subQuery: { pageNum: 1, pageSize: 10, tenantId: undefined },
       // 是否显示弹出层
       open: false,
       // 默认密码
       initPassword: "123456",
-      // 角色选项（子账号：所选租户的租户角色）
-      roleOptions: [],
       // 表单参数
       form: {},
       filterNoData: false,
@@ -349,8 +335,6 @@ export default {
         userName: undefined,
         phonenumber: undefined,
         status: undefined,
-        tenantId: undefined,
-        accountType: undefined,
         lifecycle: undefined
       },
       // 列信息
@@ -358,18 +342,17 @@ export default {
         { key: 0, label: `用户编号`, visible: true },
         { key: 1, label: `用户名称`, visible: true },
         { key: 2, label: `用户昵称`, visible: true },
-        { key: 3, label: `账号类型`, visible: true },
-        { key: 4, label: `租户`, visible: true },
-        { key: 5, label: `手机号码`, visible: true },
-        { key: 6, label: `生命周期`, visible: true },
-        { key: 7, label: `状态`, visible: true },
-        { key: 8, label: `创建时间`, visible: true }
+        { key: 3, label: `手机号码`, visible: true },
+        { key: 4, label: `生命周期`, visible: true },
+        { key: 5, label: `状态`, visible: true },
+        { key: 6, label: `子账号数`, visible: true },
+        { key: 7, label: `设备数`, visible: true },
+        { key: 8, label: `项目数`, visible: true },
+        { key: 9, label: `最后登录`, visible: true },
+        { key: 10, label: `创建时间`, visible: true }
       ],
       // 表单校验
       rules: {
-        accountType: [{ required: true, message: "请选择账号类型", trigger: "change" }],
-        tenantId: [{ required: true, message: "请选择所属租户", trigger: "change" }],
-        roleId: [{ required: true, message: "请选择角色", trigger: "change" }],
         userName: [
           { required: true, message: "用户名称不能为空", trigger: "blur" },
           { min: 2, max: 20, message: '用户名称长度必须介于 2 和 20 之间', trigger: 'blur' }
@@ -399,50 +382,33 @@ export default {
     };
   },
   computed: {
-    // 角色下拉：不列已停用的角色；编辑时该账号当前绑定的角色即使已停用也保留并标注“已停用”，避免回显成数字
-    roleChoices() {
-      const cur = this.form.roleId;
-      const list = this.roleOptions.filter(r => r.status !== '1' || r.roleId === cur)
-        .map(r => ({ roleId: r.roleId, label: r.status === '1' ? r.roleName + '（已停用）' : r.roleName }));
-      if (cur !== undefined && cur !== null && !list.some(r => r.roleId === cur)) {
-        list.push({ roleId: cur, label: this.form.roleName || ('#' + cur) });
-      }
-      return list;
-    },
     // 标记待清理只能操作租户主账号：选中项必须全是 accountType='1'
     lifecycleSelectable() {
       return this.isAdminUser && this.selection.length > 0 && this.selection.every(r => String(r.accountType) === '1');
     },
     isAdminUser() {
       return isAdmin();
-    },
-    // 一期只能删除子账号：选中项里有管理员或租户主账号就禁用批量删除
-    hasNonSubSelected() {
-      return this.selection.some(r => String(r.accountType) !== '2');
     }
   },
   created() {
     this.getList();
-    listTenantOwners().then(res => { this.tenantOptions = res.rows || []; }).catch(() => {});
   },
   methods: {
-    accountTypeText(v) {
-      const o = ACCOUNT_TYPES.find(t => t.value === String(v));
-      return o ? o.label : '-';
+    dash(v) {
+      return v === undefined || v === null || v === '' ? '--' : v;
+    },
+    fmtTime(v) {
+      return v ? this.parseTime(v) : '--';
     },
     // 待清理的提示：标记时间和说明（生命周期一期只有 0 正常、1 待清理）
     lifecycleTip(row) {
       const t = row.lifecycleTime ? parseTimeText(row.lifecycleTime) : '';
       return [t ? '标记时间：' + t : '', row.lifecycleRemark ? '说明：' + row.lifecycleRemark : ''].filter(Boolean).join('；') || '待清理';
     },
-    tenantLabel(t) {
-      const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
-      return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
-    },
     /** 查询用户列表 */
     getList() {
       this.loading = true;
-      const params = { ...this.queryParams, 'orderBy[desc]': 'createTime' };
+      const params = { ...this.queryParams, accountType: 1, 'orderBy[desc]': 'createTime' };
       if (this.filterNoData) params.noData = 1;
       if (this.filterNoLogin) params.noLoginDays = 90;
       Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
@@ -478,9 +444,6 @@ export default {
     reset() {
       this.form = {
         userId: undefined,
-        accountType: '1',
-        tenantId: undefined,
-        roleId: undefined,
         userName: undefined,
         nickName: undefined,
         password: undefined,
@@ -490,7 +453,6 @@ export default {
         status: "0",
         remark: undefined
       };
-      this.roleOptions = [];
       this.resetForm("form");
     },
     /** 搜索按钮操作 */
@@ -501,8 +463,6 @@ export default {
     /** 重置按钮操作 */
     resetQuery() {
       this.resetForm("queryForm");
-      this.queryParams.tenantId = undefined;
-      this.queryParams.accountType = undefined;
       this.queryParams.lifecycle = undefined;
       this.filterNoData = false;
       this.filterNoLogin = false;
@@ -514,20 +474,21 @@ export default {
       this.ids = selection.map(item => item.userId);
       this.multiple = !selection.length;
     },
-    onAccountTypeChange() {
-      this.form.tenantId = undefined;
-      this.form.roleId = undefined;
-      this.roleOptions = [];
+    /** 查看子账号 */
+    handleSubUsers(row) {
+      this.subTenantName = row.nickName || row.userName;
+      this.subQuery = { pageNum: 1, pageSize: 10, tenantId: row.userId };
+      this.subList = [];
+      this.subTotal = 0;
+      this.subOpen = true;
+      this.getSubList();
     },
-    // 所选租户变化：重新取该租户的租户角色（/system/role/optionselect?tenantId=）
-    onTenantChange(tenantId) {
-      this.form.roleId = undefined;
-      this.loadRoles(tenantId);
-    },
-    loadRoles(tenantId) {
-      this.roleOptions = [];
-      if (!tenantId) return Promise.resolve();
-      return roleOptions({ tenantId }).then(res => { this.roleOptions = res.data || []; }).catch(() => {});
+    getSubList() {
+      this.subLoading = true;
+      listUser({ ...this.subQuery, accountType: 2 }).then(res => {
+        this.subList = res.rows || [];
+        this.subTotal = res.total || 0;
+      }).catch(() => {}).finally(() => { this.subLoading = false; });
     },
     /** 新增按钮操作 */
     handleAdd() {
@@ -543,8 +504,6 @@ export default {
       getUser(userId).then(response => {
         const u = response.data || {};
         this.form.userId = u.userId;
-        this.form.accountType = u.accountType !== undefined && u.accountType !== null ? String(u.accountType) : String(row.accountType);
-        this.form.tenantId = u.tenantId;
         this.form.userName = u.userName;
         this.form.nickName = u.nickName;
         this.form.phonenumber = u.phonenumber;
@@ -552,12 +511,8 @@ export default {
         this.form.sex = u.sex;
         this.form.status = u.status;
         this.form.remark = u.remark;
-        this.form.roleId = u.roleId;
-        this.form.roleName = row.roleName;
         this.open = true;
         this.title = "修改用户";
-        // 子账号可改角色：取其租户的租户角色
-        if (this.form.accountType === '2') this.loadRoles(u.tenantId);
       });
     },
     /** 重置密码按钮操作 */
@@ -590,18 +545,12 @@ export default {
         let req;
         if (f.userId != undefined) {
           body.userId = f.userId;
-          // 修改不能改 accountType / tenantId；子账号可改 roleId
-          if (f.accountType === '2') body.roleId = f.roleId;
           req = updateUser(body);
         } else {
-          // 管理员新建必须传 accountType；accountType=2 时带 tenantId 和 roleId，租户主账号角色由后端自动设置
+          // 固定创建项目管理员，后端没有 accountType 默认值，必须传 1
           body.userName = f.userName;
           body.password = f.password;
-          body.accountType = f.accountType;
-          if (f.accountType === '2') {
-            body.tenantId = f.tenantId;
-            body.roleId = f.roleId;
-          }
+          body.accountType = 1;
           req = addUser(body);
         }
         this.submitting = true;
@@ -611,17 +560,6 @@ export default {
           this.getList();
         }).catch(() => {}).finally(() => { this.submitting = false; });
       });
-    },
-    /** 删除按钮操作 */
-    handleDelete(row) {
-      const userIds = row.userId || this.ids;
-      const userName = row.userName || '所选用户';
-      this.$modal.confirm('是否确认删除用户"' + userName + '"？').then(function() {
-        return delUser(userIds);
-      }).then(() => {
-        this.getList();
-        this.$modal.msgSuccess("删除成功");
-      }).catch(() => {});
     },
     /** 批量标记待清理 / 取消标记 */
     handleLifecycle(lifecycle) {
