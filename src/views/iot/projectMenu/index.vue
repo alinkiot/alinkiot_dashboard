@@ -30,6 +30,9 @@
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
+    <el-alert type="info" show-icon :closable="false" style="margin-bottom: 12px;"
+              title="项目菜单只在进入对应项目后才会显示在侧边栏中。" />
+
     <el-table v-if="refreshTable" v-loading="loading" :data="treeList" row-key="id"
               :default-expand-all="isExpandAll" :tree-props="{children: 'children', hasChildren: 'hasChildren'}"
               v-hasPermi="['system:project_menu:list']">
