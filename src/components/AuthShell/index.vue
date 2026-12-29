@@ -130,7 +130,10 @@ export default {
   color: var(--txt);
   h2 { font-size: 25px; font-weight: 700; margin: 12px 0; letter-spacing: 0; color: var(--txt); display: block; }
   .auth-card-sub { color: var(--sub); font-size: 12px; }
-  .el-loading-mask { background: rgba(6, 11, 26, .6); }
+  // 以下所有表单类样式加 !important：全局深色主题（theme-dark / dark-blue / green）里的 .el-input__inner、
+  // .el-form、.el-checkbox__inner、.el-tabs__item.is-active 等规则本身带 !important 或更高优先级，不加会污染本页
+  .el-loading-mask { background: rgba(6, 11, 26, .6) !important; }
+  .el-form { background: transparent !important; color: var(--txt) !important; }
 
   // 表单：标签在上（参考页 label 24px 0 8px），输入框 12px 内边距、7px 圆角、底色同页面底色
   .el-form-item { margin: 0; }
@@ -140,7 +143,7 @@ export default {
     padding: 0;
     margin: 18px 0 6px;
     line-height: 1.6;
-    color: var(--sub);
+    color: var(--sub) !important;
     font-size: 12px;
   }
   .el-form-item.is-required:not(.is-no-asterisk) > .el-form-item__label:before { display: none; }
@@ -148,30 +151,31 @@ export default {
   .el-form-item.reg-actions { margin-top: 20px; }
   .el-tabs { margin-top: 12px; }
   // 校验提示绝对定位在标签留白处，出现时不撑高卡片
-  .el-form-item__error { color: var(--red); font-size: 11px; line-height: 1; padding-top: 2px; }
+  .el-form-item__error { color: var(--red) !important; font-size: 11px; line-height: 1; padding-top: 2px; }
   .el-input__inner {
     height: auto;
     line-height: 1.6;
     padding: 10px 12px;
     font-size: 13px;
-    color: var(--txt);
-    background: var(--bg);
-    border: 1px solid var(--panel-br);
+    color: var(--txt) !important;
+    background: var(--bg) !important;
+    border: 1px solid var(--panel-br) !important;
     border-radius: 7px;
-    &::placeholder { color: rgba(153, 172, 214, .6); }
+    box-shadow: none !important;
+    &::placeholder { color: rgba(153, 172, 214, .75) !important; }
     // hover 描边稍亮；focus 为 2px 青色 outline offset 4px（去掉全局主题加的 3px 蓝色 box-shadow）
-    &:hover { border-color: rgba(64, 120, 255, .5); }
-    &:focus { border-color: rgba(64, 120, 255, .5); outline: 2px solid var(--cyan); outline-offset: 4px; box-shadow: none; }
+    &:hover { border-color: rgba(64, 120, 255, .5) !important; }
+    &:focus { border-color: rgba(64, 120, 255, .5) !important; outline: 2px solid var(--cyan); outline-offset: 4px; box-shadow: none !important; }
   }
   // 校验错误态：四种交互状态下四边都保持红色描边
   .el-form-item.is-error .el-input__inner,
   .el-form-item.is-error .el-input__inner:hover,
-  .el-form-item.is-error .el-input__inner:focus { border-color: var(--red); }
+  .el-form-item.is-error .el-input__inner:focus { border-color: var(--red) !important; }
   // Element 的 tabs 内容区默认 overflow:hidden，会把输入框 focus outline 的左右两侧裁掉
   .el-tabs__content { overflow: visible; }
   .el-input--suffix .el-input__inner { padding-right: 44px; }
   .el-input__suffix { right: 8px; }
-  .el-input__icon { color: var(--cyan); line-height: 1.6; }
+  .el-input__icon { color: var(--cyan) !important; line-height: 1.6; }
   .el-input .el-input__clear { color: var(--sub); }
   // 「输入框 + 获取验证码」
   .el-input-group { display: flex; align-items: stretch; }
@@ -182,20 +186,30 @@ export default {
     display: flex;
     align-items: center;
     padding: 0;
-    background: var(--bg);
-    color: var(--cyan);
-    border: 1px solid var(--panel-br);
-    border-left: none;
+    background: var(--bg) !important;
+    color: var(--cyan) !important;
+    border: 1px solid var(--panel-br) !important;
+    border-left: none !important;
     border-radius: 0 7px 7px 0;
-    .el-button { margin: 0; padding: 0 14px; height: 100%; border: 0; background: transparent; color: var(--cyan); font-size: 12px; white-space: nowrap; border-radius: 0; }
+    .el-button { margin: 0; padding: 0 14px; height: 100%; border: 0 !important; background: transparent !important; color: var(--cyan) !important; font-size: 12px; white-space: nowrap; border-radius: 0; }
   }
+  // 深色主题全局把输入框组改成「外层整体描边、内部去边、append 透明底」，红框色也不同（#ff3b30）；
+  // 这里用更高优先级恢复参考页的「输入框 + 后缀按钮」两段描边，错误态两段都标红
+  .auth-shell & .el-input-group { border: 0 !important; border-radius: 0 !important; }
+  .auth-shell & .el-input-group > .el-input__inner { border: 1px solid var(--panel-br) !important; border-right: 1px solid var(--panel-br) !important; }
+  .auth-shell & .el-input-group > .el-input__inner:hover,
+  .auth-shell & .el-input-group > .el-input__inner:focus { border-color: rgba(64, 120, 255, .5) !important; }
+  .auth-shell & .el-input-group > .el-input-group__append { border: 1px solid var(--panel-br) !important; border-left: none !important; background: var(--bg) !important; }
+  .auth-shell & .el-form-item.is-error .el-input-group > .el-input__inner,
+  .auth-shell & .el-form-item.is-error .el-input-group > .el-input-group__append { border-color: var(--red) !important; }
+  .auth-shell & .el-form-item.is-error .el-input-group > .el-input__inner { border-right-color: var(--panel-br) !important; }
   .el-checkbox { margin: 20px 0 20px !important; }
-  .el-checkbox__label { color: var(--sub); font-size: 12px; }
-  .el-checkbox__inner { background: var(--bg); border-color: var(--panel-br); }
-  .el-checkbox__input.is-checked .el-checkbox__inner { background: var(--cyan); border-color: var(--cyan); }
-  .el-checkbox__input.is-checked .el-checkbox__inner::after { border-color: var(--bg); }
+  .el-checkbox__label { color: var(--sub) !important; font-size: 12px; }
+  .el-checkbox__inner { background: var(--bg) !important; border-color: var(--panel-br) !important; }
+  .el-checkbox__input.is-checked .el-checkbox__inner { background: var(--cyan) !important; border-color: var(--cyan) !important; }
+  .el-checkbox__input.is-checked .el-checkbox__inner::after { border-color: var(--bg) !important; }
   .el-checkbox__input.is-focus .el-checkbox__inner { border-color: var(--cyan); }
-  .el-checkbox__input.is-checked + .el-checkbox__label { color: var(--sub); }
+  .el-checkbox__input.is-checked + .el-checkbox__label { color: var(--sub) !important; }
 
   // 主按钮：参考页 .login-submit
   .el-button--primary {
@@ -204,21 +218,21 @@ export default {
     margin-top: 0;
     font-size: 13px;
     font-weight: 600;
-    color: var(--bg);
-    background: var(--cyan);
-    border: 1px solid var(--cyan);
+    color: var(--bg) !important;
+    background: var(--cyan) !important;
+    border: 1px solid var(--cyan) !important;
     border-radius: 7px;
-    &:hover, &:focus, &:active { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+    &:hover, &:focus, &:active { color: var(--bg) !important; background: var(--cyan) !important; border-color: var(--cyan) !important; }
   }
   .el-button--primary.is-loading::before { background: rgba(43, 212, 255, .3); }
   // 文字按钮（立即注册 / 返回登录 / 微信登录）：参考页 .login-eye 的青色小字
-  .el-button--text { color: var(--cyan); font-size: 12px; padding: 5px; }
-  .el-button--text:hover, .el-button--text:focus { color: var(--cyan); }
+  .el-button--text { color: var(--cyan) !important; background: transparent !important; border-color: transparent !important; font-size: 12px; padding: 5px; }
+  .el-button--text:hover, .el-button--text:focus { color: var(--cyan) !important; }
 
   // Tab：青色激活，细分隔线用面板描边色
   .el-tabs__header { margin: 0; }
   .el-tabs__nav-wrap::after { height: 1px; background-color: var(--panel-br); }
-  .el-tabs__item { height: 36px; line-height: 36px; padding: 0 20px 0 0; font-size: 13px; color: var(--sub); &.is-active { color: var(--cyan); } &:hover { color: var(--txt); } }
+  .el-tabs__item { height: 36px; line-height: 36px; padding: 0 20px 0 0; font-size: 13px; color: var(--sub) !important; &.is-active { color: var(--cyan) !important; } &:hover { color: var(--txt) !important; } }
   .el-tabs__active-bar { background-color: var(--cyan); }
   .el-divider { background-color: var(--panel-br); }
 }

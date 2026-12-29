@@ -218,8 +218,8 @@ export default {
     font-size: 12px;
     line-height: 1.5;
     border-radius: 4px;
-    &.ok { color: var(--cyan); background: rgba(0, 200, 220, 0.1); }
-    &.bad { color: var(--red); background: rgba(255, 80, 80, 0.1); a { color: var(--cyan); } }
+    &.ok { color: var(--cyan) !important; background: rgba(43, 212, 255, 0.1); }
+    &.bad { color: var(--red) !important; background: rgba(255, 77, 94, 0.1); a { color: var(--cyan) !important; } }
   }
   .reg-back {
     margin-top: 12px;
