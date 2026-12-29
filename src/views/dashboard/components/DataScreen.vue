@@ -223,9 +223,10 @@
     </div>
 
     <!-- 项目选择弹窗 -->
-    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="!isFullscreen" :modal-append-to-body="!isFullscreen" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
+    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="!isFullscreen" :modal-append-to-body="!isFullscreen" width="700px" :custom-class="'screen-project-dialog ' + themeClass" @closed="handleSelectorClosed">
       <div style="margin-bottom: 8px">
-        <el-button size="mini" :type="project ? 'default' : 'primary'" @click="selectProjectDone(null)">全部项目</el-button>
+        <el-checkbox :value="allProjects" @change="handleAllProjectsChange">所有项目</el-checkbox>
+        <span v-if="!allProjects && !project" style="margin-left: 12px; color: #e6a23c; font-size: 12px">请选择具体项目</span>
       </div>
       <TableSelect table="project" :column="projectColumn" @selectDone="selectProjectDone" />
     </el-dialog>
@@ -281,6 +282,7 @@ export default {
       isFullscreen: false,
       openSelector: false,
       project: null,
+      allProjects: true,
       // 大屏选项目只按项目名称搜索，不提供公司搜索
       projectColumn: projectColumns({ searchCompany: false }),
       stats: {
@@ -359,6 +361,7 @@ export default {
     this.$store.dispatch('settings/ResolveProject').then(async (current) => {
       if (current && !this.project) {
         this.project = current
+        this.allProjects = false
       }
       // 默认不选项目：fetchData 不带 project，由后端按身份返回
     }).finally(() => {
@@ -708,13 +711,28 @@ export default {
     },
 
     selectProjectDone(project) {
+      if (!project) return
       this.openSelector = false
-      if (project) {
-        this.project = project
-      } else {
-        this.project = null
-      }
+      this.project = project
+      this.allProjects = false
       this.fetchData()
+    },
+
+    // 勾选「所有项目」：清掉具体项目并请求全部；取消勾选：等待选择具体项目
+    handleAllProjectsChange(checked) {
+      if (checked) {
+        this.allProjects = true
+        this.project = null
+        this.openSelector = false
+        this.fetchData()
+      } else {
+        this.allProjects = false
+      }
+    },
+
+    // 取消勾选后未选具体项目就关闭弹窗，恢复为「所有项目」
+    handleSelectorClosed() {
+      if (!this.allProjects && !this.project) this.allProjects = true
     },
 
     fetchData() {
