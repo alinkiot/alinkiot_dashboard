@@ -64,7 +64,6 @@
                 <el-tag size="mini" effect="plain" class="product-card__tag product-card__tag--type" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
               </div>
               <div class="product-card__owner" :title="creatorText(item)"><i class="el-icon-user"></i>创建者：<span class="product-card__owner-text">{{ creatorText(item) }}</span></div>
-              <div v-if="admin" class="product-card__owner" :title="item.ownerName || '--'"><i class="el-icon-office-building"></i>所属：<span class="product-card__owner-text">{{ item.ownerName || '--' }}</span></div>
             </div>
             <div class="product-card__stat" v-if="deviceCount(item) !== null || item.createTime">
               <span v-if="deviceCount(item) !== null"><i class="el-icon-s-platform"></i>{{ deviceCount(item) }} 台设备</span>
@@ -108,7 +107,7 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic, hasScopeKey } from "@/views/iot/product/components/productShare";
-import { currentOwnerId, isAdmin } from "@/utils/account";
+import { currentOwnerId } from "@/utils/account";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -161,9 +160,6 @@ export default {
       return this.$auth.hasPermi('system:product:add');
     },
     // 后端有 scope 列时，列表行带 scope 键；没有（青云、青云2）则不显示克隆
-    admin() {
-      return isAdmin();
-    },
     scopeSupported() {
       return this.tableList.some(r => Object.prototype.hasOwnProperty.call(r, 'scope'));
     }
