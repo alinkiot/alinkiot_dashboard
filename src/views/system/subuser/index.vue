@@ -12,6 +12,10 @@
       <el-form-item label="手机号" prop="phonenumber">
         <el-input v-model="queryParams.phonenumber" placeholder="请输入手机号" clearable @keyup.enter.native="handleQuery" />
       </el-form-item>
+      <el-form-item label="部门" prop="deptId">
+        <treeselect v-model="queryParams.deptId" :options="deptOptions" :normalizer="deptNormalizer" :show-count="false"
+          placeholder="全部部门" style="width:200px" @input="handleQuery" />
+      </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="账号状态" clearable>
           <el-option label="正常" value="0" />
@@ -43,6 +47,12 @@
         <el-table-column label="昵称" prop="nickName" min-width="100" show-overflow-tooltip />
         <el-table-column label="手机号" prop="phonenumber" width="125" />
         <el-table-column label="角色" prop="roleName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="部门" min-width="100" show-overflow-tooltip>
+          <template slot-scope="scope">{{ scope.row.deptName || '--' }}</template>
+        </el-table-column>
+        <el-table-column label="岗位" min-width="110" show-overflow-tooltip>
+          <template slot-scope="scope">{{ scope.row.postNames || '--' }}</template>
+        </el-table-column>
         <el-table-column label="数据范围" width="110">
           <template slot-scope="scope">{{ scopeText(scope.row) }}</template>
         </el-table-column>
@@ -111,6 +121,17 @@
           </el-select>
           <div class="form-tip">数据范围由角色决定：全租户、仅本人、仅授权项目（需在项目详情里授权）。</div>
         </el-form-item>
+        <el-form-item label="部门" prop="deptId">
+          <treeselect v-model="form.deptId" :options="deptOptions" :normalizer="deptNormalizer" placeholder="选填，仅作标签"
+            @input="deptTouched = true" />
+        </el-form-item>
+        <el-form-item label="岗位" prop="postIds">
+          <el-select v-model="form.postIds" multiple placeholder="选填，仅作标签" style="width:100%" @change="postTouched = true">
+            <el-option v-for="p in postOptions" :key="p.postId" :label="p.postName" :value="p.postId"
+              :disabled="p.status === '1'" />
+          </el-select>
+          <div class="form-tip">部门、岗位只是给账号打标签，不影响权限和数据范围。</div>
+        </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio label="0">正常</el-radio>
@@ -168,6 +189,9 @@
 <script>
 import { listUser, getUser, delUser, addUser, updateUser, resetUserPwd, changeUserStatus } from '@/api/system/user';
 import { roleOptions, listTenantOwners, listUserProjects, getInvite, createInvite, revokeInvite } from '@/api/system/subuser';
+import { treeselect as deptTreeselect } from '@/api/system/dept';
+import Treeselect from '@riophae/vue-treeselect';
+import '@riophae/vue-treeselect/dist/vue-treeselect.css';
 import { isAdmin, isTenantOwner } from '@/utils/account';
 
 // 角色数据范围取值（规格 2.5）：'1' 全租户、'5' 仅本人、'2' 仅授权项目
@@ -175,6 +199,7 @@ const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' 
 
 export default {
   name: 'SubUser',
+  components: { Treeselect },
   data() {
     return {
       inviteOpen: false,
@@ -185,6 +210,10 @@ export default {
       total: 0,
       userList: [],
       tenantOptions: [],
+      deptOptions: [],
+      postOptions: [],
+      deptTouched: false,
+      postTouched: false,
       roleList: [],
       title: '',
       open: false,
@@ -199,7 +228,8 @@ export default {
         userName: undefined,
         phonenumber: undefined,
         status: undefined,
-        tenantId: undefined
+        tenantId: undefined,
+        deptId: undefined
       },
       rules: {
         tenantId: [{ required: true, message: '请选择所属租户', trigger: 'change' }],
@@ -246,9 +276,28 @@ export default {
     } else {
       this.loadRoles();
     }
+    this.loadDepts();
     this.getList();
   },
   methods: {
+    // 部门树：show=treeselect 返回 [{id,label,children}]；兼容返回平铺 deptId/parentId 行的情况
+    loadDepts() {
+      deptTreeselect().then(res => {
+        const d = res.data || [];
+        this.deptOptions = d.length && d[0].deptId !== undefined ? this.handleTree(d, 'deptId') : d;
+      }).catch(() => { this.deptOptions = []; });
+    },
+    deptNormalizer(node) {
+      if (node.children && !node.children.length) delete node.children;
+      return {
+        id: node.id !== undefined ? node.id : node.deptId,
+        label: node.label !== undefined ? node.label : node.deptName,
+        children: node.children
+      };
+    },
+    loadPosts(res) {
+      this.postOptions = (res && res.posts) || [];
+    },
     openInvite() {
       this.inviteOpen = true;
       this.invite = null;
@@ -307,7 +356,7 @@ export default {
       this.loading = true;
       // 只看子账号：显式限定 accountType=2（管理员列表默认含全部类型）
       const params = { ...this.queryParams, accountType: '2', 'orderBy[desc]': 'createTime' };
-      Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
+      Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === null || params[k] === '') delete params[k]; });
       listUser(params).then(res => {
         this.userList = res.rows || [];
         this.total = res.total || 0;
@@ -342,14 +391,20 @@ export default {
         roleId: undefined,
         status: '0',
         remark: undefined,
-        expireTime: undefined
+        expireTime: undefined,
+        deptId: undefined,
+        postIds: []
       };
+      this.deptTouched = false;
+      this.postTouched = false;
       this.resetForm('form');
     },
     handleAdd() {
       this.reset();
       this.title = '新增子账号';
       this.open = true;
+      this.postOptions = [];
+      getUser().then(res => this.loadPosts(res)).catch(() => {});
       if (!this.admin) this.loadRoles();
     },
     handleUpdate(row) {
@@ -367,8 +422,13 @@ export default {
           roleName: row.roleName,
           status: u.status,
           remark: u.remark,
-          expireTime: u.expireTime
+          expireTime: u.expireTime,
+          deptId: u.deptId ? u.deptId : undefined,
+          postIds: res.postIds || u.postIds || []
         };
+        this.deptTouched = false;
+        this.postTouched = false;
+        this.loadPosts(res);
         this.title = '修改子账号';
         this.open = true;
         if (this.admin) {
@@ -389,6 +449,9 @@ export default {
           status: f.status,
           remark: f.remark
         };
+        // 部门、岗位：新增时有选择才带；修改时动过才带，清空传 0 / []，没动过不带（表示不变）
+        if (f.userId ? this.deptTouched : f.deptId) body.deptId = f.deptId || 0;
+        if (f.userId ? this.postTouched : (f.postIds && f.postIds.length)) body.postIds = f.postIds || [];
         // 有效期：清空传 null（长期），仅管理员可编辑
         if (this.admin) body.expireTime = f.expireTime || null;
         this.submitting = true;
