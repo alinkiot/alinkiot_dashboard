@@ -133,7 +133,9 @@ export default {
   // 以下所有表单类样式加 !important：全局深色主题（theme-dark / dark-blue / green）里的 .el-input__inner、
   // .el-form、.el-checkbox__inner、.el-tabs__item.is-active 等规则本身带 !important 或更高优先级，不加会污染本页
   .el-loading-mask { background: rgba(6, 11, 26, .6) !important; }
-  .el-form { background: transparent !important; color: var(--txt) !important; }
+  // theme-dark.scss 在 .theme-dark / .theme-dark-blue / .theme-green 下把 .register-form 当卡片：
+  // 深色底（#0d1526 / #101e42 / #152a29）+ 阴影 + 12px 圆角 + 描边，表现为输入框背后一块深色底板。这里整块重置
+  .auth-shell & .el-form { background: transparent !important; color: var(--txt) !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
 
   // 表单：标签在上（参考页 label 24px 0 8px），输入框 12px 内边距、7px 圆角、底色同页面底色
   .el-form-item { margin: 0; }
@@ -195,7 +197,8 @@ export default {
   }
   // 深色主题全局把输入框组改成「外层整体描边、内部去边、append 透明底」，红框色也不同（#ff3b30）；
   // 这里用更高优先级恢复参考页的「输入框 + 后缀按钮」两段描边，错误态两段都标红
-  .auth-shell & .el-input-group { border: 0 !important; border-radius: 0 !important; }
+  .auth-shell & .el-input-group,
+  .auth-shell & .el-form-item.is-error .el-input-group { border: 0 currentColor !important; border-radius: 0 !important; }
   .auth-shell & .el-input-group > .el-input__inner { border: 1px solid var(--panel-br) !important; border-right: 1px solid var(--panel-br) !important; }
   .auth-shell & .el-input-group > .el-input__inner:hover,
   .auth-shell & .el-input-group > .el-input__inner:focus { border-color: rgba(64, 120, 255, .5) !important; }
@@ -230,7 +233,8 @@ export default {
   .el-button--text:hover, .el-button--text:focus { color: var(--cyan) !important; }
 
   // Tab：青色激活，细分隔线用面板描边色
-  .el-tabs__header { margin: 0; }
+  .el-tabs__header { margin: 0; border-color: currentColor !important; }
+  .el-checkbox, .el-checkbox__input { color: var(--sub) !important; }
   .el-tabs__nav-wrap::after { height: 1px; background-color: var(--panel-br); }
   .el-tabs__item { height: 36px; line-height: 36px; padding: 0 20px 0 0; font-size: 13px; color: var(--sub) !important; &.is-active { color: var(--cyan) !important; } &:hover { color: var(--txt) !important; } }
   .el-tabs__active-bar { background-color: var(--cyan); }
