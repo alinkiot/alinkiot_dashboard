@@ -83,7 +83,7 @@ export default {
 }
 .auth-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .auth-brand { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
-.auth-logo { width: 32px; height: 32px; flex: none; }
+.auth-logo { width: 46px; height: 46px; flex: none; display: block; }
 .auth-name { font-size: 34px; line-height: 1.3; font-weight: 750; color: var(--cyan); letter-spacing: 2px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .auth-layout {
   display: grid;
@@ -239,7 +239,7 @@ export default {
   .auth-card .el-form-item.reg-actions { margin-top: 14px; }
   .auth-card .el-checkbox { margin: 12px 0 12px !important; }
   .auth-name { font-size: 30px; }
-  .auth-logo { width: 32px; height: 32px; }
+  .auth-logo { width: 40px; height: 40px; }
   .auth-story h1 { margin: 12px 0; font-size: clamp(28px, 3.4vw, 44px); }
   .auth-features { margin-top: 20px; gap: 10px; }
 }
@@ -253,7 +253,7 @@ export default {
 @media (max-width: 760px) {
   .auth-shell { padding-left: 20px; padding-right: 20px; }
   .auth-name { font-size: 24px; letter-spacing: 1px; }
-  .auth-logo { width: 28px; height: 28px; }
+  .auth-logo { width: 32px; height: 32px; }
   .auth-main { overflow-y: auto; overflow-x: hidden; }
   .auth-layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 auto; max-width: 480px; }
   // 手机端隐藏左侧标题与要点，让表单卡一屏放下
