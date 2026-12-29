@@ -65,16 +65,16 @@
               ></el-switch>
             </template>
           </el-table-column>
-          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[3].visible" width="80">
+          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[4].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.deviceCount) }}</template>
           </el-table-column>
-          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[3].visible" width="80">
+          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[5].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.projectCount) }}</template>
           </el-table-column>
-          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[3].visible" width="160">
+          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[6].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[3].visible" width="160">
+          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[7].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
