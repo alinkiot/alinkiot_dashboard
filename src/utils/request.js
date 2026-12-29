@@ -173,13 +173,15 @@ function handle_request(res, code) {
   if (code === 401) {
     return handleUnauthorized(res)
   } else if (code === 403) {
+    // 优先显示后端返回的 msg（如系统管理员操作超级管理员专属菜单被拒）
+    const forbiddenMsg = (res.data && typeof res.data.msg === 'string' && res.data.msg) || '无权访问'
     // 无权访问：只提示，不跳转、不登出；短时间内多个请求同时 403 只弹一次
     const now = Date.now()
     if (now - lastForbiddenTime > 2000) {
       lastForbiddenTime = now
-      Message({ message: '无权访问', type: 'error' })
+      Message({ message: forbiddenMsg, type: 'error' })
     }
-    return Promise.reject(new Error('无权访问'))
+    return Promise.reject(new Error(forbiddenMsg))
   } else if (code === 500 || code === 400) {
     const err = formatError(res, msg);
     if(err){

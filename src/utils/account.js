@@ -49,3 +49,9 @@ export function isTenantOwner() {
 export function isSubAccount() {
   return getAccountType() === ACCOUNT_SUB;
 }
+
+// 是否系统管理员：roles 含 sysadmin 且不含 admin。部门/岗位接口只给项目管理员，系统管理员不能调
+export function isSysAdmin() {
+  const roles = (store.getters && store.getters.roles) || [];
+  return roles.includes('sysadmin') && !roles.includes('admin');
+}

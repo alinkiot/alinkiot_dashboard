@@ -12,7 +12,7 @@
       <el-form-item label="手机号" prop="phonenumber">
         <el-input v-model="queryParams.phonenumber" placeholder="请输入手机号" clearable @keyup.enter.native="handleQuery" />
       </el-form-item>
-      <el-form-item label="部门" prop="deptId">
+      <el-form-item v-if="!sysAdmin" label="部门" prop="deptId">
         <treeselect v-model="queryParams.deptId" :options="deptOptions" :normalizer="deptNormalizer" :show-count="false"
           placeholder="全部部门" style="width:200px" @input="handleQuery" />
       </el-form-item>
@@ -47,10 +47,10 @@
         <el-table-column label="昵称" prop="nickName" min-width="100" show-overflow-tooltip />
         <el-table-column label="手机号" prop="phonenumber" width="125" />
         <el-table-column label="角色" prop="roleName" min-width="110" show-overflow-tooltip />
-        <el-table-column label="部门" min-width="100" show-overflow-tooltip>
+        <el-table-column v-if="!sysAdmin" label="部门" min-width="100" show-overflow-tooltip>
           <template slot-scope="scope">{{ scope.row.deptName || '--' }}</template>
         </el-table-column>
-        <el-table-column label="岗位" min-width="110" show-overflow-tooltip>
+        <el-table-column v-if="!sysAdmin" label="岗位" min-width="110" show-overflow-tooltip>
           <template slot-scope="scope">{{ scope.row.postNames || '--' }}</template>
         </el-table-column>
         <el-table-column label="数据范围" width="110">
@@ -121,16 +121,16 @@
           </el-select>
           <div class="form-tip">数据范围由角色决定：全租户、仅本人、仅授权项目（需在项目详情里授权）。</div>
         </el-form-item>
-        <el-form-item label="部门" prop="deptId">
+        <el-form-item v-if="!sysAdmin" label="部门" prop="deptId">
           <treeselect v-model="form.deptId" :options="deptOptions" :normalizer="deptNormalizer" placeholder="选填，仅作标签"
             @input="deptTouched = true" />
         </el-form-item>
-        <el-form-item label="岗位" prop="postIds">
+        <el-form-item v-if="!sysAdmin" label="岗位" prop="postIds">
           <el-select v-model="form.postIds" multiple placeholder="选填，仅作标签" style="width:100%" @change="postTouched = true">
             <el-option v-for="p in postOptions" :key="p.postId" :label="p.postName" :value="p.postId"
               :disabled="p.status === '1'" />
           </el-select>
-          <div class="form-tip">部门、岗位只是给账号打标签，不影响权限和数据范围。</div>
+          <div v-if="!sysAdmin" class="form-tip">部门、岗位只是给账号打标签，不影响权限和数据范围。</div>
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
@@ -192,7 +192,7 @@ import { roleOptions, listTenantOwners, listUserProjects, getInvite, createInvit
 import { treeselect as deptTreeselect } from '@/api/system/dept';
 import Treeselect from '@riophae/vue-treeselect';
 import '@riophae/vue-treeselect/dist/vue-treeselect.css';
-import { isAdmin, isTenantOwner } from '@/utils/account';
+import { isAdmin, isTenantOwner, isSysAdmin } from '@/utils/account';
 
 // 角色数据范围取值（规格 2.5）：'1' 全租户、'5' 仅本人、'2' 仅授权项目
 const SCOPE_TEXT = { '1': '全租户', '5': '仅本人', '2': '仅授权项目' };
@@ -262,6 +262,9 @@ export default {
     admin() {
       return isAdmin();
     },
+    sysAdmin() {
+      return isSysAdmin();
+    },
     isOwner() {
       return isTenantOwner();
     },
@@ -276,7 +279,7 @@ export default {
     } else {
       this.loadRoles();
     }
-    this.loadDepts();
+    if (!this.sysAdmin) this.loadDepts();
     this.getList();
   },
   methods: {
@@ -404,7 +407,7 @@ export default {
       this.title = '新增子账号';
       this.open = true;
       this.postOptions = [];
-      getUser().then(res => this.loadPosts(res)).catch(() => {});
+      if (!this.sysAdmin) getUser().then(res => this.loadPosts(res)).catch(() => {});
       if (!this.admin) this.loadRoles();
     },
     handleUpdate(row) {
@@ -428,7 +431,7 @@ export default {
         };
         this.deptTouched = false;
         this.postTouched = false;
-        this.loadPosts(res);
+        if (!this.sysAdmin) this.loadPosts(res);
         this.title = '修改子账号';
         this.open = true;
         if (this.admin) {
