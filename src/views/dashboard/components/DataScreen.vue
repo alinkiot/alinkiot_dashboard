@@ -282,6 +282,8 @@ export default {
       isFullscreen: false,
       openSelector: false,
       project: null,
+      // 当前侧边栏路由对应的项目名（避免重复请求）
+      routesProject: undefined,
       allProjects: true,
       // 大屏选项目只按项目名称搜索，不提供公司搜索
       projectColumn: projectColumns({ searchCompany: false }),
@@ -716,6 +718,18 @@ export default {
       this.project = project
       this.allProjects = false
       this.fetchData()
+      this.refreshSidebarRoutes(project.name)
+    },
+
+    // 切换项目后重新拉取路由并刷新侧边栏（与 permission.js 首次加载同样的逻辑，不整页重载）；
+    // 「所有项目」按不带 project 刷新
+    refreshSidebarRoutes(projectName) {
+      if (this.isProjectLocked) return
+      if (this.routesProject === projectName) return
+      this.routesProject = projectName
+      this.$store.dispatch('GenerateRoutes', projectName).then(routes => {
+        this.$router.addRoutes(routes)
+      }).catch(() => {})
     },
 
     // 勾选「所有项目」：清掉具体项目并请求全部；取消勾选：等待选择具体项目
@@ -725,6 +739,7 @@ export default {
         this.project = null
         this.openSelector = false
         this.fetchData()
+        this.refreshSidebarRoutes(undefined)
       } else {
         this.allProjects = false
       }
