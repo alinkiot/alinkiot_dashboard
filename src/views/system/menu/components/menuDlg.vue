@@ -111,6 +111,7 @@ export default {
       if(this.addType === '0'){
         if(this.project){
           const form = { project: this.project.name, ...menu };
+          delete form.perms;
           addProjectMenu(form).then(response => {
             this.open = false;
             this.$modal.msgSuccess("新增成功");

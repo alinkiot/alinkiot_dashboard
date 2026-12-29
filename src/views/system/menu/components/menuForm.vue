@@ -119,7 +119,7 @@
               </span>
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="form.menuType !== 'M'">
+          <el-col :span="12" v-if="form.menuType !== 'M' && !hidePerms">
             <el-form-item>
               <permisTable v-if="canListPermission" :multiple="form.menuType === 'F'" :queryId="form.perms" @selectDone="selectDone" />
               <el-input v-else v-model="form.perms" placeholder="请输入权限字符" maxlength="100" />
@@ -219,6 +219,11 @@ export default {
     parentOptions: {
       type: Array,
       default: undefined
+    },
+    // 项目菜单不使用权限标识，隐藏该项
+    hidePerms: {
+      type: Boolean,
+      default: false
     }
   },
   data() {

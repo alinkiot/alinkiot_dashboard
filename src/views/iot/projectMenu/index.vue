@@ -41,7 +41,6 @@
       <el-table-column prop="project" label="项目" align="center" :show-overflow-tooltip="true"/>
       <el-table-column prop="orderNum" label="排序" width="60" align="center"/>
       <el-table-column prop="path" label="路由地址" align="center"/>
-      <el-table-column prop="perms" label="权限标识" :show-overflow-tooltip="true"/>
       <el-table-column prop="component" label="组件路径" :show-overflow-tooltip="true"/>
       <el-table-column prop="status" label="状态" width="80">
         <template slot-scope="scope">
@@ -72,7 +71,7 @@
         <InputTableSelect style="display: inline-block;" v-else showColumn="title" label="项目" table="project"
                           @selectDone="selectFormProject"/>
       </el-form>
-      <MenuForm :menu="menu" :parentId="menuParentId" :parentOptions="parentOptions" v-loading="routerLoading" @submit="submit" />
+      <MenuForm :menu="menu" :parentId="menuParentId" :parentOptions="parentOptions" :hidePerms="true" v-loading="routerLoading" @submit="submit" />
     </el-dialog>
   </div>
 </template>
@@ -218,6 +217,7 @@ export default {
       if (this.menu) {
         const data = { ...form, id: this.menu.id };
         delete data.menuId;
+        delete data.perms;
         updateProjectMenu(data).then(() => {
           this.open = false;
           this.$modal.msgSuccess("修改成功");
@@ -231,6 +231,7 @@ export default {
         const data = { ...form, project: this.formProject.name };
         delete data.menuId;
         delete data.id;
+        delete data.perms;
         addProjectMenu(data).then(() => {
           this.open = false;
           this.$modal.msgSuccess("新增成功");
