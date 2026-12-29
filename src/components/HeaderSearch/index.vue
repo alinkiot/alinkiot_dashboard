@@ -197,9 +197,18 @@ export default {
         const pindex = item.path.indexOf('http')
         window.open(item.path.substr(pindex, item.path.length), '_blank')
       } else {
-        this.$router.push(item.path)
+        this.$router.push(this.resolveProjectPath(item.path))
       }
       this.close()
+    },
+    // permission_routes 里项目模式的路径带 ':project' 占位（供 addRoutes 匹配），
+    // 不能直接跳转；换成地址栏真实项目前缀，与侧边栏（sidebarRouters）同一节点的链接一致
+    resolveProjectPath(p) {
+      const project = this.$route.params.project
+      if (project && /^\/:project(\/|$)/.test(p)) {
+        return '/' + project + p.slice('/:project'.length)
+      }
+      return p
     },
     initFuse(list) {
       this.fuse = new Fuse(list, {
