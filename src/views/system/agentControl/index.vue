@@ -9,6 +9,7 @@
     :risk-tips="riskTips"
     :help-tips="helpTips"
     :risk-notice="riskNotice"
+    :finish-disabled="secretHidden"
     @prev="prevStep"
     @next="nextStep"
   >
@@ -107,8 +108,10 @@
         title="接入凭证"
         :host="apiHost"
         :app-id="currentApp ? currentApp.appid : ''"
-        :secret="currentSecret"
+        :secret="secretHidden ? '' : currentSecret"
         :prompt="prompt"
+        :copy-disabled="secretHidden"
+        copy-disabled-reason="无权限查看应用密钥"
         :chips="chips"
         skill-name="uzyiot-api"
         @download-skill="downloadSkill('uzyiot-api')"
@@ -171,6 +174,10 @@ export default {
       return '允许查询数据，并可下发设备控制指令；' +
         (this.confirmControl ? '每条控制指令执行前必须先向我确认。' : '控制指令可直接执行，无需再次确认。')
     },
+    // 没有查看密钥权限的账号拿到的 secret 是 "***"
+    secretHidden() {
+      return !!this.currentApp && this.currentApp.secret === '***'
+    },
     prompt() {
       const app = this.currentApp || {}
       return [
@@ -179,15 +186,19 @@ export default {
         '在 skill 目录下新建 env.ini，内容如下：',
         'host=' + this.apiHost,
         'appId=' + (app.appid || ''),
-        'Secret=' + (app.secret || ''),
+        this.secretHidden ? '' : 'Secret=' + (app.secret || ''),
         '权限范围：' + this.scopeText,
         '登录后先确认所属项目和可访问的设备，然后等待我的指令。'
-      ].join('\n')
+      ].filter(line => line !== '').join('\n')
     }
   },
   methods: {
     nextStep() {
       if (this.currentStep === this.steps.length) {
+        if (this.secretHidden) {
+          this.$modal.msgWarning('无权限查看应用密钥')
+          return
+        }
         this.copyText(this.prompt, '已复制完整提示词（含凭证），请勿粘贴到公开群聊')
         return
       }

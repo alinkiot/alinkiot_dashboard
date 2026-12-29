@@ -37,8 +37,10 @@
         size="mini"
         type="primary"
         icon="el-icon-document-copy"
+        :disabled="copyDisabled"
         @click="copyPrompt"
       >复制完整提示词</el-button>
+      <span v-if="copyDisabled && copyDisabledReason" class="copy-disabled-tip">{{ copyDisabledReason }}</span>
       <el-button
         v-if="skillName"
         size="mini"
@@ -85,6 +87,14 @@ export default {
       default: ''
     },
     skillName: {
+      type: String,
+      default: ''
+    },
+    copyDisabled: {
+      type: Boolean,
+      default: false
+    },
+    copyDisabledReason: {
       type: String,
       default: ''
     },
@@ -181,6 +191,12 @@ export default {
   font-size: 12px;
   word-break: break-all;
 }
+.copy-disabled-tip {
+  margin: 0 8px;
+  font-size: 12px;
+  color: #e6a23c;
+}
+
 .prompt-wrap {
   border: 1px solid var(--ui-code-border);
   border-radius: 8px;
