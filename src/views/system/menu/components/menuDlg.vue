@@ -42,7 +42,7 @@
 <script>
 
 import MenuForm from "./menuForm.vue";
-import { addConfig } from "@/api/system/config";
+import { addProjectMenu } from "@/api/system/projectMenu";
 import {addMenu} from "@/api/system/menu";
 import InputTableSelect from "@/components/InputTableSelect/index.vue";
 
@@ -101,15 +101,8 @@ export default {
       console.log('创建菜单', menu);
       if(this.addType === '0'){
         if(this.project){
-          const form = {
-            project: this.project.name,
-            configKey: 'menu',
-            configName: menu.menuName,
-            remark: '项目专属菜单，个性化菜单',
-            configType: 'N',
-            configValue: JSON.stringify(menu)
-          };
-          addConfig(form).then(response => {
+          const form = { project: this.project.name, ...menu };
+          addProjectMenu(form).then(response => {
             this.open = false;
             this.$modal.msgSuccess("新增成功");
           });
