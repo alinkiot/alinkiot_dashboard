@@ -57,15 +57,15 @@
             <div class="card-body">
               <div class="card-info-list">
                 <div class="card-info-item" v-for="item in column" :key="item.key">
-                  <span class="card-info-label">{{ item.label }}</span>
+                  <span class="card-info-label"><i class="card-info-icon" :class="item.icon"></i>{{ item.label }}</span>
                   <span class="card-info-value">{{ getValue(project, item) || '-' }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label">管理员</span>
+                  <span class="card-info-label"><i class="card-info-icon el-icon-user"></i>管理员</span>
                   <span class="card-info-value">{{ ownerText(project) }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label">创建时间</span>
+                  <span class="card-info-label"><i class="card-info-icon el-icon-time"></i>创建时间</span>
                   <span class="card-info-value">{{ parseTime(project.createTime, '{y}-{m}-{d}') }}</span>
                 </div>
               </div>
@@ -349,8 +349,8 @@ export default {
     const project = this.$route.params.project;
     this.currProject = getProject(project);
     this.column = [
-      {label:'项目名称', key:'title', isSearch: true, regx: true},
-      {label:'所属公司', key:'company'}
+      {label:'项目', key:'title', isSearch: true, regx: true, icon:'el-icon-folder'},
+      {label:'公司', key:'company', icon:'el-icon-office-building'}
     ];
     this.getList();
   },
@@ -769,8 +769,11 @@ export default {
 }
 
 .card-info-label {
-  color: #86868b;
-  width: 70px;
+  color: var(--ui-text-secondary, #86868b);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  width: 92px;
   flex-shrink: 0;
 
   &::after {
@@ -778,8 +781,16 @@ export default {
   }
 }
 
+.card-info-icon {
+  flex-shrink: 0;
+  margin-right: 6px;
+  font-size: 15px;
+  color: currentColor;
+}
+
 .card-info-value {
-  color: #303133;
+  min-width: 0;
+  color: var(--ui-text-primary, #303133);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
