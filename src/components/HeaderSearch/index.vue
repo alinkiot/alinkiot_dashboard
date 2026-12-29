@@ -116,37 +116,11 @@ export default {
       }
       return this.quickList
     },
-    // 底部提示：按当前账号实际的菜单路由与权限生成，不写死位置
+    // 底部提示：有菜单编辑权限或项目菜单编辑权限才显示
     footerTip() {
-      const switchName = '快捷菜单' // 与 menuForm.vue 中开关的文案一致
-      const has = code => {
-        const perms = this.$store.getters.permissions || []
-        return perms.includes('*:*:*') || perms.includes(code)
-      }
-      const locate = comp => {
-        const walk = (routes, parents) => {
-          for (const r of routes || []) {
-            const title = r.meta && r.meta.title
-            const compPath = (r.meta && r.meta.component) || (typeof r.component === 'string' ? r.component : '')
-            if (compPath === comp && title) {
-              return parents.length ? parents[parents.length - 1] + ' → ' + title : title
-            }
-            const hit = r.children && walk(r.children, title ? parents.concat(title) : parents)
-            if (hit) return hit
-          }
-          return ''
-        }
-        return walk(this.routes, [])
-      }
-      if (has('system:menu:edit')) {
-        const loc = locate('system/menu/index')
-        if (loc) return `可在「${loc}」编辑菜单时开启${switchName}`
-      }
-      if (has('system:project_menu:edit')) {
-        const loc = locate('iot/projectMenu/index')
-        if (loc) return `可在「${loc}」编辑菜单时开启${switchName}`
-      }
-      return ''
+      const perms = this.$store.getters.permissions || []
+      const has = code => perms.includes('*:*:*') || perms.includes(code)
+      return has('system:menu:edit') || has('system:project_menu:edit') ? '可在系统菜单或项目菜单中设置快捷菜单' : ''
     },
     shortcutTitle() {
       return (this.isMac ? '⌘' : 'Ctrl') + ' + K 快速搜索'
