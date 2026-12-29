@@ -33,10 +33,14 @@
       <el-col :span="1.5">
         <el-button type="primary" icon="el-icon-plus" size="mini" @click="openForm()" v-hasPermi="['system:auth_device:add']">新增</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="!selection.length" @click="handleBatchDelete" v-hasPermi="['system:auth_device:remove']">删除</el-button>
+      </el-col>
       <right-toolbar :table="table" :showSearch.sync="showSearch" @queryTable="getList" />
     </el-row>
 
-    <el-table v-loading="loading" :data="tableList">
+    <el-table ref="authTable" v-loading="loading" :data="tableList" row-key="id" @selection-change="selection = $event">
+      <el-table-column type="selection" width="50" align="center" />
       <el-table-column label="产品" align="center" min-width="180" show-overflow-tooltip>
         <template slot-scope="scope"><el-button type="text" size="mini" @click="handleDetail(scope.row)">{{ productLabel(scope.row) }}</el-button></template>
       </el-table-column>
@@ -62,10 +66,9 @@
       <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width auth-ops" width="150">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width auth-ops" width="100">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-info" @click="handleDetail(scope.row)">详情</el-button>
-          <el-button size="mini" type="text" style="color:red;" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['system:auth_device:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -160,6 +163,7 @@ export default {
       showSearch: true,
       total: 0,
       tableList: [],
+      selection: [],
       queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined, authMode: undefined, transport: undefined },
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
@@ -297,6 +301,7 @@ export default {
         if (this.queryParams[k] !== undefined && this.queryParams[k] !== null && this.queryParams[k] !== '') q[k] = this.queryParams[k];
       });
       return queryObject(this.table, q).then(res => {
+        this.selection = [];
         this.tableList = (res && res.rows) || [];
         this.total = (res && res.total) || 0;
         // 后端没给 productName 时，按 id 补查产品名称
@@ -397,12 +402,20 @@ export default {
       const project = this.$route.params.project;
       this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id: rec.id, productId: rec.productId } });
     },
-    handleDelete(rec) {
-      this.$modal.confirm('确认删除设备授权「' + (rec.name || rec.id) + '」？删除后使用它接入的设备将无法登录。').then(() => {
-        return deleteAuth(rec.id).catch(e => { this.$modal.msgError(authErrorMessage(e).msg); throw e; });
-      }).then(() => {
-        this.$modal.msgSuccess('删除成功');
-        return this.getList();
+    handleBatchDelete() {
+      const rows = this.selection.slice();
+      if (!rows.length) return;
+      const label = r => r.name || r.id;
+      const shown = rows.slice(0, 5).map(r => '「' + label(r) + '」').join('、');
+      const more = rows.length > 5 ? ' 等 ' + rows.length + ' 条' : '';
+      this.$modal.confirm('确认删除选中的 ' + rows.length + ' 条设备授权：' + shown + more + '？删除后使用它们接入的设备将无法登录。').then(async () => {
+        const failed = [];
+        for (const r of rows) {
+          try { await deleteAuth(r.id); } catch (e) { failed.push(label(r) + '（' + authErrorMessage(e).msg + '）'); }
+        }
+        await this.getList();
+        if (!failed.length) this.$modal.msgSuccess('删除成功');
+        else this.$modal.msgError('删除失败 ' + failed.length + ' 条：' + failed.slice(0, 3).join('；') + (failed.length > 3 ? ' 等' : ''));
       }).catch(() => {});
     }
   }
