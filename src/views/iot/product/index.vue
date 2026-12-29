@@ -70,16 +70,14 @@
               <span v-if="item.createTime"><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
             </div>
             <div class="product-card__actions" @click.stop>
-              <a v-if="canDetail" class="product-card__more" @click.stop="handleUpdate(item)">查看详情 →</a>
-              <span v-else></span>
-              <div class="product-card__ops">
-                <button v-if="scopeSupported && canClone" type="button" class="product-card__op product-card__op--clone" @click.stop="handleClone(item)">克隆</button>
-                <el-tooltip v-if="canRemove" :disabled="canDelete(item)" :content="deleteTip(item)" placement="top">
-                  <span>
-                    <button type="button" class="product-card__op product-card__op--del" :disabled="!canDelete(item)" @click.stop="handleDelete(item)">删除</button>
-                  </span>
-                </el-tooltip>
-              </div>
+              <button v-if="canShowDelete(item)" type="button" class="product-card__op product-card__op--del" @click.stop="handleDelete(item)">删除</button>
+              <button v-if="canShowClone(item)" type="button" class="product-card__op product-card__op--clone" :disabled="cloning" @click.stop="handleClone(item)">克隆</button>
+              <el-tooltip v-if="canShowPublic(item)" :disabled="!publicTip(item)" :content="publicTip(item)" placement="top">
+                <span class="product-card__op-wrap">
+                  <button type="button" class="product-card__op product-card__op--public" :disabled="!!publicTip(item)" @click.stop="handleTogglePublic(item)">{{ item.scope === 'public' ? '取消公开' : '公开' }}</button>
+                </span>
+              </el-tooltip>
+              <button v-if="canDetail" type="button" class="product-card__op product-card__op--detail" @click.stop="handleUpdate(item)">详情</button>
             </div>
           </div>
         </el-col>
@@ -108,8 +106,8 @@ import { queryObject, delObject, createObject, updateObject } from "@/api/iot/ta
 import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
-import { isForeignPublic } from "@/views/iot/product/components/productShare";
-import { currentOwnerId, isOwnTenant } from "@/utils/account";
+import { isForeignPublic, hasScopeKey } from "@/views/iot/product/components/productShare";
+import { currentOwnerId, isOwnTenant, isAdmin } from "@/utils/account";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -133,6 +131,7 @@ export default {
       // 表格数据
       tableList: [],
       cloning: false,
+      toggling: false,
       // 弹出层标题
       title: "",
       // 是否显示弹出层
@@ -240,6 +239,37 @@ export default {
       }
     },
     isForeignPublic,
+    // 底部按钮显隐：权限串 + 他人的公共产品规则（管理员不受限；isForeignPublic 内已排除管理员与无 scope 字段的旧后端）
+    canShowDelete(row) {
+      return this.canRemove && !isForeignPublic(row);
+    },
+    canShowClone(row) {
+      return this.scopeSupported && this.canClone;
+    },
+    canShowPublic(row) {
+      return hasScopeKey(row) && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
+    },
+    // 非管理员不能把产品设为公共（与产品编辑表单一致），只能取消公开
+    publicTip(row) {
+      return row.scope !== 'public' && !isAdmin() ? '仅管理员可将产品设为公共' : '';
+    },
+    handleTogglePublic(row) {
+      if (this.toggling) return;
+      const toPublic = row.scope !== 'public';
+      const msg = toPublic
+        ? '是否确认公开产品"' + row.name + '"？公开后所有租户可见并可克隆该产品，但只有你和管理员能修改。'
+        : '是否确认取消公开产品"' + row.name + '"？取消后其他租户将看不到该产品（已克隆的产品不受影响）。';
+      this.$modal.confirm(msg).then(() => {
+        this.toggling = true;
+        return updateObject(this.table, {
+          id: row.id, name: row.name, nodeType: row.nodeType, category: row.category,
+          status: row.status, img: row.img, scope: toPublic ? 'public' : 'private'
+        });
+      }).then(() => {
+        this.$modal.msgSuccess(toPublic ? '已公开' : '已取消公开');
+        this.getList();
+      }).catch(() => {}).finally(() => { this.toggling = false; });
+    },
     canDelete(row) {
       return this.canRemove && !isForeignPublic(row);
     },
@@ -278,7 +308,7 @@ export default {
     handleDelete(row) {
       const ids = row.id;
       const table = this.table;
-      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？').then(function() {
+      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？删除后不可恢复。').then(function() {
         return delObject(table, ids);
       }).then(() => {
         this.getList();
@@ -381,49 +411,40 @@ export default {
 }
 .product-card__actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: stretch;
+  gap: 4px;
   height: 42px;
-  padding: 0 16px;
+  padding: 7px 8px;
   border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
   cursor: default;
 }
-.product-card__more {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--current-color, #409eff);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.product-card__ops {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  opacity: 1;
-  transition: opacity .15s;
-}
+.product-card__op-wrap { flex: 1 1 0; min-width: 0; display: flex; }
 .product-card__op {
+  flex: 1 1 0;
+  min-width: 0;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 2px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ui-text-secondary, #909399);
+  color: var(--ui-text-secondary, #606266);
   font-size: 13px;
   line-height: 28px;
+  text-align: center;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color .15s, background-color .15s;
   &:hover { background: var(--ui-surface-2, #f4f5f7); }
-  &--clone:hover { color: var(--current-color, #409eff); }
-  &--del { margin-left: 4px; color: var(--ui-danger-text, #f56c6c); opacity: .7; }
-  &--del:hover { opacity: 1; background: var(--ui-danger-bg, #fef0f0); }
-  &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); opacity: .6; cursor: not-allowed; background: transparent; }
+  &--clone:hover, &--public:hover { color: var(--current-color, #409eff); }
+  &--detail { color: var(--current-color, #409eff); font-weight: 500; }
+  &--del { color: var(--ui-danger-text, #f56c6c); }
+  &--del:hover { background: var(--ui-danger-bg, #fef0f0); }
+  &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); cursor: not-allowed; background: transparent; }
 }
-@media (min-width: 769px) {
-  .product-card .product-card__ops { opacity: .65; }
-  .product-card:hover .product-card__ops { opacity: 1; }
+@media (max-width: 768px) {
+  .product-card__op { font-size: 12px; }
 }
 .product-card__tags ::v-deep .product-card__tag {
   background: var(--ui-surface-2, #f4f4f5);
