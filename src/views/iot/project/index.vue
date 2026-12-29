@@ -57,16 +57,16 @@
             <div class="card-body">
               <div class="card-info-list">
                 <div class="card-info-item" v-for="item in column" :key="item.key">
-                  <span class="card-info-label"><i class="card-info-icon" :class="item.icon"></i>{{ item.label }}</span>
-                  <span class="card-info-value">{{ getValue(project, item) || '-' }}</span>
+                  <span class="card-info-label"><i class="card-info-icon" :class="item.icon"></i><span class="card-info-text">{{ item.label }}</span></span>
+                  <span class="card-info-value" :title="getValue(project, item) || '--'">{{ getValue(project, item) || '--' }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label"><i class="card-info-icon el-icon-user"></i>管理员</span>
-                  <span class="card-info-value">{{ ownerText(project) }}</span>
+                  <span class="card-info-label"><i class="card-info-icon el-icon-user"></i><span class="card-info-text">管理员</span></span>
+                  <span class="card-info-value" :title="ownerText(project) || '--'">{{ ownerText(project) || '--' }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label"><i class="card-info-icon el-icon-time"></i>创建时间</span>
-                  <span class="card-info-value">{{ parseTime(project.createTime, '{y}-{m}-{d}') }}</span>
+                  <span class="card-info-label"><i class="card-info-icon el-icon-time"></i><span class="card-info-text">创建时间</span></span>
+                  <span class="card-info-value" :title="parseTime(project.createTime, '{y}-{m}-{d}') || '--'">{{ parseTime(project.createTime, '{y}-{m}-{d}') || '--' }}</span>
                 </div>
               </div>
             </div>
@@ -773,23 +773,37 @@ export default {
   display: flex;
   align-items: center;
   white-space: nowrap;
-  width: 92px;
+  // 图标 16px + 间距 6px + 4 个字标签 + 冒号，所有行同宽，值从同一列开始
+  width: 84px;
   flex-shrink: 0;
 
   &::after {
     content: ':';
+    flex: 0 0 8px;
+    text-align: center;
   }
 }
 
 .card-info-icon {
-  flex-shrink: 0;
+  flex: 0 0 16px;
+  width: 16px;
   margin-right: 6px;
   font-size: 15px;
+  text-align: center;
   color: currentColor;
+}
+
+// 固定 4 字宽并两端对齐，「项目」「管理员」「创建时间」等宽
+.card-info-text {
+  flex: 0 0 4em;
+  width: 4em;
+  text-align: justify;
+  text-align-last: justify;
 }
 
 .card-info-value {
   min-width: 0;
+  padding-left: 6px;
   color: var(--ui-text-primary, #303133);
   flex: 1;
   overflow: hidden;
