@@ -48,6 +48,16 @@
               v-hasPermi="['system:user:add']"
             >新增</el-button>
           </el-col>
+          <el-col :span="1.5">
+            <el-button
+              type="primary"
+              plain
+              icon="el-icon-plus"
+              size="mini"
+              @click="handleSubAdd"
+              v-hasPermi="['system:user:add']"
+            >新增子账号</el-button>
+          </el-col>
           <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
         </el-row>
 
@@ -119,14 +129,9 @@
 
     <!-- 添加或修改用户配置对话框 -->
     <el-dialog :title="title" :visible.sync="open" width="600px" custom-class="user-info-dialog" append-to-body @closed="onDialogClosed">
-      <el-switch
-        v-if="viewMode && open"
-        v-model="editing"
-        class="edit-switch"
-        active-text="编辑"
-        v-hasPermi="['system:user:edit']"
-        @change="onEditToggle"
-      ></el-switch>
+      <el-tooltip v-if="viewMode && open && canEdit" :content="editing ? '取消编辑' : '编辑'" placement="top">
+        <el-button class="edit-icon-btn" :class="{ 'is-active': editing }" circle icon="el-icon-edit" @click="toggleEdit"></el-button>
+      </el-tooltip>
       <el-form v-if="viewMode && !editing" class="readonly-form" label-width="90px">
         <el-form-item label="用户名称">{{ dash(viewData.userName) }}</el-form-item>
         <el-form-item label="用户昵称">{{ dash(viewData.nickName) }}</el-form-item>
@@ -200,7 +205,7 @@
       <div slot="footer" class="dialog-footer">
         <template v-if="!viewMode || editing">
           <el-button type="primary" :loading="submitting" @click="submitForm">{{ viewMode ? '保 存' : '确 定' }}</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <el-button @click="viewMode ? exitEdit() : cancel()">取 消</el-button>
         </template>
         <el-button v-else @click="cancel">关 闭</el-button>
       </div>
@@ -208,9 +213,6 @@
 
     <!-- 查看子账号（只读） -->
     <el-dialog :title="'子账号：' + subTenantName" :visible.sync="subOpen" width="1000px" custom-class="sub-account-dialog" append-to-body>
-      <div class="sub-toolbar">
-        <el-button type="primary" plain icon="el-icon-plus" size="mini" v-hasPermi="['system:user:add']" @click="handleSubAdd">新增子账号</el-button>
-      </div>
       <el-table v-loading="subLoading" :data="subList" max-height="420">
         <el-table-column label="用户名称" align="center" prop="userName" min-width="110" :show-overflow-tooltip="true" />
         <el-table-column label="用户昵称" align="center" prop="nickName" min-width="110" :show-overflow-tooltip="true" />
@@ -232,6 +234,13 @@
         <el-table-column label="到期时间" align="center" width="170">
           <template slot-scope="scope">{{ fmtTime(scope.row.expireTime) }}</template>
         </el-table-column>
+        <el-table-column v-if="canEdit" label="操作" align="center" width="70" fixed="right">
+          <template slot-scope="scope">
+            <el-tooltip content="编辑" placement="top">
+              <el-button class="row-edit-btn" type="text" icon="el-icon-edit" @click="handleSubEdit(scope.row)"></el-button>
+            </el-tooltip>
+          </template>
+        </el-table-column>
       </el-table>
       <pagination
         v-show="subTotal>0"
@@ -242,11 +251,22 @@
       />
     </el-dialog>
 
-    <!-- 新增子账号（系统管理员替项目管理员建） -->
+    <!-- 新增子账号（系统管理员替项目管理员建，独立弹窗） -->
     <el-dialog title="新增子账号" :visible.sync="subAddOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false" @closed="resetSubAdd">
-      <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="90px">
-        <el-form-item label="所属项目管理员">
-          <span>{{ subTenantName }}</span>
+      <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="110px">
+        <el-form-item label="所属项目管理员" prop="tenantId">
+          <el-select
+            v-model="subForm.tenantId"
+            filterable
+            remote
+            :remote-method="searchOwners"
+            :loading="ownerLoading"
+            placeholder="输入用户名或昵称搜索"
+            style="width:100%"
+            @change="onOwnerChange"
+          >
+            <el-option v-for="o in ownerOptions" :key="o.userId" :label="ownerLabel(o)" :value="o.userId" />
+          </el-select>
         </el-form-item>
         <el-form-item label="用户名" prop="userName">
           <el-input v-model="subForm.userName" placeholder="请输入用户名" maxlength="20" />
@@ -261,7 +281,7 @@
           <el-input v-model="subForm.password" type="password" placeholder="请输入密码" maxlength="20" show-password />
         </el-form-item>
         <el-form-item label="角色" prop="roleId">
-          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" placeholder="请选择角色" style="width:100%">
+          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" :disabled="!subForm.tenantId" :placeholder="subForm.tenantId ? '请选择角色' : '请先选择所属项目管理员'" style="width:100%">
             <el-option v-for="r in subRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
           </el-select>
           <div v-if="subRoleEmpty" class="form-tip" style="color:#f56c6c">该项目管理员还没有角色,请先创建</div>
@@ -280,6 +300,38 @@
       <div slot="footer" class="dialog-footer">
         <el-button type="primary" :loading="subSubmitting" :disabled="subRoleEmpty" @click="submitSubAdd">确 定</el-button>
         <el-button @click="subAddOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
+    <!-- 编辑子账号（从子账号列表行右侧编辑图标进入，打开即为编辑态） -->
+    <el-dialog title="编辑子账号" :visible.sync="subEditOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false">
+      <el-form ref="subEditForm" :model="subEditForm" :rules="subEditRules" label-width="90px" v-loading="subEditLoading">
+        <el-form-item label="用户名">{{ subEditForm.userName }}</el-form-item>
+        <el-form-item label="昵称" prop="nickName">
+          <el-input v-model="subEditForm.nickName" placeholder="请输入昵称" maxlength="30" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phonenumber">
+          <el-input v-model="subEditForm.phonenumber" placeholder="选填，手机号全局唯一" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="subEditForm.roleId" placeholder="请选择角色" style="width:100%">
+            <el-option v-for="r in subEditRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-radio-group v-model="subEditForm.status">
+            <el-radio label="0">正常</el-radio>
+            <el-radio label="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="到期时间">
+          <el-date-picker v-model="subEditForm.expireTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss"
+            placeholder="不填为长期有效" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" :loading="subEditSubmitting" :disabled="subEditLoading" @click="submitSubEdit">保 存</el-button>
+        <el-button @click="subEditOpen = false">取 消</el-button>
       </div>
     </el-dialog>
 
@@ -323,7 +375,22 @@ export default {
       subRoleLoading: false,
       subRoleList: [],
       subForm: {},
+      ownerOptions: [],
+      ownerLoading: false,
+      ownerSeq: 0,
+      // 编辑子账号
+      subEditOpen: false,
+      subEditLoading: false,
+      subEditSubmitting: false,
+      subEditForm: {},
+      subEditRoleList: [],
+      subEditRules: {
+        nickName: [{ required: true, message: '昵称不能为空', trigger: 'blur' }],
+        phonenumber: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }],
+        roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
+      },
       subRules: {
+        tenantId: [{ required: true, message: '请选择所属项目管理员', trigger: 'change' }],
         userName: [
           { required: true, message: '用户名不能为空', trigger: 'blur' },
           { min: 2, max: 20, message: '用户名长度必须介于 2 和 20 之间', trigger: 'blur' }
@@ -397,7 +464,19 @@ export default {
       return this.subRoleList.filter(r => r.status !== '1').map(r => ({ roleId: r.roleId, label: r.roleName }));
     },
     subRoleEmpty() {
-      return this.subAddOpen && !this.subRoleLoading && this.subRoleChoices.length === 0;
+      return this.subAddOpen && !!this.subForm.tenantId && !this.subRoleLoading && this.subRoleChoices.length === 0;
+    },
+    subEditRoleChoices() {
+      const cur = this.subEditForm.roleId;
+      const list = this.subEditRoleList.filter(r => r.status !== '1' || r.roleId === cur)
+        .map(r => ({ roleId: r.roleId, label: r.status === '1' ? r.roleName + '（已停用）' : r.roleName }));
+      if (cur !== undefined && cur !== null && !list.some(r => r.roleId === cur)) {
+        list.push({ roleId: cur, label: this.subEditForm.roleName || ('#' + cur) });
+      }
+      return list;
+    },
+    canEdit() {
+      return this.$auth.hasPermi('system:user:edit');
     }
   },
   created() {
@@ -408,12 +487,18 @@ export default {
       const hit = (list || []).find(d => d.value === v);
       return hit ? hit.label : this.dash(v);
     },
-    onEditToggle(on) {
-      if (!on) {
-        // 关闭编辑：丢弃未保存修改，表单回到原值
-        this.fillForm(this.viewData);
-        this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
+    toggleEdit() {
+      if (this.editing) {
+        this.exitEdit();
+      } else {
+        this.editing = true;
       }
+    },
+    // 退出编辑：丢弃未保存修改，表单回到原值，回到只读
+    exitEdit() {
+      this.editing = false;
+      this.fillForm(this.viewData);
+      this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
     },
     onDialogClosed() {
       this.editing = false;
@@ -509,20 +594,106 @@ export default {
         this.subTotal = res.total || 0;
       }).catch(() => {}).finally(() => { this.subLoading = false; });
     },
-    /** 新增子账号：角色取该项目管理员的租户角色 */
-    handleSubAdd() {
-      this.resetSubAdd();
-      this.subAddOpen = true;
+    ownerLabel(o) {
+      return o.nickName && o.nickName !== o.userName ? o.userName + '（' + o.nickName + '）' : o.userName;
+    },
+    // 项目管理员远程搜索：与主列表同接口（accountType=1），按用户名、昵称各查一次合并
+    searchOwners(keyword) {
+      const seq = ++this.ownerSeq;
+      this.ownerLoading = true;
+      const base = { pageNum: 1, pageSize: 20, accountType: 1, status: '0' };
+      const kw = (keyword || '').trim();
+      const reqs = kw
+        ? [listUser({ ...base, userName: kw }), listUser({ ...base, nickName: kw })]
+        : [listUser(base)];
+      Promise.all(reqs.map(r => r.catch(() => ({ rows: [] })))).then(rs => {
+        if (seq !== this.ownerSeq) return;
+        const map = {};
+        const out = [];
+        rs.forEach(r => (r.rows || []).forEach(u => { if (!map[u.userId]) { map[u.userId] = 1; out.push(u); } }));
+        // 保留已选项，避免换搜索词后已选值显示成数字
+        const cur = this.subForm.tenantId;
+        if (cur && !map[cur]) {
+          const old = this.ownerOptions.find(o => o.userId === cur);
+          if (old) out.unshift(old);
+        }
+        this.ownerOptions = out;
+      }).finally(() => { if (seq === this.ownerSeq) this.ownerLoading = false; });
+    },
+    // 换项目管理员：清空已选角色并重新加载
+    onOwnerChange(tenantId) {
+      this.subForm.roleId = undefined;
+      this.subRoleList = [];
+      if (!tenantId) return;
       this.subRoleLoading = true;
-      roleOptions({ tenantId: this.subQuery.tenantId }).then(res => {
+      roleOptions({ tenantId }).then(res => {
+        if (this.subForm.tenantId !== tenantId) return;
         this.subRoleList = res.data || [];
       }).catch(() => { this.subRoleList = []; }).finally(() => { this.subRoleLoading = false; });
     },
+    /** 新增子账号（主列表工具栏进入） */
+    handleSubAdd() {
+      this.resetSubAdd();
+      this.subAddOpen = true;
+      this.searchOwners('');
+    },
     resetSubAdd() {
-      this.subForm = { userName: undefined, nickName: undefined, phonenumber: undefined, password: undefined, roleId: undefined, status: '0', expireTime: undefined };
+      this.subForm = { tenantId: undefined, userName: undefined, nickName: undefined, phonenumber: undefined, password: undefined, roleId: undefined, status: '0', expireTime: undefined };
       this.subRoleList = [];
       this.subRoleLoading = false;
       this.$nextTick(() => { this.$refs.subAddForm && this.$refs.subAddForm.clearValidate(); });
+    },
+    /** 编辑子账号：字段与子账号管理页修改一致（昵称、手机号、角色、状态、到期时间），其余字段原样带回 */
+    handleSubEdit(row) {
+      this.subEditForm = { userId: row.userId, userName: row.userName, roleName: row.roleName };
+      this.subEditRoleList = [];
+      this.subEditOpen = true;
+      this.subEditLoading = true;
+      this.$nextTick(() => { this.$refs.subEditForm && this.$refs.subEditForm.clearValidate(); });
+      const tenantId = row.tenantId || this.subQuery.tenantId;
+      Promise.all([
+        getUser(row.userId),
+        roleOptions({ tenantId }).catch(() => ({ data: [] }))
+      ]).then(([res, roles]) => {
+        const u = res.data || {};
+        const pick = k => (u[k] !== undefined && u[k] !== null ? u[k] : row[k]);
+        this.subEditRoleList = roles.data || [];
+        this.subEditForm = {
+          userId: row.userId,
+          userName: pick('userName'),
+          nickName: pick('nickName'),
+          phonenumber: pick('phonenumber'),
+          email: pick('email'),
+          remark: pick('remark'),
+          roleId: u.roleId !== undefined ? u.roleId : row.roleId,
+          roleName: row.roleName,
+          status: pick('status'),
+          expireTime: pick('expireTime') || undefined
+        };
+      }).catch(() => { this.subEditOpen = false; }).finally(() => { this.subEditLoading = false; });
+    },
+    submitSubEdit() {
+      this.$refs.subEditForm.validate(valid => {
+        if (!valid) return;
+        const f = this.subEditForm;
+        const body = {
+          userId: f.userId,
+          userName: f.userName,
+          nickName: f.nickName,
+          phonenumber: f.phonenumber,
+          email: f.email,
+          roleId: f.roleId,
+          status: f.status,
+          remark: f.remark,
+          expireTime: f.expireTime || null
+        };
+        this.subEditSubmitting = true;
+        updateUser(body).then(() => {
+          this.$modal.msgSuccess('修改成功');
+          this.subEditOpen = false;
+          this.getSubList();
+        }).catch(() => {}).finally(() => { this.subEditSubmitting = false; });
+      });
     },
     submitSubAdd() {
       this.$refs.subAddForm.validate(valid => {
@@ -538,16 +709,18 @@ export default {
           status: f.status,
           expireTime: f.expireTime || null,
           accountType: '2',
-          tenantId: this.subQuery.tenantId
+          tenantId: f.tenantId
         };
         this.subSubmitting = true;
         // 失败 msg（含 403）由请求拦截器弹出，这里不重复提示
         addUser(body).then(() => {
           this.$modal.msgSuccess('新增成功');
           this.subAddOpen = false;
-          this.subQuery.pageNum = 1;
-          this.getSubList();
           this.getList();
+          if (this.subOpen) {
+            this.subQuery.pageNum = 1;
+            this.getSubList();
+          }
         }).catch(() => {}).finally(() => { this.subSubmitting = false; });
       });
     },
@@ -660,16 +833,26 @@ export default {
 .user-info-dialog {
   max-width: 95%;
 }
-.user-info-dialog .edit-switch {
+.user-info-dialog .edit-icon-btn {
   position: absolute;
-  top: 18px;
-  right: 56px;
+  top: 12px;
+  right: 52px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  z-index: 1;
+}
+.user-info-dialog .edit-icon-btn.is-active {
+  color: var(--current-color, #0071e3);
+  border-color: var(--current-color, #0071e3);
+}
+.sub-account-dialog .row-edit-btn {
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 16px;
 }
 .readonly-form .el-form-item {
   margin-bottom: 8px;
   word-break: break-all;
-}
-.sub-toolbar {
-  margin-bottom: 10px;
 }
 </style>
