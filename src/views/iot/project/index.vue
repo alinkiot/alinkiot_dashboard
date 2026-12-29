@@ -45,7 +45,7 @@
                 </div>
                 <div class="card-header-info">
                   <span class="card-header-title" @click="handleUpdate(project)">{{ project.title }}</span>
-                  <span class="card-header-name">{{ project.name }}</span>
+                  <span class="card-header-name" :title="project.name || undefined">{{ project.name }}</span>
                 </div>
               </div>
               <template v-if="currProject===project.name">
@@ -716,6 +716,7 @@ export default {
 .card-header-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -737,6 +738,10 @@ export default {
   font-size: 12px;
   color: #86868b;
   margin-top: 2px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-badge {
