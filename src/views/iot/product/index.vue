@@ -141,7 +141,7 @@ export default {
         pageNum: 1,
         pageSize: 10,
         // 查看范围：all 所有的，mine 只看我的（按产品 owner 过滤）
-        scope: "mine"
+        scope: "all"
       },
       // 表单参数
       form: {}
