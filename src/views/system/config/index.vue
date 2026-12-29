@@ -57,7 +57,7 @@
       <div class="config-select">
         <el-select v-model="queryParams.configKey" placeholder="请选择设置分类" @change="handleMenuSelect">
           <el-option
-            v-for="dict in dict.type.iot_sys_config"
+            v-for="dict in configTypeOptions"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -69,7 +69,7 @@
           :default-active="queryParams.configKey"
           @select="handleMenuSelect">
           <el-menu-item
-            v-for="dict in dict.type.iot_sys_config"
+            v-for="dict in configTypeOptions"
             :key="dict.value"
             :index="dict.value">
             <i :class="getConfigIcon(dict.value)"></i>
@@ -161,7 +161,6 @@
         <SiteInfoDialog :form="form" :project="project" @submit="submitForm" v-else-if="form.configKey === 'site_info'" />
         <TdengineDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'tdengine'" />
         <RedisDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'redis'" />
-        <MenuDlg :form="form" @submit="submitForm" v-else-if="form.configKey === 'menu'" />
         <ThemeDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'layout_setting'" />
         <MysqlDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'mysql'" />
         <AiDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'ai'" />
@@ -194,7 +193,6 @@ import ImagePreview from "@/components/ImagePreview/index.vue";
 import WxMiniDialog from "./components/wxMiniDialog.vue";
 import TdengineDialog from "./components/tdDialog.vue";
 import RedisDialog from "./components/redisDialog.vue";
-import MenuDlg from "./components/menuDialog.vue";
 import CommForm from "@/views/system/config/components/commForm.vue";
 import ThemeDialog from "@/views/system/config/components/themeDialog.vue";
 import MysqlDialog from "@/views/system/config/components/mysqlDialog.vue";
@@ -214,7 +212,6 @@ export default {
     WxMiniDialog,
     TdengineDialog,
     RedisDialog,
-    MenuDlg,
     CommForm,
     MysqlDialog,
     AiDialog
@@ -271,6 +268,11 @@ export default {
     canSaveConfig() {
       return checkPermi([this.form && this.form.configId ? 'system:config:edit' : 'system:config:add']);
     },
+    // 项目菜单已迁到「项目菜单」页，设置分类里不再展示 menu
+    configTypeOptions() {
+      const list = (this.dict.type.iot_sys_config || []);
+      return list.filter(item => item.value !== 'menu');
+    },
     title() {
       const key = this.form.configKey
       if(key){
@@ -283,8 +285,9 @@ export default {
   },
   watch: {
     'dict.type.iot_sys_config'(val) {
-      if (val && val.length > 0 && !this.queryParams.configKey) {
-        this.queryParams.configKey = val[0].value;
+      const options = (val || []).filter(item => item.value !== 'menu');
+      if (options.length > 0 && !this.queryParams.configKey) {
+        this.queryParams.configKey = options[0].value;
         this.getList();
       }
     },
