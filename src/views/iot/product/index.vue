@@ -267,8 +267,8 @@ export default {
       if (this.toggling) return;
       const toPublic = row.scope !== 'public';
       const msg = toPublic
-        ? '是否确认公开产品"' + row.name + '"？公开后所有租户可见并可克隆该产品，但只有你和管理员能修改。'
-        : '是否确认取消公开产品"' + row.name + '"？取消后其他租户将看不到该产品（已克隆的产品不受影响）。';
+        ? '是否确认公开产品"' + row.name + '"？公开后所有账号都能看到并克隆这个产品；只有创建者、所属项目管理员和超级管理员可以再修改公开状态。'
+        : '是否确认取消公开产品"' + row.name + '"？取消公开后，其他项目管理员将看不到这个产品。';
       this.$modal.confirm(msg).then(() => {
         this.toggling = true;
         return updateObject(this.table, {
@@ -295,10 +295,6 @@ export default {
     deviceCount(row) {
       const v = [row.deviceCount, row.deviceNum, row.device_count].find(x => x !== undefined && x !== null && x !== '');
       return v === undefined ? null : v;
-    },
-    // 他人的公共产品（管理员也能看到所有者名称）
-    isOthersPublic(row) {
-      return row.scope === 'public' && row.owner !== undefined && row.owner !== null && !isOwnTenant(row.owner);
     },
     /** 克隆按钮操作：成功后进入新产品详情 */
     handleClone(row) {
