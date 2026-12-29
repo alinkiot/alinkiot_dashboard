@@ -19,11 +19,13 @@
         <el-form-item label="添加至">
           <el-select v-model="addType" placeholder="请选择">
            <el-option
+             v-if="canProjectMenu"
              key="0"
              label="项目菜单"
              value="0">
            </el-option>
            <el-option
+             v-if="canGlobalMenu"
              key="1"
              label="全局菜单"
              value="1">
@@ -45,6 +47,7 @@ import MenuForm from "./menuForm.vue";
 import { addProjectMenu } from "@/api/system/projectMenu";
 import {addMenu} from "@/api/system/menu";
 import InputTableSelect from "@/components/InputTableSelect/index.vue";
+import { checkPermi } from "@/utils/permission";
 
 export default {
   components: {InputTableSelect, MenuForm },
@@ -74,7 +77,13 @@ export default {
       project: undefined
     }
   },
+  computed: {
+    canProjectMenu() { return checkPermi(['system:project_menu:add']) },
+    canGlobalMenu() { return checkPermi(['system:menu:add']) }
+  },
   created() {
+    // 默认选中第一个有权限的选项
+    this.addType = this.canProjectMenu ? "0" : (this.canGlobalMenu ? "1" : "0");
   },
   methods: {
     selectProjectDone(project) {

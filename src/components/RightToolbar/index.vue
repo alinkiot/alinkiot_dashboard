@@ -10,7 +10,7 @@
       <el-tooltip class="item" effect="dark" content="批量导入" placement="top" v-if="canImport">
         <el-button size="mini" circle icon="el-icon-upload" @click="handleImport()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" content="保存此查询到菜单，方便直接进入" placement="top" v-hasPermi="['system:config:add']" v-if="component">
+      <el-tooltip class="item" effect="dark" content="保存此查询到菜单，方便直接进入" placement="top" v-hasPermi="['system:project_menu:add', 'system:menu:add']" v-if="component">
         <MenuDlg :component="component" :query='menuQuery' />
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="自动刷新" placement="top">
