@@ -86,11 +86,10 @@
           <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
         </el-row>
 
-        <div class="table-scroll">
-        <el-table v-loading="loading" :data="userList" style="min-width: 1500px" @selection-change="handleSelectionChange">
+                <el-table v-loading="loading" :data="userList" @selection-change="handleSelectionChange">
           <el-table-column type="selection" width="50" align="center" />
-          <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" :show-overflow-tooltip="true" />
-          <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" :show-overflow-tooltip="true" />
+          <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" min-width="110" :show-overflow-tooltip="true" />
+          <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
           <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[3].visible" width="120">
             <template slot-scope="scope">{{ dash(scope.row.phonenumber) }}</template>
           </el-table-column>
@@ -133,7 +132,8 @@
             label="操作"
             align="center"
             width="300"
-            class-name="small-padding fixed-width"
+            fixed="right"
+            class-name="small-padding fixed-width table-op-col"
           >
             <template slot-scope="scope" v-if="scope.row.userId !== 1">
               <el-button
@@ -159,7 +159,6 @@
             </template>
           </el-table-column>
         </el-table>
-        </div>
 
         <pagination
           v-show="total>0"
@@ -236,26 +235,26 @@
     </el-dialog>
 
     <!-- 查看子账号（只读） -->
-    <el-dialog :title="'子账号：' + subTenantName" :visible.sync="subOpen" width="1000px" append-to-body>
+    <el-dialog :title="'子账号：' + subTenantName" :visible.sync="subOpen" width="1000px" custom-class="sub-account-dialog" append-to-body>
       <el-table v-loading="subLoading" :data="subList" max-height="420">
-        <el-table-column label="用户名称" align="center" prop="userName" :show-overflow-tooltip="true" />
-        <el-table-column label="用户昵称" align="center" prop="nickName" :show-overflow-tooltip="true" />
-        <el-table-column label="角色" align="center" :show-overflow-tooltip="true">
+        <el-table-column label="用户名称" align="center" prop="userName" min-width="110" :show-overflow-tooltip="true" />
+        <el-table-column label="用户昵称" align="center" prop="nickName" min-width="110" :show-overflow-tooltip="true" />
+        <el-table-column label="角色" align="center" min-width="120" :show-overflow-tooltip="true">
           <template slot-scope="scope">{{ dash(scope.row.roleName) }}</template>
         </el-table-column>
-        <el-table-column label="部门" align="center" :show-overflow-tooltip="true">
+        <el-table-column label="部门" align="center" min-width="120" :show-overflow-tooltip="true">
           <template slot-scope="scope">{{ dash(scope.row.deptName) }}</template>
         </el-table-column>
-        <el-table-column label="岗位" align="center" :show-overflow-tooltip="true">
+        <el-table-column label="岗位" align="center" min-width="110" :show-overflow-tooltip="true">
           <template slot-scope="scope">{{ dash(scope.row.postNames) }}</template>
         </el-table-column>
         <el-table-column label="状态" align="center" width="70">
           <template slot-scope="scope">{{ scope.row.status === '0' ? '正常' : (scope.row.status === '1' ? '停用' : '--') }}</template>
         </el-table-column>
-        <el-table-column label="最后登录" align="center" width="160">
+        <el-table-column label="最后登录" align="center" width="170">
           <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
         </el-table-column>
-        <el-table-column label="到期时间" align="center" width="160">
+        <el-table-column label="到期时间" align="center" width="170">
           <template slot-scope="scope">{{ fmtTime(scope.row.expireTime) }}</template>
         </el-table-column>
       </el-table>
@@ -584,10 +583,6 @@ export default {
 </script>
 
 <style scoped>
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
-}
 .form-tip {
   font-size: 12px;
   line-height: 1.5;
@@ -599,5 +594,12 @@ export default {
 .search-form ::v-deep .el-input,
 .search-form ::v-deep .el-select {
   width: 200px;
+}
+</style>
+
+<style>
+/* 子账号弹窗：窄屏不超出视口 */
+.sub-account-dialog {
+  max-width: 95%;
 }
 </style>
