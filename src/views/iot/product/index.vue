@@ -63,7 +63,8 @@
               <div class="product-card__tags">
                 <el-tag size="mini" effect="plain" class="product-card__tag product-card__tag--type" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
               </div>
-              <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
+              <div class="product-card__owner" :title="creatorText(item)"><i class="el-icon-user"></i>创建者：<span class="product-card__owner-text">{{ creatorText(item) }}</span></div>
+              <div v-if="admin" class="product-card__owner" :title="item.ownerName || '--'"><i class="el-icon-office-building"></i>所属：<span class="product-card__owner-text">{{ item.ownerName || '--' }}</span></div>
             </div>
             <div class="product-card__stat" v-if="deviceCount(item) !== null || item.createTime">
               <span v-if="deviceCount(item) !== null"><i class="el-icon-s-platform"></i>{{ deviceCount(item) }} 台设备</span>
@@ -160,6 +161,9 @@ export default {
       return this.$auth.hasPermi('system:product:add');
     },
     // 后端有 scope 列时，列表行带 scope 键；没有（青云、青云2）则不显示克隆
+    admin() {
+      return isAdmin();
+    },
     scopeSupported() {
       return this.tableList.some(r => Object.prototype.hasOwnProperty.call(r, 'scope'));
     }
@@ -247,11 +251,17 @@ export default {
       return this.scopeSupported && this.canClone;
     },
     canShowPublic(row) {
-      return hasScopeKey(row) && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
+      // 旧后端没有 canSetScope 字段时不显示公开按钮
+      return hasScopeKey(row) && row.canSetScope !== undefined && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
     },
-    // 非管理员不能把产品设为公共（与产品编辑表单一致），只能取消公开
+    // 公开按钮是否可点由后端 canSetScope 决定（创建者、所属项目管理员、root 为 true）
     publicTip(row) {
-      return row.scope !== 'public' && !isAdmin() ? '仅管理员可将产品设为公共' : '';
+      return row.canSetScope === true ? '' : '只有产品创建者或所属项目管理员可以设置公开';
+    },
+    // 创建者显示：无创建者的他人公共产品显示「公共产品」，其它为空显示「--」
+    creatorText(row) {
+      if (row.creatorName) return row.creatorName;
+      return isForeignPublic(row) && row.scope === 'public' ? '公共产品' : '--';
     },
     handleTogglePublic(row) {
       if (this.toggling) return;
@@ -398,7 +408,8 @@ export default {
   text-overflow: ellipsis;
 }
 .product-card__tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.product-card__owner { margin-top: 8px; font-size: 12px; color: var(--ui-text-tertiary, #909399); i { margin-right: 4px; } }
+.product-card__owner { margin-top: 6px; font-size: 12px; color: var(--ui-text-tertiary, #909399); display: flex; align-items: center; min-width: 0; i { margin-right: 4px; } }
+.product-card__owner-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .product-card__stat {
   display: flex;
   justify-content: space-between;
