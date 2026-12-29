@@ -68,25 +68,22 @@
               ></el-switch>
             </template>
           </el-table-column>
-          <el-table-column label="子账号数" align="center" key="subCount" v-if="columns[5].visible" width="90">
-            <template slot-scope="scope">{{ dash(scope.row.subCount) }}</template>
-          </el-table-column>
-          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[6].visible" width="80">
+          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[5].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.deviceCount) }}</template>
           </el-table-column>
-          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[7].visible" width="80">
+          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[6].visible" width="80">
             <template slot-scope="scope">{{ dash(scope.row.projectCount) }}</template>
           </el-table-column>
-          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[8].visible" width="160">
+          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[7].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[9].visible" width="160">
+          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[8].visible" width="160">
             <template slot-scope="scope">{{ fmtTime(scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
             label="操作"
             align="center"
-            width="300"
+            width="230"
             fixed="right"
             class-name="small-padding fixed-width table-op-col"
           >
@@ -103,14 +100,13 @@
                 type="text"
                 icon="el-icon-user"
                 @click="handleSubUsers(scope.row)"
-              >查看子账号</el-button>
-              <el-button
-                size="mini"
-                type="text"
-                icon="el-icon-key"
-                @click="handleResetPwd(scope.row)"
-                v-hasPermi="['system:user:resetPwd']"
-              >重置密码</el-button>
+              >子账号({{ scope.row.subCount || 0 }})</el-button>
+              <el-dropdown trigger="click" style="margin-left: 6px" v-hasPermi="['system:user:resetPwd']">
+                <el-button size="mini" type="text" icon="el-icon-d-arrow-right">更多</el-button>
+                <el-dropdown-menu slot="dropdown">
+                  <el-dropdown-item icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
+                </el-dropdown-menu>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -336,11 +332,10 @@ export default {
         { key: 2, label: `用户昵称`, visible: true },
         { key: 3, label: `手机号码`, visible: true },
         { key: 4, label: `状态`, visible: true },
-        { key: 5, label: `子账号数`, visible: true },
-        { key: 6, label: `设备数`, visible: true },
-        { key: 7, label: `项目数`, visible: true },
-        { key: 8, label: `最后登录`, visible: true },
-        { key: 9, label: `创建时间`, visible: true }
+        { key: 5, label: `设备数`, visible: true },
+        { key: 6, label: `项目数`, visible: true },
+        { key: 7, label: `最后登录`, visible: true },
+        { key: 8, label: `创建时间`, visible: true }
       ],
       // 表单校验
       rules: {
