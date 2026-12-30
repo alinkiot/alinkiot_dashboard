@@ -54,6 +54,7 @@
               plain
               icon="el-icon-plus"
               size="mini"
+              :title="selectedOwner ? '所属项目管理员：' + ownerLabel(selectedOwner) : '先在表格中勾选一个项目管理员'"
               @click="handleSubAdd"
               v-hasPermi="['system:user:add']"
             >新增子账号</el-button>
@@ -61,18 +62,14 @@
           <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
         </el-row>
 
-                <el-table v-loading="loading" :data="userList">
+                <el-table ref="userTable" v-loading="loading" :data="userList" class="single-select-table" @select="onRowSelect">
+          <el-table-column type="selection" width="45" align="center" />
           <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" min-width="110" :show-overflow-tooltip="true" />
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
           <el-table-column label="状态" align="center" key="status" v-if="columns[3].visible" width="80">
             <template slot-scope="scope">
-              <el-switch
-                v-model="scope.row.status"
-                active-value="0"
-                inactive-value="1"
-                :loading="scope.row.statusLoading"
-                @change="handleStatusChange(scope.row)"
-              ></el-switch>
+              <el-tag v-if="scope.row.status === '0' || scope.row.status === '1'" size="small" :type="scope.row.status === '0' ? 'success' : 'danger'">{{ scope.row.status === '0' ? '正常' : '停用' }}</el-tag>
+              <span v-else>--</span>
             </template>
           </el-table-column>
           <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[4].visible" width="80">
@@ -90,7 +87,7 @@
           <el-table-column
             label="操作"
             align="center"
-            width="230"
+            width="150"
             fixed="right"
             class-name="small-padding fixed-width table-op-col"
           >
@@ -102,16 +99,11 @@
                 @click="handleUpdate(scope.row)"
                 v-hasPermi="['system:user:query']"
               >查看</el-button>
-              <el-button
-                size="mini"
-                type="text"
-                icon="el-icon-user"
-                @click="handleSubUsers(scope.row)"
-              >子账号({{ scope.row.subCount || 0 }})</el-button>
-              <el-dropdown trigger="click" style="margin-left: 6px" v-hasPermi="['system:user:resetPwd']">
+              <el-dropdown v-if="hasMoreActions" trigger="click" style="margin-left: 6px">
                 <el-button size="mini" type="text" icon="el-icon-d-arrow-right">更多</el-button>
                 <el-dropdown-menu slot="dropdown">
-                  <el-dropdown-item icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
+                  <el-dropdown-item v-if="checkPermi(['system:user:query'])" icon="el-icon-user" @click.native="handleSubUsers(scope.row)">子账号({{ scope.row.subCount || 0 }})</el-dropdown-item>
+                  <el-dropdown-item v-if="checkPermi(['system:user:resetPwd'])" icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
                 </el-dropdown-menu>
               </el-dropdown>
             </template>
@@ -254,20 +246,7 @@
     <!-- 新增子账号（系统管理员替项目管理员建，独立弹窗） -->
     <el-dialog title="新增子账号" :visible.sync="subAddOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false" @closed="resetSubAdd">
       <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="110px">
-        <el-form-item label="所属项目管理员" prop="tenantId">
-          <el-select
-            v-model="subForm.tenantId"
-            filterable
-            remote
-            :remote-method="searchOwners"
-            :loading="ownerLoading"
-            placeholder="输入用户名或昵称搜索"
-            style="width:100%"
-            @change="onOwnerChange"
-          >
-            <el-option v-for="o in ownerOptions" :key="o.userId" :label="ownerLabel(o)" :value="o.userId" />
-          </el-select>
-        </el-form-item>
+        <el-form-item label="所属项目管理员">{{ ownerLabel(subOwner) }}</el-form-item>
         <el-form-item label="用户名" prop="userName">
           <el-input v-model="subForm.userName" placeholder="请输入用户名" maxlength="20" />
         </el-form-item>
@@ -281,7 +260,7 @@
           <el-input v-model="subForm.password" type="password" placeholder="请输入密码" maxlength="20" show-password />
         </el-form-item>
         <el-form-item label="角色" prop="roleId">
-          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" :disabled="!subForm.tenantId" :placeholder="subForm.tenantId ? '请选择角色' : '请先选择所属项目管理员'" style="width:100%">
+          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" placeholder="请选择角色" style="width:100%">
             <el-option v-for="r in subRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
           </el-select>
           <div v-if="subRoleEmpty" class="form-tip" style="color:#f56c6c">该项目管理员还没有角色,请先创建</div>
@@ -339,8 +318,9 @@
 </template>
 
 <script>
+import { checkPermi } from "@/utils/permission";
 import { roleOptions } from "@/api/system/subuser";
-import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus } from "@/api/system/user";
+import { listUser, getUser, addUser, updateUser, resetUserPwd } from "@/api/system/user";
 
 export default {
   name: "User",
@@ -375,9 +355,9 @@ export default {
       subRoleLoading: false,
       subRoleList: [],
       subForm: {},
-      ownerOptions: [],
-      ownerLoading: false,
-      ownerSeq: 0,
+      // 主列表勾选的项目管理员（单选），新增子账号的所属人
+      selectedOwner: null,
+      subOwner: {},
       // 编辑子账号
       subEditOpen: false,
       subEditLoading: false,
@@ -390,7 +370,6 @@ export default {
         roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
       },
       subRules: {
-        tenantId: [{ required: true, message: '请选择所属项目管理员', trigger: 'change' }],
         userName: [
           { required: true, message: '用户名不能为空', trigger: 'blur' },
           { min: 2, max: 20, message: '用户名长度必须介于 2 和 20 之间', trigger: 'blur' }
@@ -459,6 +438,10 @@ export default {
     };
   },
   computed: {
+    // 「更多」下拉：有查看或重置密码权限才显示
+    hasMoreActions() {
+      return checkPermi(['system:user:query']) || checkPermi(['system:user:resetPwd']);
+    },
     // 角色下拉：不列已停用角色
     subRoleChoices() {
       return this.subRoleList.filter(r => r.status !== '1').map(r => ({ roleId: r.roleId, label: r.roleName }));
@@ -483,6 +466,7 @@ export default {
     this.getList();
   },
   methods: {
+    checkPermi,
     dictText(list, v) {
       const hit = (list || []).find(d => d.value === v);
       return hit ? hit.label : this.dash(v);
@@ -523,6 +507,8 @@ export default {
     /** 查询用户列表 */
     getList() {
       this.loading = true;
+      // 翻页 / 搜索 / 重置 / 刷新 / 新增成功后都会走这里：清空勾选
+      this.selectedOwner = null;
       const params = { ...this.queryParams, accountType: 1, 'orderBy[desc]': 'createTime' };
       Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
       listUser(params).then(response => {
@@ -532,20 +518,6 @@ export default {
         }
       ).catch(() => {
         this.loading = false;
-      });
-    },
-    // 用户状态修改
-    handleStatusChange(row) {
-      let text = row.status === "0" ? "启用" : "停用";
-      this.$modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗？').then(() => {
-        this.$set(row, 'statusLoading', true);
-        return changeUserStatus(row.userId, row.status);
-      }).then(() => {
-        this.$modal.msgSuccess(text + "成功");
-      }).catch(() => {
-        row.status = row.status === "0" ? "1" : "0";
-      }).finally(() => {
-        this.$set(row, 'statusLoading', false);
       });
     },
     // 取消按钮
@@ -595,52 +567,38 @@ export default {
       }).catch(() => {}).finally(() => { this.subLoading = false; });
     },
     ownerLabel(o) {
+      if (!o) return '';
       return o.nickName && o.nickName !== o.userName ? o.userName + '（' + o.nickName + '）' : o.userName;
     },
-    // 项目管理员远程搜索：与主列表同接口（accountType=1），按用户名、昵称各查一次合并
-    searchOwners(keyword) {
-      const seq = ++this.ownerSeq;
-      this.ownerLoading = true;
-      const base = { pageNum: 1, pageSize: 20, accountType: 1, status: '0' };
-      const kw = (keyword || '').trim();
-      const reqs = kw
-        ? [listUser({ ...base, userName: kw }), listUser({ ...base, nickName: kw })]
-        : [listUser(base)];
-      Promise.all(reqs.map(r => r.catch(() => ({ rows: [] })))).then(rs => {
-        if (seq !== this.ownerSeq) return;
-        const map = {};
-        const out = [];
-        rs.forEach(r => (r.rows || []).forEach(u => { if (!map[u.userId]) { map[u.userId] = 1; out.push(u); } }));
-        // 保留已选项，避免换搜索词后已选值显示成数字
-        const cur = this.subForm.tenantId;
-        if (cur && !map[cur]) {
-          const old = this.ownerOptions.find(o => o.userId === cur);
-          if (old) out.unshift(old);
-        }
-        this.ownerOptions = out;
-      }).finally(() => { if (seq === this.ownerSeq) this.ownerLoading = false; });
+    // 主列表勾选：只允许单选，勾选新行时取消其它行
+    onRowSelect(selection, row) {
+      const checked = selection.includes(row);
+      this.$refs.userTable.clearSelection();
+      if (checked) this.$refs.userTable.toggleRowSelection(row, true);
+      this.selectedOwner = checked ? row : null;
     },
-    // 换项目管理员：清空已选角色并重新加载
-    onOwnerChange(tenantId) {
-      this.subForm.roleId = undefined;
-      this.subRoleList = [];
-      if (!tenantId) return;
+    /** 新增子账号：所属项目管理员取自主列表勾选的那一行 */
+    handleSubAdd() {
+      const o = this.selectedOwner;
+      if (!o) {
+        this.$modal.msgWarning('请先在表格中勾选一个项目管理员');
+        return;
+      }
+      this.resetSubAdd();
+      this.subOwner = o;
+      this.subForm.tenantId = o.userId;
+      this.subAddOpen = true;
       this.subRoleLoading = true;
-      roleOptions({ tenantId }).then(res => {
-        if (this.subForm.tenantId !== tenantId) return;
+      roleOptions({ tenantId: o.userId }).then(res => {
+        if (this.subForm.tenantId !== o.userId) return;
         this.subRoleList = res.data || [];
       }).catch(() => { this.subRoleList = []; }).finally(() => { this.subRoleLoading = false; });
-    },
-    /** 新增子账号（主列表工具栏进入） */
-    handleSubAdd() {
-      this.resetSubAdd();
-      this.subAddOpen = true;
-      this.searchOwners('');
     },
     resetSubAdd() {
       this.subForm = { tenantId: undefined, userName: undefined, nickName: undefined, phonenumber: undefined, password: undefined, roleId: undefined, status: '0', expireTime: undefined };
       this.subRoleList = [];
       this.subRoleLoading = false;
+      this.subOwner = {};
       this.$nextTick(() => { this.$refs.subAddForm && this.$refs.subAddForm.clearValidate(); });
     },
     /** 编辑子账号：字段与子账号管理页修改一致（昵称、手机号、角色、状态、到期时间），其余字段原样带回 */
@@ -811,6 +769,8 @@ export default {
 </script>
 
 <style scoped>
+/* 主列表勾选为单选：隐藏表头全选框 */
+.single-select-table ::v-deep .el-table__header .el-checkbox { display: none; }
 .form-tip {
   font-size: 12px;
   line-height: 1.5;
