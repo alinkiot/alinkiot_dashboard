@@ -3,7 +3,7 @@
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
       <el-form-item label="查看范围" prop="scope">
         <el-select v-model="queryParams.scope" @change="handleQuery">
-          <el-option label="只看我的" value="mine" />
+          <el-option label="只看我建的" value="mine" />
           <el-option label="所有的" value="all" />
         </el-select>
       </el-form-item>
@@ -107,7 +107,6 @@ import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
 import { isForeignPublic, hasScopeKey } from "@/views/iot/product/components/productShare";
-import { currentOwnerId } from "@/utils/account";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -140,7 +139,7 @@ export default {
       queryParams: {
         pageNum: 1,
         pageSize: 10,
-        // 查看范围：all 所有的，mine 只看我的（按产品 owner 过滤）
+        // 查看范围：all 所有的，mine 只看我建的（按创建者 creator 过滤）
         scope: "all"
       },
       // 表单参数
@@ -185,9 +184,13 @@ export default {
       if(this.queryParams.name) {
         queryParams['name[like]'] = this.queryParams.name;
       }
-      // 只看我的：按所属租户（owner 是租户主账号），子账号也能看到本租户的产品
-      if(this.queryParams.scope === 'mine' && currentOwnerId() !== undefined) {
-        queryParams.owner = currentOwnerId();
+      // 只看我建的：按创建者（sys_product.creator 存创建者 user_id）过滤；取不到当前用户 id 时按 all 处理
+      if(this.queryParams.scope === 'mine') {
+        const user = this.$store.state.user;
+        const uid = user ? user.id : undefined;
+        if(uid !== undefined && uid !== null && uid !== '') {
+          queryParams.creator = uid;
+        }
       }
       queryObject(this.table, queryParams).then(response => {
         const rows = response.rows;
