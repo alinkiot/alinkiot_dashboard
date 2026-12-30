@@ -32,16 +32,14 @@
             v-hasPermi="['system:product:add']"
         >新增</el-button>
       </el-col>
-      <el-col :span="1.5">
-        <el-button
-            type="danger"
-            plain
-            icon="el-icon-delete"
-            size="mini"
-            :disabled="!selectedIds.length"
-            @click="handleBatchDelete"
-            v-hasPermi="['system:product:remove']"
-        >删除</el-button>
+      <el-col :span="1.5" v-hasPermi="['system:product:remove']">
+        <template v-if="!deleteMode">
+          <el-button type="danger" plain icon="el-icon-delete" size="mini" @click="enterDeleteMode">删除</el-button>
+        </template>
+        <template v-else>
+          <el-button type="danger" icon="el-icon-delete" size="mini" :disabled="!selectedIds.length" @click="handleBatchDelete">确认删除({{ selectedIds.length }})</el-button>
+          <el-button size="mini" @click="exitDeleteMode">取消</el-button>
+        </template>
       </el-col>
       <right-toolbar
         :table="table"
@@ -55,7 +53,7 @@
     <div v-loading="loading">
       <el-row :gutter="16" class="product-grid" v-if="tableList.length > 0">
         <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
-          <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail, 'product-card--selected': isSelected(item)}" @click="canDetail && handleUpdate(item)">
+          <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': deleteMode ? canSelect(item) : canDetail, 'product-card--selected': isSelected(item)}" @click="handleCardClick(item)">
             <div class="product-card__cover">
               <div class="product-card__cover-img" @click.stop>
                 <ImagePreview :src="item.img" v-if="item.img" class="product-card__img"/>
@@ -65,7 +63,7 @@
                 <i class="el-icon-share"></i>公共<template v-if="isForeignPublic(item)"> · 只读</template>
               </span>
               <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有<template v-if="isForeignPublic(item)"> · 只读</template></span>
-              <div v-if="canSelect(item)" class="product-card__check" @click.stop>
+              <div v-if="deleteMode && canSelect(item)" class="product-card__check" @click.stop>
                 <el-checkbox :value="isSelected(item)" @change="toggleSelect(item, $event)"/>
               </div>
             </div>
@@ -139,6 +137,8 @@ export default {
       tableList: [],
       // 批量删除：当前页勾选的产品 id
       selectedIds: [],
+      // 多选删除模式：点工具栏「删除」后才显示卡片复选框
+      deleteMode: false,
       cloning: false,
       // 弹出层标题
       title: "",
@@ -187,6 +187,7 @@ export default {
       this.loading = true;
       // 翻页 / 搜索 / 重置都会走这里：清空批量删除的勾选
       this.selectedIds = [];
+      this.deleteMode = false;
       const queryParams = {
         pageNum: this.queryParams.pageNum,
         pageSize: this.queryParams.pageSize,
@@ -257,6 +258,22 @@ export default {
     // 可勾选（批量删除）：有删除权限，且不是别人的公共产品
     canSelect(row) {
       return this.canRemove && !isForeignPublic(row);
+    },
+    enterDeleteMode() {
+      this.deleteMode = true;
+      this.selectedIds = [];
+    },
+    exitDeleteMode() {
+      this.deleteMode = false;
+      this.selectedIds = [];
+    },
+    // 多选模式下点卡片切换勾选，否则进入详情
+    handleCardClick(item) {
+      if (this.deleteMode) {
+        if (this.canSelect(item)) this.toggleSelect(item, !this.isSelected(item));
+        return;
+      }
+      if (this.canDetail) this.handleUpdate(item);
     },
     isSelected(row) {
       return this.selectedIds.includes(row.id);
