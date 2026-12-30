@@ -90,7 +90,7 @@
           <el-table-column
             label="操作"
             align="center"
-            width="230"
+            width="150"
             fixed="right"
             class-name="small-padding fixed-width table-op-col"
           >
@@ -102,16 +102,11 @@
                 @click="handleUpdate(scope.row)"
                 v-hasPermi="['system:user:query']"
               >查看</el-button>
-              <el-button
-                size="mini"
-                type="text"
-                icon="el-icon-user"
-                @click="handleSubUsers(scope.row)"
-              >子账号({{ scope.row.subCount || 0 }})</el-button>
-              <el-dropdown trigger="click" style="margin-left: 6px" v-hasPermi="['system:user:resetPwd']">
+              <el-dropdown v-if="hasMoreActions" trigger="click" style="margin-left: 6px">
                 <el-button size="mini" type="text" icon="el-icon-d-arrow-right">更多</el-button>
                 <el-dropdown-menu slot="dropdown">
-                  <el-dropdown-item icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
+                  <el-dropdown-item v-if="checkPermi(['system:user:query'])" icon="el-icon-user" @click.native="handleSubUsers(scope.row)">子账号({{ scope.row.subCount || 0 }})</el-dropdown-item>
+                  <el-dropdown-item v-if="checkPermi(['system:user:resetPwd'])" icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
                 </el-dropdown-menu>
               </el-dropdown>
             </template>
@@ -339,6 +334,7 @@
 </template>
 
 <script>
+import { checkPermi } from "@/utils/permission";
 import { roleOptions } from "@/api/system/subuser";
 import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus } from "@/api/system/user";
 
@@ -459,6 +455,10 @@ export default {
     };
   },
   computed: {
+    // 「更多」下拉：有查看或重置密码权限才显示
+    hasMoreActions() {
+      return checkPermi(['system:user:query']) || checkPermi(['system:user:resetPwd']);
+    },
     // 角色下拉：不列已停用角色
     subRoleChoices() {
       return this.subRoleList.filter(r => r.status !== '1').map(r => ({ roleId: r.roleId, label: r.roleName }));
@@ -483,6 +483,7 @@ export default {
     this.getList();
   },
   methods: {
+    checkPermi,
     dictText(list, v) {
       const hit = (list || []).find(d => d.value === v);
       return hit ? hit.label : this.dash(v);
