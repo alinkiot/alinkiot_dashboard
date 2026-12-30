@@ -5,11 +5,26 @@
         <TableShow
           title = '基本信息'
           v-if="product"
-          :columns="product_columns"
+          :columns="columns"
           :item="product"
           @click="onClick"
           :buttons="readonly ? [] : buttons"
-        />
+        >
+          <!-- 共享范围：显示公共/私有；有 system:product:public 且详情接口返回 canSetScope === true 时带公开开关 -->
+          <template #value-scope="{ item }">
+            <span class="product-scope">
+              <span class="product-scope__text">{{ item.scope === 'public' ? '公共' : '私有' }}</span>
+              <el-switch
+                v-if="canTogglePublic"
+                class="product-scope__switch"
+                :value="item.scope === 'public'"
+                :disabled="toggling"
+                :title="item.scope === 'public' ? '取消公开' : '设为公开'"
+                @change="handleTogglePublic"
+              />
+            </span>
+          </template>
+        </TableShow>
         <!-- 扩展字段等后续区块放进同一左栏，右侧产品图片不会把它们顶到图片下方 -->
         <slot />
       </el-col>
@@ -28,7 +43,8 @@
 <script>
 
 import TableShow from "@/components/TableShow/index.vue";
-import {getObject} from "@/api/iot/table";
+import {getObject, updateObject} from "@/api/iot/table";
+import {hasScopeKey, isForeignPublic} from "@/views/iot/product/components/productShare";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 import path from "path";
 
@@ -58,11 +74,25 @@ export default {
       product_columns: [],
       product: undefined,
       openEditDialog: false,
+      toggling: false,
       buttons: [
         {icon: 'el-icon-edit-outline', key: 'editProduct', title:'编辑' }
         // 「查看设备」已移到产品详情页的「设备列表」标签，goDeviceList 仍由它调用
       ],
     };
+  },
+  computed: {
+    // 旧后端没有 scope 字段时不显示共享范围行
+    columns() {
+      if (!hasScopeKey(this.product)) return this.product_columns;
+      return this.product_columns.concat([{key: 'scope', title: '共享范围'}]);
+    },
+    // 公开开关：system:product:public + system:product:edit，且详情接口返回 canSetScope === true（字段缺失按 false）
+    canTogglePublic() {
+      const p = this.product;
+      return !this.readonly && hasScopeKey(p) && p.canSetScope === true && !isForeignPublic(p)
+        && this.$auth.hasPermi('system:product:public') && this.$auth.hasPermi('system:product:edit');
+    }
   },
   created() {
       this.product_columns = [
@@ -110,6 +140,26 @@ export default {
         this.$emit('onload', this.product);
       })
     },
+    // 公开 / 取消公开：确认后 PUT /system/product（与原列表卡片的载荷相同），成功后刷新详情；
+    // 开关绑定的是 product.scope，取消或失败时不改数据，开关自动回到原状态；失败提示由 request.js 弹出
+    handleTogglePublic() {
+      const row = this.product;
+      if (this.toggling || !row) return;
+      const toPublic = row.scope !== 'public';
+      const msg = toPublic
+        ? '是否确认公开产品"' + row.name + '"？公开后所有账号都能看到并克隆这个产品；只有创建者、所属项目管理员和超级管理员可以再修改公开状态。'
+        : '是否确认取消公开产品"' + row.name + '"？取消公开后，其他项目管理员将看不到这个产品，已克隆的产品不受影响。';
+      this.$modal.confirm(msg).then(() => {
+        this.toggling = true;
+        return updateObject('product', {
+          id: row.id, name: row.name, nodeType: row.nodeType, category: row.category,
+          status: row.status, img: row.img, scope: toPublic ? 'public' : 'private'
+        });
+      }).then(() => {
+        this.$modal.msgSuccess(toPublic ? '已公开' : '已取消公开');
+        this.load();
+      }).catch(() => {}).finally(() => { this.toggling = false; });
+    },
     onUpdate(form) {
       this.load();
       this.openEditDialog = false;
@@ -121,6 +171,16 @@ export default {
 <style lang="scss" scoped>
 .product-image-col {
   text-align: center;
+}
+
+.product-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-scope__switch {
+  flex: 0 0 auto;
 }
 
 .product-detail-image {

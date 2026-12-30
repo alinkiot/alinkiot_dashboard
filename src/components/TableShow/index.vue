@@ -25,7 +25,9 @@
       <div class="table-show__item" v-for="column in columns" :key="column.key">
         <span class="table-show__label">{{ column.title }}</span>
         <span class="table-show__value">
-          <template v-if="column.type === 'map'">
+          <!-- 调用方可用 value-<key> 作用域插槽自定义某一列的值（如带操作开关） -->
+          <slot v-if="$scopedSlots['value-' + column.key]" :name="'value-' + column.key" :item="item" :column="column" />
+          <template v-else-if="column.type === 'map'">
             <MapSelector
               :ref="'map_' + column.key"
               :name="column.key"
