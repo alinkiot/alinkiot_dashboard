@@ -165,15 +165,16 @@ export default {
     border-radius: 7px;
     box-shadow: none !important;
     &::placeholder { color: rgba(153, 172, 214, .75) !important; }
-    // hover 描边稍亮；focus 为 2px 青色 outline offset 4px（去掉全局主题加的 3px 蓝色 box-shadow）
-    &:hover { border-color: rgba(64, 120, 255, .5) !important; }
-    &:focus { border-color: rgba(64, 120, 255, .5) !important; outline: 2px solid var(--cyan); outline-offset: 4px; box-shadow: none !important; }
+    // hover / focus 只改 1px 描边颜色：不加 outline、不加 box-shadow 光晕、不改尺寸，避免外扩碰到上方标签
+    // （之前 focus 用 2px outline + 4px offset，向外扩 6px，压住了标签底部 2px）
+    &:hover { border-color: rgba(64, 120, 255, .5) !important; outline: none; box-shadow: none !important; }
+    &:focus { border-color: var(--cyan) !important; outline: none; box-shadow: none !important; }
   }
   // 校验错误态：四种交互状态下四边都保持红色描边
   .el-form-item.is-error .el-input__inner,
   .el-form-item.is-error .el-input__inner:hover,
   .el-form-item.is-error .el-input__inner:focus { border-color: var(--red) !important; }
-  // Element 的 tabs 内容区默认 overflow:hidden，会把输入框 focus outline 的左右两侧裁掉
+  // Element 的 tabs 内容区默认 overflow:hidden，保持 visible，避免裁掉输入框描边左右两侧
   .el-tabs__content { overflow: visible; }
   .el-input--suffix .el-input__inner { padding-right: 44px; }
   .el-input__suffix { right: 8px; }
@@ -200,8 +201,8 @@ export default {
   .auth-shell & .el-input-group,
   .auth-shell & .el-form-item.is-error .el-input-group { border: 0 currentColor !important; border-radius: 0 !important; }
   .auth-shell & .el-input-group > .el-input__inner { border: 1px solid var(--panel-br) !important; border-right: 1px solid var(--panel-br) !important; }
-  .auth-shell & .el-input-group > .el-input__inner:hover,
-  .auth-shell & .el-input-group > .el-input__inner:focus { border-color: rgba(64, 120, 255, .5) !important; }
+  .auth-shell & .el-input-group > .el-input__inner:hover { border-color: rgba(64, 120, 255, .5) !important; }
+  .auth-shell & .el-input-group > .el-input__inner:focus { border-color: var(--cyan) !important; }
   .auth-shell & .el-input-group > .el-input-group__append { border: 1px solid var(--panel-br) !important; border-left: none !important; background: var(--bg) !important; }
   .auth-shell & .el-form-item.is-error .el-input-group > .el-input__inner,
   .auth-shell & .el-form-item.is-error .el-input-group > .el-input-group__append { border-color: var(--red) !important; }
