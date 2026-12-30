@@ -66,13 +66,8 @@
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
           <el-table-column label="状态" align="center" key="status" v-if="columns[3].visible" width="80">
             <template slot-scope="scope">
-              <el-switch
-                v-model="scope.row.status"
-                active-value="0"
-                inactive-value="1"
-                :loading="scope.row.statusLoading"
-                @change="handleStatusChange(scope.row)"
-              ></el-switch>
+              <el-tag v-if="scope.row.status === '0' || scope.row.status === '1'" size="small" :type="scope.row.status === '0' ? 'success' : 'danger'">{{ scope.row.status === '0' ? '正常' : '停用' }}</el-tag>
+              <span v-else>--</span>
             </template>
           </el-table-column>
           <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[4].visible" width="80">
@@ -336,7 +331,7 @@
 <script>
 import { checkPermi } from "@/utils/permission";
 import { roleOptions } from "@/api/system/subuser";
-import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus } from "@/api/system/user";
+import { listUser, getUser, addUser, updateUser, resetUserPwd } from "@/api/system/user";
 
 export default {
   name: "User",
@@ -533,20 +528,6 @@ export default {
         }
       ).catch(() => {
         this.loading = false;
-      });
-    },
-    // 用户状态修改
-    handleStatusChange(row) {
-      let text = row.status === "0" ? "启用" : "停用";
-      this.$modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗？').then(() => {
-        this.$set(row, 'statusLoading', true);
-        return changeUserStatus(row.userId, row.status);
-      }).then(() => {
-        this.$modal.msgSuccess(text + "成功");
-      }).catch(() => {
-        row.status = row.status === "0" ? "1" : "0";
-      }).finally(() => {
-        this.$set(row, 'statusLoading', false);
       });
     },
     // 取消按钮
