@@ -241,23 +241,23 @@
       />
     </el-dialog>
 
+    <!-- 新增子账号第一步：选择所属项目管理员 -->
+    <el-dialog title="选择项目管理员" :visible.sync="pickOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false">
+      <el-input v-model="pickKeyword" placeholder="输入用户名或昵称搜索" clearable size="small" prefix-icon="el-icon-search" style="margin-bottom:10px" @input="onPickSearch" />
+      <el-table v-loading="ownerLoading" :data="ownerOptions" size="small" height="300" highlight-current-row border @current-change="row => pickRow = row" @row-dblclick="row => { pickRow = row; confirmPick(); }">
+        <el-table-column label="用户名" prop="userName" min-width="110" :show-overflow-tooltip="true" />
+        <el-table-column label="昵称" prop="nickName" min-width="110" :show-overflow-tooltip="true" />
+      </el-table>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" :disabled="!pickRow" @click="confirmPick">下一步</el-button>
+        <el-button @click="pickOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
     <!-- 新增子账号（系统管理员替项目管理员建，独立弹窗） -->
     <el-dialog title="新增子账号" :visible.sync="subAddOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false" @closed="resetSubAdd">
       <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="110px">
-        <el-form-item label="所属项目管理员" prop="tenantId">
-          <el-select
-            v-model="subForm.tenantId"
-            filterable
-            remote
-            :remote-method="searchOwners"
-            :loading="ownerLoading"
-            placeholder="输入用户名或昵称搜索"
-            style="width:100%"
-            @change="onOwnerChange"
-          >
-            <el-option v-for="o in ownerOptions" :key="o.userId" :label="ownerLabel(o)" :value="o.userId" />
-          </el-select>
-        </el-form-item>
+        <el-form-item label="所属项目管理员">{{ ownerLabel(subOwner) }}</el-form-item>
         <el-form-item label="用户名" prop="userName">
           <el-input v-model="subForm.userName" placeholder="请输入用户名" maxlength="20" />
         </el-form-item>
@@ -271,7 +271,7 @@
           <el-input v-model="subForm.password" type="password" placeholder="请输入密码" maxlength="20" show-password />
         </el-form-item>
         <el-form-item label="角色" prop="roleId">
-          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" :disabled="!subForm.tenantId" :placeholder="subForm.tenantId ? '请选择角色' : '请先选择所属项目管理员'" style="width:100%">
+          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" placeholder="请选择角色" style="width:100%">
             <el-option v-for="r in subRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
           </el-select>
           <div v-if="subRoleEmpty" class="form-tip" style="color:#f56c6c">该项目管理员还没有角色,请先创建</div>
@@ -369,6 +369,12 @@ export default {
       ownerOptions: [],
       ownerLoading: false,
       ownerSeq: 0,
+      // 新增子账号第一步：选择项目管理员
+      pickOpen: false,
+      pickKeyword: '',
+      pickRow: null,
+      subOwner: {},
+      pickTimer: null,
       // 编辑子账号
       subEditOpen: false,
       subEditLoading: false,
@@ -381,7 +387,6 @@ export default {
         roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
       },
       subRules: {
-        tenantId: [{ required: true, message: '请选择所属项目管理员', trigger: 'change' }],
         userName: [
           { required: true, message: '用户名不能为空', trigger: 'blur' },
           { min: 2, max: 20, message: '用户名长度必须介于 2 和 20 之间', trigger: 'blur' }
@@ -577,13 +582,14 @@ export default {
       }).catch(() => {}).finally(() => { this.subLoading = false; });
     },
     ownerLabel(o) {
+      if (!o) return '';
       return o.nickName && o.nickName !== o.userName ? o.userName + '（' + o.nickName + '）' : o.userName;
     },
     // 项目管理员远程搜索：与主列表同接口（accountType=1），按用户名、昵称各查一次合并
     searchOwners(keyword) {
       const seq = ++this.ownerSeq;
       this.ownerLoading = true;
-      const base = { pageNum: 1, pageSize: 20, accountType: 1, status: '0' };
+      const base = { pageNum: 1, pageSize: 50, accountType: 1, status: '0' };
       const kw = (keyword || '').trim();
       const reqs = kw
         ? [listUser({ ...base, userName: kw }), listUser({ ...base, nickName: kw })]
@@ -593,36 +599,41 @@ export default {
         const map = {};
         const out = [];
         rs.forEach(r => (r.rows || []).forEach(u => { if (!map[u.userId]) { map[u.userId] = 1; out.push(u); } }));
-        // 保留已选项，避免换搜索词后已选值显示成数字
-        const cur = this.subForm.tenantId;
-        if (cur && !map[cur]) {
-          const old = this.ownerOptions.find(o => o.userId === cur);
-          if (old) out.unshift(old);
-        }
         this.ownerOptions = out;
       }).finally(() => { if (seq === this.ownerSeq) this.ownerLoading = false; });
     },
-    // 换项目管理员：清空已选角色并重新加载
-    onOwnerChange(tenantId) {
-      this.subForm.roleId = undefined;
-      this.subRoleList = [];
-      if (!tenantId) return;
+    onPickSearch() {
+      clearTimeout(this.pickTimer);
+      this.pickTimer = setTimeout(() => this.searchOwners(this.pickKeyword), 300);
+    },
+    /** 新增子账号第一步：先选项目管理员 */
+    handleSubAdd() {
+      this.pickKeyword = '';
+      this.pickRow = null;
+      this.ownerOptions = [];
+      this.pickOpen = true;
+      this.searchOwners('');
+    },
+    /** 第二步：带着所选项目管理员打开新增子账号弹窗，并直接加载其角色 */
+    confirmPick() {
+      const o = this.pickRow;
+      if (!o) return;
+      this.pickOpen = false;
+      this.resetSubAdd();
+      this.subOwner = o;
+      this.subForm.tenantId = o.userId;
+      this.subAddOpen = true;
       this.subRoleLoading = true;
-      roleOptions({ tenantId }).then(res => {
-        if (this.subForm.tenantId !== tenantId) return;
+      roleOptions({ tenantId: o.userId }).then(res => {
+        if (this.subForm.tenantId !== o.userId) return;
         this.subRoleList = res.data || [];
       }).catch(() => { this.subRoleList = []; }).finally(() => { this.subRoleLoading = false; });
-    },
-    /** 新增子账号（主列表工具栏进入） */
-    handleSubAdd() {
-      this.resetSubAdd();
-      this.subAddOpen = true;
-      this.searchOwners('');
     },
     resetSubAdd() {
       this.subForm = { tenantId: undefined, userName: undefined, nickName: undefined, phonenumber: undefined, password: undefined, roleId: undefined, status: '0', expireTime: undefined };
       this.subRoleList = [];
       this.subRoleLoading = false;
+      this.subOwner = {};
       this.$nextTick(() => { this.$refs.subAddForm && this.$refs.subAddForm.clearValidate(); });
     },
     /** 编辑子账号：字段与子账号管理页修改一致（昵称、手机号、角色、状态、到期时间），其余字段原样带回 */
