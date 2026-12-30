@@ -893,7 +893,6 @@ export default {
       flex: 0 0 20px;
       margin: 0;
       color: #86868b;
-      background-color: var(--ui-surface-raised, #fff);
       font-size: 16px;
       text-align: center;
     }
@@ -1008,7 +1007,7 @@ export default {
     &::after {
       left: 23px;
       top: 50%;
-      width: 28px;
+      width: 14px;
       height: 1px;
     }
 

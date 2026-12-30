@@ -49,8 +49,8 @@
               <div v-else class="spotlight-empty">未找到相关菜单</div>
             </div>
             <!-- 底部提示 -->
-            <div class="spotlight-footer">
-              可在「系统管理 → 菜单管理」编辑菜单时开启快捷菜单
+            <div v-if="footerTip" class="spotlight-footer">
+              {{ footerTip }}
             </div>
           </div>
         </transition>
@@ -115,6 +115,12 @@ export default {
         return this.options.slice(0, RESULT_LIMIT).map(o => o.item)
       }
       return this.quickList
+    },
+    // 底部提示：有菜单编辑权限或项目菜单编辑权限才显示
+    footerTip() {
+      const perms = this.$store.getters.permissions || []
+      const has = code => perms.includes('*:*:*') || perms.includes(code)
+      return has('system:menu:edit') || has('system:project_menu:edit') ? '可在系统菜单或项目菜单中设置快捷菜单' : ''
     },
     shortcutTitle() {
       return (this.isMac ? '⌘' : 'Ctrl') + ' + K 快速搜索'
@@ -191,9 +197,18 @@ export default {
         const pindex = item.path.indexOf('http')
         window.open(item.path.substr(pindex, item.path.length), '_blank')
       } else {
-        this.$router.push(item.path)
+        this.$router.push(this.resolveProjectPath(item.path))
       }
       this.close()
+    },
+    // permission_routes 里项目模式的路径带 ':project' 占位（供 addRoutes 匹配），
+    // 不能直接跳转；换成地址栏真实项目前缀，与侧边栏（sidebarRouters）同一节点的链接一致
+    resolveProjectPath(p) {
+      const project = this.$route.params.project
+      if (project && /^\/:project(\/|$)/.test(p)) {
+        return '/' + project + p.slice('/:project'.length)
+      }
+      return p
     },
     initFuse(list) {
       this.fuse = new Fuse(list, {

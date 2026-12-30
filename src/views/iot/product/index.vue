@@ -37,11 +37,12 @@
         :showSearch.sync="showSearch"
         @queryTable="getList"
         :showDownload="true"
+        downloadPerm="system:product:export"
         @download="handleExport"/>
     </el-row>
 
     <div v-loading="loading">
-      <el-row :gutter="16" v-if="tableList.length > 0">
+      <el-row :gutter="16" class="product-grid" v-if="tableList.length > 0">
         <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
           <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail}" @click="canDetail && handleUpdate(item)">
             <div class="product-card__cover">
@@ -62,23 +63,21 @@
               <div class="product-card__tags">
                 <el-tag size="mini" effect="plain" class="product-card__tag product-card__tag--type" v-if="dictLabel('iot_node_type', item.nodeType)">{{ dictLabel('iot_node_type', item.nodeType) }}</el-tag>
               </div>
-              <div v-if="isOthersPublic(item) && item.ownerName" class="product-card__owner"><i class="el-icon-user"></i>{{ item.ownerName }}</div>
+              <div class="product-card__owner" :title="creatorText(item)"><i class="el-icon-user"></i>创建者：<span class="product-card__owner-text">{{ creatorText(item) }}</span></div>
             </div>
             <div class="product-card__stat" v-if="deviceCount(item) !== null || item.createTime">
               <span v-if="deviceCount(item) !== null"><i class="el-icon-s-platform"></i>{{ deviceCount(item) }} 台设备</span>
               <span v-if="item.createTime"><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
             </div>
             <div class="product-card__actions" @click.stop>
-              <a v-if="canDetail" class="product-card__more" @click.stop="handleUpdate(item)">查看详情 →</a>
-              <span v-else></span>
-              <div class="product-card__ops">
-                <button v-if="scopeSupported" type="button" class="product-card__op product-card__op--clone" @click.stop="handleClone(item)">克隆</button>
-                <el-tooltip :disabled="canDelete(item)" :content="deleteTip(item)" placement="top">
-                  <span>
-                    <button type="button" class="product-card__op product-card__op--del" :disabled="!canDelete(item)" @click.stop="handleDelete(item)">删除</button>
-                  </span>
-                </el-tooltip>
-              </div>
+              <button v-if="canShowDelete(item)" type="button" class="product-card__op product-card__op--del" @click.stop="handleDelete(item)">删除</button>
+              <button v-if="canShowClone(item)" type="button" class="product-card__op product-card__op--clone" :disabled="cloning" @click.stop="handleClone(item)">克隆</button>
+              <el-tooltip v-if="canShowPublic(item)" :disabled="!publicTip(item)" :content="publicTip(item)" placement="top">
+                <span class="product-card__op-wrap">
+                  <button type="button" class="product-card__op product-card__op--public" :disabled="!!publicTip(item)" @click.stop="handleTogglePublic(item)">{{ item.scope === 'public' ? '取消公开' : '公开' }}</button>
+                </span>
+              </el-tooltip>
+              <button v-if="canDetail" type="button" class="product-card__op product-card__op--detail" @click.stop="handleUpdate(item)">详情</button>
             </div>
           </div>
         </el-col>
@@ -107,7 +106,8 @@ import { queryObject, delObject, createObject, updateObject } from "@/api/iot/ta
 import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
-import { isForeignPublic } from "@/views/iot/product/components/productShare";
+import { isForeignPublic, hasScopeKey } from "@/views/iot/product/components/productShare";
+import { currentOwnerId } from "@/utils/account";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -131,6 +131,7 @@ export default {
       // 表格数据
       tableList: [],
       cloning: false,
+      toggling: false,
       // 弹出层标题
       title: "",
       // 是否显示弹出层
@@ -140,7 +141,7 @@ export default {
         pageNum: 1,
         pageSize: 10,
         // 查看范围：all 所有的，mine 只看我的（按产品 owner 过滤）
-        scope: "mine"
+        scope: "all"
       },
       // 表单参数
       form: {}
@@ -151,8 +152,12 @@ export default {
     canRemove() {
       return this.$auth.hasPermi('system:product:remove');
     },
+    // 查看详情：有 system:product:query 即可（编辑权限不够的角色进入的是只读详情）
     canDetail() {
-      return this.$auth.hasPermi('system:product:edit');
+      return this.$auth.hasPermi('system:product:query') || this.$auth.hasPermi('system:product:edit');
+    },
+    canClone() {
+      return this.$auth.hasPermi('system:product:add');
     },
     // 后端有 scope 列时，列表行带 scope 键；没有（青云、青云2）则不显示克隆
     scopeSupported() {
@@ -180,8 +185,9 @@ export default {
       if(this.queryParams.name) {
         queryParams['name[like]'] = this.queryParams.name;
       }
-      if(this.queryParams.scope === 'mine' && this.$store.state.user.id !== undefined) {
-        queryParams.owner = this.$store.state.user.id;
+      // 只看我的：按所属租户（owner 是租户主账号），子账号也能看到本租户的产品
+      if(this.queryParams.scope === 'mine' && currentOwnerId() !== undefined) {
+        queryParams.owner = currentOwnerId();
       }
       queryObject(this.table, queryParams).then(response => {
         const rows = response.rows;
@@ -233,6 +239,43 @@ export default {
       }
     },
     isForeignPublic,
+    // 底部按钮显隐：权限串 + 他人的公共产品规则（管理员不受限；isForeignPublic 内已排除管理员与无 scope 字段的旧后端）
+    canShowDelete(row) {
+      return this.canRemove && !isForeignPublic(row);
+    },
+    canShowClone(row) {
+      return this.scopeSupported && this.canClone;
+    },
+    canShowPublic(row) {
+      // 旧后端没有 canSetScope 字段时不显示公开按钮
+      return hasScopeKey(row) && row.canSetScope !== undefined && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
+    },
+    // 公开按钮是否可点由后端 canSetScope 决定（创建者、所属项目管理员、root 为 true）
+    publicTip(row) {
+      return row.canSetScope === true ? '' : '只有产品创建者或所属项目管理员可以设置公开';
+    },
+    // 创建者显示：无创建者的他人公共产品显示「公共产品」，其它为空显示「--」
+    creatorText(row) {
+      if (row.creatorName) return row.creatorName;
+      return isForeignPublic(row) && row.scope === 'public' ? '公共产品' : '--';
+    },
+    handleTogglePublic(row) {
+      if (this.toggling) return;
+      const toPublic = row.scope !== 'public';
+      const msg = toPublic
+        ? '是否确认公开产品"' + row.name + '"？公开后所有账号都能看到并克隆这个产品；只有创建者、所属项目管理员和超级管理员可以再修改公开状态。'
+        : '是否确认取消公开产品"' + row.name + '"？取消公开后，其他项目管理员将看不到这个产品，已克隆的产品不受影响。';
+      this.$modal.confirm(msg).then(() => {
+        this.toggling = true;
+        return updateObject(this.table, {
+          id: row.id, name: row.name, nodeType: row.nodeType, category: row.category,
+          status: row.status, img: row.img, scope: toPublic ? 'public' : 'private'
+        });
+      }).then(() => {
+        this.$modal.msgSuccess(toPublic ? '已公开' : '已取消公开');
+        this.getList();
+      }).catch(() => {}).finally(() => { this.toggling = false; });
+    },
     canDelete(row) {
       return this.canRemove && !isForeignPublic(row);
     },
@@ -248,11 +291,6 @@ export default {
     deviceCount(row) {
       const v = [row.deviceCount, row.deviceNum, row.device_count].find(x => x !== undefined && x !== null && x !== '');
       return v === undefined ? null : v;
-    },
-    // 他人的公共产品（管理员也能看到所有者名称）
-    isOthersPublic(row) {
-      const uid = this.$store.state.user.id;
-      return row.scope === 'public' && row.owner !== undefined && row.owner !== null && String(row.owner) !== String(uid);
     },
     /** 克隆按钮操作：成功后进入新产品详情 */
     handleClone(row) {
@@ -272,7 +310,7 @@ export default {
     handleDelete(row) {
       const ids = row.id;
       const table = this.table;
-      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？').then(function() {
+      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？删除后不可恢复。').then(function() {
         return delObject(table, ids);
       }).then(() => {
         this.getList();
@@ -291,7 +329,8 @@ export default {
 
 <style lang="scss" scoped>
 // 产品卡片：型号/模板感（封面图居上、标签展示属性），与设备卡片（实例、在线状态）区分
-.el-row {
+// 只作用于卡片网格；不能写成裸 .el-row，否则工具栏行（含右侧 float 的 right-toolbar）也会变 flex，按钮被挤到左边
+.product-grid.el-row {
   display: flex;
   flex-wrap: wrap;
 }
@@ -362,7 +401,8 @@ export default {
   text-overflow: ellipsis;
 }
 .product-card__tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
-.product-card__owner { margin-top: 8px; font-size: 12px; color: var(--ui-text-tertiary, #909399); i { margin-right: 4px; } }
+.product-card__owner { margin-top: 6px; font-size: 12px; color: var(--ui-text-tertiary, #909399); display: flex; align-items: center; min-width: 0; i { margin-right: 4px; } }
+.product-card__owner-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .product-card__stat {
   display: flex;
   justify-content: space-between;
@@ -375,49 +415,40 @@ export default {
 }
 .product-card__actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: stretch;
+  gap: 4px;
   height: 42px;
-  padding: 0 16px;
+  padding: 7px 8px;
   border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
   cursor: default;
 }
-.product-card__more {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--current-color, #409eff);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.product-card__ops {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  opacity: 1;
-  transition: opacity .15s;
-}
+.product-card__op-wrap { flex: 1 1 0; min-width: 0; display: flex; }
 .product-card__op {
+  flex: 1 1 0;
+  min-width: 0;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 2px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ui-text-secondary, #909399);
+  color: var(--ui-text-secondary, #606266);
   font-size: 13px;
   line-height: 28px;
+  text-align: center;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color .15s, background-color .15s;
   &:hover { background: var(--ui-surface-2, #f4f5f7); }
-  &--clone:hover { color: var(--current-color, #409eff); }
-  &--del { margin-left: 4px; color: var(--ui-danger-text, #f56c6c); opacity: .7; }
-  &--del:hover { opacity: 1; background: var(--ui-danger-bg, #fef0f0); }
-  &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); opacity: .6; cursor: not-allowed; background: transparent; }
+  &--clone:hover, &--public:hover { color: var(--current-color, #409eff); }
+  &--detail { color: var(--current-color, #409eff); font-weight: 500; }
+  &--del { color: var(--ui-danger-text, #f56c6c); }
+  &--del:hover { background: var(--ui-danger-bg, #fef0f0); }
+  &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); cursor: not-allowed; background: transparent; }
 }
-@media (min-width: 769px) {
-  .product-card .product-card__ops { opacity: .65; }
-  .product-card:hover .product-card__ops { opacity: 1; }
+@media (max-width: 768px) {
+  .product-card__op { font-size: 12px; }
 }
 .product-card__tags ::v-deep .product-card__tag {
   background: var(--ui-surface-2, #f4f4f5);

@@ -5,6 +5,8 @@
 </template>
 <script>
 import iFrame from "@/components/iFrame/index";
+import request from "@/utils/request";
+import { getToken } from "@/utils/auth";
 export default {
   name: "Swagger",
   components: { iFrame },
@@ -14,21 +16,28 @@ export default {
     };
   },
   created(){
-    let url = process.env.VUE_APP_BASE_API;
-    if(document.location.protocol === 'https:'){
-      url = url.replace('http:', 'https:');
-    }
-    window.addEventListener("message", (e) => {
+    this.onMessage = (e) => {
+      // 只接受同源 iframe 的消息
+      if (e.origin !== window.location.origin) return;
       const data = e.data;
-      if(data.type === 'swagger' && data.event === 'done'){
-        const message = {
-          type : 'swagger',
-          url : url + '/swagger/default.json'
-        };
-        const myFrame = document.getElementById('myFrame');
-        myFrame.contentWindow.postMessage(message, "*");
+      if(data && data.type === 'swagger' && data.event === 'done'){
+        // 接口定义现在需要登录：由父页面用带 Authorization 头的 request 取 JSON，再把 spec 对象交给 iframe 里的 swagger-ui。
+        // token 只通过同源 postMessage 传给 iframe（供“Try it out”请求加头），不拼进 URL
+        request({ url: '/swagger/default.json', method: 'get' }).then(spec => {
+          const myFrame = document.getElementById('myFrame');
+          if (!myFrame || !myFrame.contentWindow) return;
+          myFrame.contentWindow.postMessage({
+            type : 'swagger',
+            spec : spec,
+            token : getToken()
+          }, window.location.origin);
+        }).catch(() => {});
       }
-    });
+    };
+    window.addEventListener("message", this.onMessage);
+  },
+  beforeDestroy() {
+    window.removeEventListener("message", this.onMessage);
   }
 };
 </script>

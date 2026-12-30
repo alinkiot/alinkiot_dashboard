@@ -30,6 +30,7 @@
               :ref="'map_' + column.key"
               :name="column.key"
               :hide-empty-action="!!column.hideEmptyAction"
+              :readonly="!!column.readonly"
               :location="getValue(column)" :lat="getLngLat('lat', column)"
               :lng="getLngLat('lng', column)"
               @selectDone="selectMapDone"

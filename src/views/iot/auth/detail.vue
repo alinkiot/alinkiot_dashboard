@@ -3,7 +3,7 @@
     <div class="auth-title">{{ pageTitle }}</div>
     <el-tabs v-model="activeName" @tab-click="onTabClick">
       <el-tab-pane label="授权详情" name="baseInfo">
-        <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form">
+        <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form" :disabled="!canEdit">
           <el-form-item label="产品">
             <span>{{ productName || (pid != null ? '#' + pid : '--') }}</span>
             <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
@@ -28,16 +28,16 @@
           </el-form-item>
           <template v-if="form.authMode === 'product_secret'">
             <el-form-item label="产品Key" prop="pk">
-              <el-input v-model="form.pk" placeholder="8位字母数字">
-                <el-button slot="append" icon="el-icon-refresh" @click="form.pk = randomString(8)" />
+              <el-input v-model="form.pk" placeholder="8位字母数字" :readonly="isMasked(form.pk)">
+                <el-button v-if="!isMasked(form.pk)" slot="append" icon="el-icon-refresh" @click="form.pk = randomString(8)" />
               </el-input>
             </el-form-item>
             <el-form-item label="产品密钥" prop="ps">
-              <el-input v-model="form.ps" placeholder="16位字母数字">
-                <el-button slot="append" icon="el-icon-refresh" @click="form.ps = randomString(16)" />
+              <el-input v-model="form.ps" placeholder="16位字母数字" :readonly="isMasked(form.ps)">
+                <el-button v-if="!isMasked(form.ps)" slot="append" icon="el-icon-refresh" @click="form.ps = randomString(16)" />
               </el-input>
             </el-form-item>
-            <el-alert title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
+            <el-alert v-if="canEdit && !isMasked(form.pk)" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
           </template>
           <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
           <el-form-item label="协议标识" prop="protocol">
@@ -51,7 +51,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="注册类型" prop="autoRegister">
-            <el-select v-model="form.autoRegister" placeholder="请选择注册类型" style="width:100%">
+            <el-select v-model="form.autoRegister" :disabled="!isAdmin" placeholder="请选择注册类型" style="width:100%">
               <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
             </el-select>
           </el-form-item>
@@ -82,8 +82,9 @@ import { updateDetailTag } from '@/utils/detailTag';
 import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
 import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow } from '@/views/iot/product/components/authSupport';
+import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow, isMasked, checkRegxMaskable } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
+import { isAdmin } from '@/utils/account';
 
 // 设备授权详情：与产品详情一致的 tab 结构（授权详情 / 协议配置 / 设备列表）
 export default {
@@ -105,17 +106,20 @@ export default {
       rules: {
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
         protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
-        autoRegister: [{ required: true, message: '请选择注册类型', trigger: 'change' }],
-        pk: [{ required: true, len: 8, validator: checkRegx, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
-        ps: [{ required: true, len: 16, validator: checkRegx, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
+        autoRegister: [{ required: isAdmin(), message: '请选择注册类型', trigger: 'change' }],
+        pk: [{ required: true, len: 8, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
+        ps: [{ required: true, len: 16, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
       }
     };
   },
   computed: {
     // 管理员（与授权列表页同一判断）：可以修改所属用户
+    // 没有 system:auth_device:edit 时表单只读，不显示保存
+    canEdit() {
+      return this.$auth.hasPermi('system:auth_device:edit');
+    },
     isAdmin() {
-      const u = (this.$store && this.$store.state && this.$store.state.user) || {};
-      return (u.roles || []).includes('admin') || (u.permissions || []).includes('*:*:*');
+      return isAdmin();
     },
     protocolHit() {
       return findProtocol(this.record.protocol, this.dict.type.iot_protocol_id);
@@ -171,6 +175,7 @@ export default {
     }
   },
   methods: {
+    isMasked,
     randomString,
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
@@ -197,7 +202,7 @@ export default {
         pk, ps, origPk: pk, origPs: ps,
         owner: rec.owner
       };
-      this.userOptions = rec.owner !== undefined && rec.owner !== null ? [{ value: rec.owner, label: rec.ownerName || String(rec.owner), deptId: rec.ownerDept }] : [];
+      this.userOptions = rec.owner !== undefined && rec.owner !== null ? [{ value: rec.owner, label: rec.ownerName || String(rec.owner) }] : [];
       this.productName = rec.productName || (rec.product && rec.product.name) || '';
       if (!this.productName && this.pid != null) {
         getObject('product', this.pid).then(r => { if (r && r.data) { this.productName = r.data.name; this.updateTagTitle(); } }).catch(() => {});
@@ -219,7 +224,7 @@ export default {
         const cur = this.form.owner;
         if (cur !== undefined && cur !== null && !list.some(o => o.value === cur)) {
           const old = this.userOptions.find(o => o.value === cur);
-          list.push(old || { value: cur, label: this.record.ownerName || String(cur), deptId: this.record.ownerDept });
+          list.push(old || { value: cur, label: this.record.ownerName || String(cur) });
         }
         this.userOptions = list;
       }).finally(() => { this.userLoading = false; });
@@ -229,7 +234,7 @@ export default {
         if (!valid) return;
         const data = buildFormBody({ ...this.form, id: this.record.id }, this.form.hasTransport);
         this.saving = true;
-        // 管理员改了所属用户才提交 owner，并带上该用户的部门 ownerDept
+        // 管理员改了所属用户才提交 owner
         const ownerData = this.isAdmin ? ownerFields(this.userOptions, this.form.owner, this.record.owner) : {};
         updateAuth({ ...data, ...ownerData, id: this.record.id }).then(() => {
           this.$modal.msgSuccess('保存成功');

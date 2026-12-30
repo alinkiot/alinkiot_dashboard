@@ -22,10 +22,11 @@
     </div>
 
     <!-- 主体网格：中间集群拓扑（对应大屏的地图区），左右为卡片 -->
-    <div class="node-body">
+    <el-empty v-if="allForbidden" description="当前账号无权查看集群监控（仅管理员可见）" />
+    <div class="node-body" v-show="!allForbidden">
       <!-- 左1：当前节点 -->
       <div class="grid-cell cell-l1">
-        <div class="panel">
+        <div class="panel" v-show="!forbid.brokers">
           <div class="panel-header">
             <span class="panel-title">当前节点</span>
             <el-tag size="mini" :type="broker.node_status === 'Running' ? 'success' : 'danger'" effect="light">
@@ -45,7 +46,7 @@
 
       <!-- 左2：节点信息卡片 -->
       <div class="grid-cell cell-l2">
-        <div class="panel">
+        <div class="panel" v-show="!forbid.nodes">
           <div class="panel-header">
             <span class="panel-title">节点信息</span>
             <span class="panel-count">{{ onlineCount }} / {{ nodes.length }} 在线</span>
@@ -99,7 +100,7 @@
 
       <!-- 左3：状态统计 -->
       <!-- 中间：集群拓扑（跨两行，占据大屏里地图的位置） -->
-      <div class="grid-cell cell-center">
+      <div class="grid-cell cell-center" v-show="!forbid.nodes">
         <div class="panel topo-panel">
           <div class="panel-header">
             <span class="panel-title">集群拓扑</span>
@@ -166,7 +167,7 @@
 
       <!-- 右1：CPU 负载趋势 -->
       <div class="grid-cell cell-r1">
-        <div class="panel">
+        <div class="panel" v-show="!forbid.nodes">
           <div class="panel-header">
             <span class="panel-title">CPU 负载趋势</span>
           </div>
@@ -178,7 +179,7 @@
 
       <!-- 右2：内存使用趋势 -->
       <div class="grid-cell cell-r2">
-        <div class="panel">
+        <div class="panel" v-show="!forbid.nodes">
           <div class="panel-header">
             <span class="panel-title">内存使用趋势</span>
           </div>
@@ -190,7 +191,7 @@
 
       <!-- 底部一行：状态统计(55) + 监听端口(45) -->
       <div class="grid-cell cell-bottom">
-        <div class="panel">
+        <div class="panel" v-show="!forbid.stats">
           <div class="panel-header">
             <span class="panel-title">状态统计</span>
           </div>
@@ -224,7 +225,7 @@
             </el-table>
           </div>
         </div>
-        <div class="panel">
+        <div class="panel" v-show="!forbid.listens">
           <div class="panel-header">
             <span class="panel-title">监听端口 <small class="panel-sub">已用 / 剩余</small></span>
             <span class="panel-count">{{ listens.length }} 个端口</span>
@@ -258,6 +259,8 @@ export default {
       broker: {},
       brokers: [],
       name: undefined,
+      // 接口返回 403 的数据块：对应卡片隐藏，不弹错误
+      forbid: { nodes: false, brokers: false, stats: false, listens: false },
       nodes: [],
       stats: [],
       listens: [],
@@ -275,6 +278,9 @@ export default {
     }
   },
   computed: {
+    allForbidden() {
+      return this.forbid.nodes && this.forbid.brokers && this.forbid.stats && this.forbid.listens
+    },
     sideTheme() {
       return this.$store.state.settings.sideTheme
     },
@@ -375,24 +381,28 @@ export default {
     clearTimer() {
       if (this.refreshTimer) { clearInterval(this.refreshTimer); this.refreshTimer = null }
     },
+    // 403（无权访问，节点类接口仅管理员）：隐藏对应卡片；其他错误保持原有的静默处理
+    onLoadError(key, e) {
+      if (e && e.code === 403) this.forbid[key] = true
+    },
     getNodeList() {
-      return get_nodes().then(res => { this.nodes = res.data || [] }).catch(() => {})
+      return get_nodes().then(res => { this.nodes = res.data || [] }).catch(e => this.onLoadError('nodes', e))
     },
     getBrokers() {
       return get_brokers().then(res => {
         this.brokers = res.data || []
         if (this.brokers.length > 0 && !this.name) { this.name = this.brokers[0].node; this.changeNode() }
-      }).catch(() => {})
+      }).catch(e => this.onLoadError('brokers', e))
     },
     getStats() {
-      return get_stats().then(res => { this.stats = res.data || [] }).catch(() => {})
+      return get_stats().then(res => { this.stats = res.data || [] }).catch(e => this.onLoadError('stats', e))
     },
     getListens() {
       return get_listen({ node: this.name }).then(res => {
         this.listens = res.data || []
         // 端口数据比其它接口回来得晚，回来后单独补一次渲染，否则首屏柱状图是空的
         this.$nextTick(() => this.renderPortChart(this.readThemeColors()))
-      }).catch(() => {})
+      }).catch(e => this.onLoadError('listens', e))
     },
     changeNode() {
       const b = this.brokers.find(item => item.node === this.name)

@@ -2,7 +2,8 @@ import request from '@/utils/request'
 import { buildBuiltinThemeConfigRows } from '@/utils/builtinThemes'
 
 // 查询列表
-export function queryObject(table, query) {
+// config：可选，合并进请求配置（如 { rawError: true } 让失败不弹统一提示）
+export function queryObject(table, query, config) {
   if(table ==='sceneDevice'){
     return queryDevByScene(query);
   }else if(table === 'config' && query && query.configKey === 'layout_setting'){
@@ -16,7 +17,8 @@ export function queryObject(table, query) {
     return request({
       url: '/system/'+table+'/list',
       method: 'get',
-      params: query
+      params: query,
+      ...(config || {})
     })
   }
 }

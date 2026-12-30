@@ -19,7 +19,7 @@ export function login(username, password, code, uuid) {
   })
 }
 
-// 注册方法
+// 注册方法：username、password、confirmPassword、phone（必填）、nickName（选填）；不需要验证码
 export function register(data) {
   return request({
     url: '/register',
@@ -28,6 +28,18 @@ export function register(data) {
     },
     method: 'post',
     data: data
+  })
+}
+
+// 校验邀请码（匿名）：{valid, tenantName}；rawError 避免失败时弹全局提示
+export function checkInvite(code) {
+  return request({
+    url: '/register/invite/' + encodeURIComponent(code),
+    headers: {
+      isToken: false
+    },
+    method: 'get',
+    rawError: true
   })
 }
 

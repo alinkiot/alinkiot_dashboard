@@ -4,10 +4,10 @@
       {{product.name}}
       <el-tag v-if="product.scope === 'public'" size="mini" type="success" effect="plain" class="public-tag">公共</el-tag>
     </div>
-    <el-alert v-if="readonly" class="readonly-tip" type="info" show-icon :closable="false">
+    <el-alert v-if="foreignReadonly" class="readonly-tip" type="info" show-icon :closable="false">
       <template slot="title">
         <span>{{ cloneTip }}</span>
-        <el-button type="primary" size="mini" icon="el-icon-copy-document" :loading="cloning" class="readonly-tip__btn" @click="handleClone">克隆</el-button>
+        <el-button type="primary" size="mini" icon="el-icon-copy-document" :loading="cloning" class="readonly-tip__btn" @click="handleClone" v-hasPermi="['system:product:add']">克隆</el-button>
       </template>
     </el-alert>
     <el-tabs v-model="activeName" @tab-click="handleTabClick">
@@ -43,6 +43,7 @@ import TopicEditor from "./components/topicEditor";
 import ProductDesc from "./components/productDesc";
 import {DESC_FIELD} from "./components/productDescField";
 import {updateObject} from "@/api/iot/table";
+import {checkPermi} from "@/utils/permission";
 import {cloneProduct} from "@/api/iot/product";
 import {isForeignPublic, CLONE_TIP, FOREIGN_PRIVATE_TIP} from "./components/productShare";
 import BaseInfo from "@/views/iot/product/components/baseInfo.vue";
@@ -108,8 +109,13 @@ export default {
     hasDesc() {
       return !!this.product && Object.prototype.hasOwnProperty.call(this.product, DESC_FIELD);
     },
-    readonly() {
+    // 他人的公共产品：只读并提示克隆
+    foreignReadonly() {
       return isForeignPublic(this.product);
+    },
+    // 只读：他人的公共产品，或当前账号没有 system:product:edit（运维、只读角色）
+    readonly() {
+      return this.foreignReadonly || !checkPermi(['system:product:edit']);
     }
   },
   watch: {

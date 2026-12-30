@@ -343,6 +343,13 @@ export default {
         callback(arr)
       }
     },
+    // 项目名：不按 id 批量查（只要有一个不可见就整体 403），改取项目列表（后端已按可见范围过滤）在前端按 id 映射，查不到的由调用方显示 #id
+    queryProjects(ids, callback) {
+      if (!ids.length) { callback([]); return; }
+      queryObject('project', { pageNum: 1, pageSize: 1000 }).then(res => {
+        callback((res.rows || []).filter(p => ids.some(id => String(id) === String(p.id))));
+      }).catch(() => callback([]));
+    },
     updateTableList(rows, Fun) {
       const that = this;
       const ids = [], devs = [], projects = [];
@@ -358,7 +365,7 @@ export default {
       queryDevStatus(devs.join(',')).then(response => {
         const online = response.data;
         that.queryRelation('product', ids, function(products){
-          that.queryRelation('project', projects, function(projects){
+          that.queryProjects(projects, function(projects){
             that.projects = projects;
             Fun(online, products)
           })
@@ -415,7 +422,7 @@ export default {
             const project = this.projects.filter(item => {
               return item.id == row.project
             });
-            return project && project[0] ? project[0].title : 'ID:' + row.project + ' 无效';
+            return project && project[0] ? project[0].title : '#' + row.project;
           }else{
             return '未关联'
           }

@@ -10,6 +10,16 @@ export function listUser(query) {
   })
 }
 
+// 群组等页面选人用的账号选项：GET /system/user/options（所有登录账号可调）。
+// 返回本租户主账号和子账号，字段 userId、userName、nickName、accountType、status；管理员调用要带 tenantId
+export function listUserOptions(query) {
+  return request({
+    url: '/system/user/options',
+    method: 'get',
+    params: query
+  })
+}
+
 // 查询用户详细
 export function getUser(userId) {
   return request({
@@ -121,6 +131,15 @@ export function getAuthRole(userId) {
 export function updateAuthRole(data) {
   return request({
     url: '/system/user/authRole',
+    method: 'put',
+    data: data
+  })
+}
+
+// 标记/取消标记待清理（仅管理员，只能操作租户主账号）：lifecycle '1' 待清理、'0' 取消标记
+export function updateUserLifecycle(data) {
+  return request({
+    url: '/system/user/lifecycle',
     method: 'put',
     data: data
   })

@@ -6,7 +6,7 @@
     <MqttBoard @doMqttMessage="doMqttMessage" :subscription="subscription"/>
     <el-dialog title="消息中心" :visible.sync="showBox" append-to-body>
       <el-tabs v-model="activeTab" class="msg-tabs">
-        <el-tab-pane name="alarm">
+        <el-tab-pane v-if="canAlarm" name="alarm">
           <span slot="label" class="msg-tab-label">
             告警
             <em v-if="alarmTotal" class="msg-tab-count is-alarm">{{ alarmTotal > 99 ? '99+' : alarmTotal }}</em>
@@ -81,6 +81,7 @@ import MqttBoard from "@/components/MqttBoard";
 import { queryObject } from "@/api/iot/table";
 import { listNotice } from "@/api/system/notice";
 import store from "@/store";
+import { checkPermi } from "@/utils/permission";
 
 
 export default {
@@ -109,7 +110,14 @@ export default {
       }
     }
   },
+  computed: {
+    // 告警列表需要 system:alarm:list（或 *:*:*）；没有就不请求，告警页签也不显示
+    canAlarm() {
+      return checkPermi(['system:alarm:list']);
+    }
+  },
   mounted() {
+    this.activeTab = this.canAlarm ? 'alarm' : 'notice';
     this.loadData();
   },
   methods: {
@@ -133,7 +141,8 @@ export default {
     queryNotice() {
       // 消息中心只展示已发布（status=1）的公告
       const query = { pageNum: 1, pageSize: 5, status: "1" };
-      return listNotice(query).then(response => {
+      // 没有公告/告警权限（403）时静默：不弹提示，消息中心里对应数量为 0
+      return listNotice(query, { rawError: true }).then(response => {
         this.noticeTotal = response.total || 0;
         this.noticeList = response.rows || [];
         this.syncBadge();
@@ -144,9 +153,15 @@ export default {
       });
     },
     queryAlarm() {
+      if (!this.canAlarm) {
+        this.alarmTotal = 0;
+        this.alarmList = [];
+        this.syncBadge();
+        return Promise.resolve();
+      }
       const query = { status : 0, pageNum : 1, pageSize: 5 };
       query['orderBy[desc]'] = 'createTime';
-      return queryObject('alarm', query).then(response => {
+      return queryObject('alarm', query, { rawError: true }).then(response => {
         this.alarmTotal = response.total || 0;
         this.alarmList = this.alarmTotal > 0 ? [{
           level : 'warning',
@@ -160,7 +175,7 @@ export default {
       });
     },
     click() {
-      this.activeTab = 'alarm';
+      this.activeTab = this.canAlarm ? 'alarm' : 'notice';
       this.resetData();
       this.loadData();
       this.showBox = true;

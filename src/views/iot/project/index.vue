@@ -45,7 +45,7 @@
                 </div>
                 <div class="card-header-info">
                   <span class="card-header-title" @click="handleUpdate(project)">{{ project.title }}</span>
-                  <span class="card-header-name">{{ project.name }}</span>
+                  <span class="card-header-name" :title="project.name || undefined">{{ project.name }}</span>
                 </div>
               </div>
               <template v-if="currProject===project.name">
@@ -57,16 +57,16 @@
             <div class="card-body">
               <div class="card-info-list">
                 <div class="card-info-item" v-for="item in column" :key="item.key">
-                  <span class="card-info-label">{{ item.label }}</span>
-                  <span class="card-info-value">{{ getValue(project, item) || '-' }}</span>
+                  <span class="card-info-label"><i class="card-info-icon" :class="item.icon"></i><span class="card-info-text">{{ item.label }}</span></span>
+                  <span class="card-info-value" :title="getValue(project, item) || '--'">{{ getValue(project, item) || '--' }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label">管理员</span>
-                  <span class="card-info-value">{{ ownerText(project) }}</span>
+                  <span class="card-info-label"><i class="card-info-icon el-icon-user"></i><span class="card-info-text">管理员</span></span>
+                  <span class="card-info-value" :title="ownerText(project) || '--'">{{ ownerText(project) || '--' }}</span>
                 </div>
                 <div class="card-info-item">
-                  <span class="card-info-label">创建时间</span>
-                  <span class="card-info-value">{{ parseTime(project.createTime, '{y}-{m}-{d}') }}</span>
+                  <span class="card-info-label"><i class="card-info-icon el-icon-time"></i><span class="card-info-text">创建时间</span></span>
+                  <span class="card-info-value" :title="parseTime(project.createTime, '{y}-{m}-{d}') || '--'">{{ parseTime(project.createTime, '{y}-{m}-{d}') || '--' }}</span>
                 </div>
               </div>
             </div>
@@ -76,10 +76,11 @@
                 icon="el-icon-edit-outline"
                 v-hasPermi="['system:project:query']"
                 @click="handleUpdate(project)"
-              >编辑</el-button>
+              >{{ checkPermi(['system:project:edit']) ? '编辑' : '详情' }}</el-button>
               <el-button
                 size="mini"
                 icon="el-icon-s-custom"
+                v-if="isAdminUser"
                 v-hasPermi="['system:project:transfer']"
                 @click="handleAssign(project)"
               >分配</el-button>
@@ -112,7 +113,9 @@
     <el-empty v-else description="无项目"/>
 
     <el-drawer :title="title" :visible.sync="open" direction="rtl" size="40%">
-      <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="padding: 10px;">
+      <el-tabs v-model="drawerTab" class="drawer-tabs">
+      <el-tab-pane label="基本信息" name="base">
+      <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="padding: 10px;" :disabled="!canSaveProject">
         <el-form-item label="项目标识" prop="name">
           <el-input v-model="form.name" placeholder="请输入项目标识" />
         </el-form-item>
@@ -149,24 +152,25 @@
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
         <el-form-item>
-          <el-button size="mini" type="primary" @click="submitForm">确 定</el-button>
-          <el-button size="mini" @click="cancel">取 消</el-button>
+          <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveProject">确 定</el-button>
+          <el-button size="mini" :disabled="false" @click="cancel">取 消</el-button>
         </el-form-item>
       </el-form>
+      </el-tab-pane>
+      <el-tab-pane v-if="canMembers && form.id" label="授权成员" name="members" lazy>
+        <project-members :project-id="form.id" :tenant-id="form.owner" :admin="isAdminUser" />
+      </el-tab-pane>
+      </el-tabs>
     </el-drawer>
 
     <el-dialog title="分配管理员" :visible.sync="assignOpen" width="460px" append-to-body>
       <el-form label-width="80px">
         <el-form-item label="项目">{{ assignProject && assignProject.title }}</el-form-item>
-        <InputTableSelect
-          v-if="assignOpen"
-          formLabel="管理员"
-          label="管理员"
-          table="user"
-          showColumn="nickName"
-          :queryId="assignProject && assignProject.owner"
-          @selectDone="selectAssignOwnerDone"
-        />
+        <el-form-item label="管理员">
+          <el-select v-model="assignOwner" placeholder="请选择租户主账号" filterable style="width:100%" @change="onAssignOwnerChange">
+            <el-option v-for="t in tenantOwners" :key="t.userId" :label="tenantLabel(t)" :value="t.userId" />
+          </el-select>
+        </el-form-item>
         <el-form-item v-if="!hasAuthRecords" label="产品">
           <el-radio-group v-model="assignProductMode">
             <el-radio label="copy">复制</el-radio>
@@ -245,7 +249,9 @@
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import { checkPermi } from "@/utils/permission";
 import {toProject, getProject, transferProject} from "@/api/iot/system";
-import InputTableSelect from "@/components/InputTableSelect";
+import ProjectMembers from "./components/ProjectMembers";
+import { listTenantOwners } from "@/api/system/subuser";
+import { isAdmin, isTenantOwner } from "@/utils/account";
 import {validate2Check} from "@/assets/js/iot";
 import {detectAuthRecords} from "@/views/iot/product/components/authSupport";
 
@@ -261,7 +267,7 @@ const REASON_LABELS = {
 };
 export default {
   name: "Project",
-  components: { InputTableSelect },
+  components: { ProjectMembers },
   dicts: ['sys_normal_disable', 'iot_category'],
   data() {
     return {
@@ -272,6 +278,10 @@ export default {
       assignProject: null,
       assignOwner: undefined,
       assignOwnerName: '',
+      // 「分配」下拉：只列租户主账号
+      tenantOwners: [],
+      // 抽屉页签
+      drawerTab: 'base',
       assignProductMode: 'copy',
       // 有 auth_device 的环境没有「复制/迁移产品」选项，也不传 productMode
       hasAuthRecords: false,
@@ -324,6 +334,11 @@ export default {
     };
   },
   computed:{
+    isAdminUser() { return isAdmin(); },
+    // 抽屉里新增需要 system:project:add，修改需要 system:project:edit；没有时表单只读、不显示确定
+    canSaveProject() { return checkPermi([this.form && this.form.id ? 'system:project:edit' : 'system:project:add']); },
+    // 授权成员：只有管理员和租户主账号可见，且有查询权限
+    canMembers() { return (isAdmin() || isTenantOwner()) && checkPermi(['system:project:query']); },
     resultNotices() { return (this.resultAuth && this.resultAuth.notices) || []; },
     resultKept() { return this.resultNotices.filter(n => n.action === 'kept'); },
     theme() {
@@ -334,8 +349,8 @@ export default {
     const project = this.$route.params.project;
     this.currProject = getProject(project);
     this.column = [
-      {label:'项目名称', key:'title', isSearch: true, regx: true},
-      {label:'所属公司', key:'company'}
+      {label:'项目名称', key:'title', isSearch: true, regx: true, icon:'el-icon-folder'},
+      {label:'所属公司', key:'company', icon:'el-icon-office-building'}
     ];
     this.getList();
   },
@@ -396,6 +411,7 @@ export default {
     },
     // 表单重置
     reset() {
+      this.drawerTab = 'base';
       this.form = {
         name: undefined,
         title: undefined,
@@ -446,13 +462,14 @@ export default {
     /** 修改按钮操作 */
     handleUpdate(row) {
       this.reset();
+      this.drawerTab = 'base';
       const id = row.id
       this.loading = true;
       getObject(this.table, id).then(response => {
         this.form = response.data;
         this.loading = false;
         this.open = true;
-        this.title = "修改" + this.desc;
+        this.title = (checkPermi(['system:project:edit']) ? "修改" : "") + this.desc + (checkPermi(['system:project:edit']) ? "" : "详情");
       });
     },
     handleFile(path) {
@@ -480,6 +497,7 @@ export default {
     },
     /** 分配按钮：只改管理员，不打开编辑抽屉 */
     handleAssign(project) {
+      listTenantOwners().then(res => { this.tenantOwners = res.rows || []; }).catch(() => {});
       this.assignProject = project;
       this.assignOwner = undefined;
       this.assignOwnerName = '';
@@ -514,11 +532,13 @@ export default {
       if (devices === undefined || devices === null || devices === '') return { short: '--', full: '' };
       return { short: typeof devices === 'number' ? devices + ' 台' : String(devices), full: '' };
     },
-    selectAssignOwnerDone(row) {
-      if (row && row.userId !== undefined) {
-        this.assignOwner = row.userId;
-        this.assignOwnerName = row.nickName || row.userName;
-      }
+    tenantLabel(t) {
+      const name = t.nickName && t.nickName !== t.userName ? t.nickName + '（' + t.userName + '）' : t.userName;
+      return t.isDefaultTenant === true ? name + ' · 默认项目管理员' : name;
+    },
+    onAssignOwnerChange(id) {
+      const t = this.tenantOwners.find(o => o.userId === id);
+      this.assignOwnerName = t ? (t.nickName || t.userName) : '';
     },
     submitAssign() {
       const project = this.assignProject;
@@ -533,7 +553,7 @@ export default {
       const head = same
         ? '「' + this.assignOwnerName + '」已是项目「' + project.title + '」的管理员，确认重新分配？项目下还不属于他的设备、应用、场景会迁移给他，'
         : '确认将项目「' + project.title + '」分配给「' + this.assignOwnerName + '」？项目下的设备、应用、场景会一并迁移，';
-      this.$modal.confirm(head + productText + '（已属于该管理员的产品不处理）。').then(() => {
+      this.$modal.confirm(head + productText + '（已属于该管理员的产品不处理）。移交后，该项目的成员授权会清空。').then(() => {
         this.assigning = true;
         return transferProject(Object.assign({ id: project.id, owner: this.assignOwner }, this.hasAuthRecords ? {} : { productMode: mode })).then(res => {
           const r = (res && res.data) || {};
@@ -606,6 +626,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.drawer-tabs {
+  padding: 0 10px;
+}
 .result-kept-tip { margin-bottom: 12px; }
 .reason-tag { margin-right: 6px; }
 .record-link { color: var(--current-color, #409eff); cursor: pointer; }
@@ -693,6 +716,7 @@ export default {
 .card-header-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -714,6 +738,10 @@ export default {
   font-size: 12px;
   color: #86868b;
   margin-top: 2px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-badge {
@@ -746,17 +774,42 @@ export default {
 }
 
 .card-info-label {
-  color: #86868b;
-  width: 70px;
+  color: var(--ui-text-secondary, #86868b);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  // 图标 16px + 间距 6px + 4 个字标签 + 冒号，所有行同宽，值从同一列开始
+  width: 84px;
   flex-shrink: 0;
 
   &::after {
     content: ':';
+    flex: 0 0 8px;
+    text-align: center;
   }
 }
 
+.card-info-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  margin-right: 6px;
+  font-size: 15px;
+  text-align: center;
+  color: currentColor;
+}
+
+// 固定 4 字宽并两端对齐，「项目名称」「所属公司」「管理员」「创建时间」等宽
+.card-info-text {
+  flex: 0 0 4em;
+  width: 4em;
+  text-align: justify;
+  text-align-last: justify;
+}
+
 .card-info-value {
-  color: #303133;
+  min-width: 0;
+  padding-left: 6px;
+  color: var(--ui-text-primary, #303133);
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -79,6 +79,7 @@
               type="text"
               icon="el-icon-edit"
               @click="openAlarmDialog(scope.row)"
+              v-hasPermi="['system:alarm:edit']"
           >处理</el-button>
         </template>
       </el-table-column>

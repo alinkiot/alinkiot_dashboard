@@ -2,6 +2,8 @@
 // 并隐藏产品上已迁移的认证/协议设置。旧环境（青云等）探测失败时保持原有行为，且不弹任何提示。
 import request from '@/utils/request';
 import { queryObject, getObject } from '@/api/iot/table';
+import { listUser } from '@/api/system/user';
+import { checkRegx } from '@/assets/js/iot';
 import { silentProbe } from '@/utils/request';
 
 export const AUTH_TABLE = 'auth_device';
@@ -76,10 +78,39 @@ export function parseAuthConfig(v) {
   try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
 }
 
-// 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内
+// 后端对没有 system:auth_device:edit 的账号把凭据（pk、authConfig）返回成 ***：原样显示、只读，不能提交回去
+export const MASK = '***';
+export const isMasked = v => v === MASK;
+
+// 表单校验：凭据处于隐藏状态（值为 ***）时放行，其余按 checkRegx 校验
+export function checkRegxMaskable(rule, value, callback) {
+  if (isMasked(value)) return callback();
+  return checkRegx(rule, value, callback);
+}
+
+const missing = v => v === undefined || v === null;
+
+// 已有设备的 ds（设备密钥）是否被后端隐藏：字段缺失（当前线上后端）或为 ***（新后端按权限脱敏）。
+// 依据：有 id 的已有设备；新建设备没有 id，不算隐藏。ds 为 null/空串表示真的没设置，不算隐藏
+export const isDeviceSecretHidden = d => !!d && !missing(d.id) && (d.ds === undefined || isMasked(d.ds));
+
+// 读取兼容新旧两种形态：新 pk 是普通列，旧 pk 在 authConfig 内；ps 始终在 authConfig 内。
+// 凭据“已隐藏”的判断（没有 system:auth_device:edit 的账号）：只对已有记录（有 id）且是一型一密（product_secret）。
+//  - 新后端：pk 返回 "***"；authConfig 是对象且每个键的值都是 "***"（如 {"ps":"***"}，原来是 {} 的仍是 {}）
+//  - 当前线上后端：pk、authConfig 字段直接不返回（缺失）
+// 两种都按已隐藏返回 ***；新建记录（没有 id）不算隐藏。authConfig 里任一键为 *** 则只隐藏该键。
 export function readPkPs(rec) {
-  const cfg = parseAuthConfig(rec && rec.authConfig);
-  return { pk: (rec && rec.pk) || cfg.pk || '', ps: cfg.ps || '' };
+  const raw = rec && rec.authConfig;
+  const cfg = parseAuthConfig(raw);
+  let pk = (rec && rec.pk) || cfg.pk || '';
+  let ps = cfg.ps || '';
+  if (rec && rec.id !== undefined && rec.id !== null && rec.authMode === 'product_secret') {
+    const pkHidden = missing(rec.pk) && missing(cfg.pk);
+    if (pkHidden) pk = MASK;
+    // authConfig 整体缺失只在 pk 也缺失时才算隐藏（有 pk 说明记录本身可读，只是没配置密钥）
+    if (isMasked(raw) || (missing(raw) && pkHidden)) ps = MASK;
+  }
+  return { pk, ps };
 }
 
 // 抽屉保存的请求体（不含 id/productId）。pk 永不以空串提交；编辑时 pk/ps 只提交变化的；
@@ -92,8 +123,9 @@ export function buildFormBody(f, transportSupported = true) {
   if (f.authMode === 'product_secret') {
     // 编辑：pk / ps 只在相对原值有变化时提交；新建（无 id）照常提交
     const edit = !!f.id;
-    if (f.pk && (!edit || f.pk !== (f.origPk || ''))) data.pk = f.pk;
-    if (!edit || f.ps !== (f.origPs || '')) data.authConfig = JSON.stringify({ ps: f.ps });
+    // 值仍是 *** 说明用户没改（凭据被打码）：不提交，避免把真实凭据覆盖成 ***
+    if (f.pk && !isMasked(f.pk) && (!edit || f.pk !== (f.origPk || ''))) data.pk = f.pk;
+    if (!isMasked(f.ps) && (!edit || f.ps !== (f.origPs || ''))) data.authConfig = JSON.stringify({ ps: f.ps });
   } else {
     data.authConfig = '{}';
   }
@@ -159,25 +191,22 @@ export function parseAuthProtocolConfig(raw) {
   return {};
 }
 
-// 所属用户选择：选项 { value: 用户id, label: 昵称(用户名), deptId }。用户列表需要 system:user:list（仅管理员有）
-export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName, deptId: u.deptId });
-// 按用户名/昵称搜索：like 条件是「且」，所以分别查再合并去重
+// 所属用户选择：选项 { value: 用户id, label: 昵称(用户名) }。用户列表需要 system:user:list（仅管理员有）
+export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName });
+// 按用户名/昵称搜索，只列租户主账号（/system/user/list?accountType=1，管理员自己作为默认项已在选项里）：用户名和昵称条件是「且」，所以分别查再合并去重
 export function searchUserOptions(keyword) {
-  const base = { pageNum: 1, pageSize: 20 };
+  const base = { pageNum: 1, pageSize: 20, accountType: '1' };
   const reqs = keyword
-    ? [queryObject('user', { ...base, 'userName[like]': keyword }), queryObject('user', { ...base, 'nickName[like]': keyword })]
-    : [queryObject('user', base)];
+    ? [listUser({ ...base, userName: keyword }), listUser({ ...base, nickName: keyword })]
+    : [listUser(base)];
   return Promise.all(reqs.map(r => r.catch(() => null))).then(results => {
     const map = new Map();
     results.forEach(res => ((res && res.rows) || []).forEach(u => { if (!map.has(u.userId)) map.set(u.userId, userOption(u)); }));
     return Array.from(map.values());
   });
 }
-// 把选中的用户换成提交字段：只在不是默认用户（自己 / 记录原值）时传 owner，同时传该用户的 deptId 作为 ownerDept
+// 把选中的用户换成提交字段：只在不是默认用户（自己 / 记录原值）时传 owner
 export function ownerFields(options, owner, defaultOwner) {
   if (owner === undefined || owner === null || owner === '' || String(owner) === String(defaultOwner)) return {};
-  const o = (options || []).find(i => String(i.value) === String(owner));
-  const data = { owner };
-  if (o && o.deptId !== undefined && o.deptId !== null) data.ownerDept = o.deptId;
-  return data;
+  return { owner };
 }

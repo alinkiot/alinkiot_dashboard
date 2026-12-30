@@ -57,7 +57,7 @@
       <div class="config-select">
         <el-select v-model="queryParams.configKey" placeholder="请选择设置分类" @change="handleMenuSelect">
           <el-option
-            v-for="dict in dict.type.iot_sys_config"
+            v-for="dict in configTypeOptions"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -69,7 +69,7 @@
           :default-active="queryParams.configKey"
           @select="handleMenuSelect">
           <el-menu-item
-            v-for="dict in dict.type.iot_sys_config"
+            v-for="dict in configTypeOptions"
             :key="dict.value"
             :index="dict.value">
             <i :class="getConfigIcon(dict.value)"></i>
@@ -144,7 +144,7 @@
         </el-form-item>
       </el-form>
       <span slot="footer" class="dialog-footer">
-          <el-button type="primary" @click="handleEdit">保存</el-button>
+          <el-button type="primary" @click="handleEdit" v-hasPermi="['system:config:edit']">保存</el-button>
       </span>
     </el-dialog>
     <!-- 添加或修改参数配置对话框 -->
@@ -152,7 +152,7 @@
                :title="title"
                :visible.sync="open"
                size="550px">
-      <el-form ref="form" :model="form" :rules="rules" label-width="120px" style="padding: 20px;">
+      <el-form ref="form" :model="form" :rules="rules" label-width="120px" style="padding: 20px;" :disabled="!canSaveConfig">
         <CommForm :form="form" :isCreate="isCreate" @edit="openEdit = true" />
         <WxDialog :form="form" @submit="submitForm" v-if="form.configKey === 'wechat'" />
         <SmsDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'sms'" />
@@ -161,7 +161,6 @@
         <SiteInfoDialog :form="form" :project="project" @submit="submitForm" v-else-if="form.configKey === 'site_info'" />
         <TdengineDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'tdengine'" />
         <RedisDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'redis'" />
-        <MenuDlg :form="form" @submit="submitForm" v-else-if="form.configKey === 'menu'" />
         <ThemeDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'layout_setting'" />
         <MysqlDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'mysql'" />
         <AiDialog :form="form" @submit="submitForm" v-else-if="form.configKey === 'ai'" />
@@ -170,8 +169,8 @@
             <el-input v-model="form.configValue" placeholder="请输入参数键值" />
           </el-form-item>
           <div style="text-align: right;">
-            <el-button size="mini" type="primary" @click="submitForm">确 定</el-button>
-            <el-button size="mini" @click="cancel">取 消</el-button>
+            <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveConfig">确 定</el-button>
+            <el-button size="mini" :disabled="false" @click="cancel">取 消</el-button>
           </div>
         </template>
       </el-form>
@@ -180,6 +179,8 @@
 </template>
 
 <script>
+import { isAdmin } from "@/utils/account";
+import { checkPermi } from "@/utils/permission";
 import { listConfig, getConfig, delConfig, addConfig, updateConfig, refreshCache } from "@/api/system/config";
 import { queryObject } from "@/api/iot/table";
 import ImageDialog from "./components/imageDialog.vue"
@@ -192,7 +193,6 @@ import ImagePreview from "@/components/ImagePreview/index.vue";
 import WxMiniDialog from "./components/wxMiniDialog.vue";
 import TdengineDialog from "./components/tdDialog.vue";
 import RedisDialog from "./components/redisDialog.vue";
-import MenuDlg from "./components/menuDialog.vue";
 import CommForm from "@/views/system/config/components/commForm.vue";
 import ThemeDialog from "@/views/system/config/components/themeDialog.vue";
 import MysqlDialog from "@/views/system/config/components/mysqlDialog.vue";
@@ -212,7 +212,6 @@ export default {
     WxMiniDialog,
     TdengineDialog,
     RedisDialog,
-    MenuDlg,
     CommForm,
     MysqlDialog,
     AiDialog
@@ -265,6 +264,15 @@ export default {
     };
   },
   computed: {
+    // 新增需要 system:config:add，修改需要 system:config:edit（只覆盖通用键值表单，专用配置弹窗的保存按钮未改）
+    canSaveConfig() {
+      return checkPermi([this.form && this.form.configId ? 'system:config:edit' : 'system:config:add']);
+    },
+    // 项目菜单已迁到「项目菜单」页，设置分类里不再展示 menu
+    configTypeOptions() {
+      const list = (this.dict.type.iot_sys_config || []);
+      return list.filter(item => item.value !== 'menu');
+    },
     title() {
       const key = this.form.configKey
       if(key){
@@ -277,8 +285,9 @@ export default {
   },
   watch: {
     'dict.type.iot_sys_config'(val) {
-      if (val && val.length > 0 && !this.queryParams.configKey) {
-        this.queryParams.configKey = val[0].value;
+      const options = (val || []).filter(item => item.value !== 'menu');
+      if (options.length > 0 && !this.queryParams.configKey) {
+        this.queryParams.configKey = options[0].value;
         this.getList();
       }
     },
@@ -327,6 +336,8 @@ export default {
       const loadPage = pageNum => queryObject('project', { pageNum, pageSize }).then(response => {
         const rows = Array.isArray(response.rows) ? response.rows : [];
         rows.forEach(p => {
+          // 非管理员不能选 default 项目（平台级配置只归管理员）
+          if (!isAdmin() && p.name === 'default') return;
           const id = String(p.id);
           if (!projectIds.has(id)) {
             projectIds.add(id);
@@ -521,6 +532,11 @@ export default {
 };
 </script>
 <style lang="scss" scoped>
+/* 没有保存权限时，嵌套组件（菜单、主题）里自带的保存按钮也不可点 */
+.config-readonly {
+  pointer-events: none;
+  opacity: 0.65;
+}
 /* 站点设置搜索区只有"所属项目"一个下拉框，没有动作按钮，
    覆盖全局 .search-form > .el-form-item:last-child 的 margin-left:auto，避免被推到最右侧 */
 .search-form > .site-project-item:last-child {

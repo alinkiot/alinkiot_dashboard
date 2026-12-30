@@ -16,7 +16,7 @@
             <i class="el-icon-key auth-placeholder__icon" />
             <span class="auth-placeholder__text">
               未找到该设备的授权记录
-              <el-button type="text" size="mini" class="auth-placeholder__link" @click="goAuthList">前往设备授权</el-button>
+              <el-button v-if="canOpenAuth" type="text" size="mini" class="auth-placeholder__link" @click="goAuthList">前往设备授权</el-button>
             </span>
           </div>
         </div>
@@ -27,7 +27,7 @@
           <div class="auth-block-head">
             <div class="auth-block-title">{{ block.title }}</div>
             <el-button
-              v-if="block.configured"
+              v-if="block.configured && !block.credentials.some(c => hasMask(c.value))"
               class="copy-all-btn"
               type="text"
               size="mini"
@@ -42,6 +42,7 @@
               <span class="credential-label">{{ item.label }}</span>
               <code class="credential-value">{{ item.value }}</code>
               <el-button
+                v-if="!hasMask(item.value)"
                 class="copy-btn"
                 icon="el-icon-document-copy"
                 type="text"
@@ -102,7 +103,8 @@
 </template>
 
 <script>
-import {loadDeviceAuthRecord, readPkPs, rememberAuthRow} from "@/views/iot/product/components/authSupport";
+import {loadDeviceAuthRecord, readPkPs, rememberAuthRow, isDeviceSecretHidden} from "@/views/iot/product/components/authSupport";
+import {checkPermi} from "@/utils/permission";
 
 // 字典 remark 转 HTML：先转义，再把换行换成 <br/>
 const escHtml = str => String(str).replace(/[&<>"']/g, c => ({
@@ -161,16 +163,23 @@ export default {
       if (remark) return escHtml(remark).replace(/\r?\n/g, '<br/>');
       return '请按设备协议文档接入';
     },
+    // 设备密钥被隐藏（缺失或 ***）时显示 ***
+    deviceSecretHidden() {
+      return isDeviceSecretHidden(this.device);
+    },
+    deviceSecretText() {
+      return this.deviceSecretHidden ? '***' : this.device.ds;
+    },
     deviceCredentials() {
       if (this.activeProtocol === 'mqtt') {
         return [
           { label: 'ClientID', value: `uzy_1_${this.device.addr}` },
           { label: 'Username', value: this.device.dk },
-          { label: 'Password', value: this.device.ds }
+          { label: 'Password', value: this.deviceSecretText }
         ];
       }
       return [
-        { label: '注册报文', value: `reg,1,${this.device.addr},${this.device.dk},${this.device.ds}\\r\\n` },
+        { label: '注册报文', value: `reg,1,${this.device.addr},${this.device.dk},${this.deviceSecretText}\\r\\n` },
         { label: '心跳', value: 'ping\\r\\n' }
       ];
     },
@@ -179,6 +188,10 @@ export default {
       return !!(this.device && this.device.id);
     },
     // 产品 Key/密钥只读授权记录
+    // 没有设备授权菜单的账号点“前往设备授权”只会 404，不显示链接
+    canOpenAuth() {
+      return checkPermi(['system:auth_device:list']);
+    },
     productPkPs() {
       return readPkPs(this.authRecord);
     },
@@ -228,7 +241,7 @@ export default {
           text: this.addrCredentials.map(c => `${c.label}: ${c.value}`).join('\n')
         }];
       }
-      const deviceConfigured = !!(this.device.dk && this.device.ds);
+      const deviceConfigured = !!(this.device.dk && (this.device.ds || this.deviceSecretHidden));
       const productConfigured = !!(this.productPkPs.pk && this.productPkPs.ps);
       const blocks = [
         {
@@ -246,7 +259,7 @@ export default {
           credentials: this.productCredentials,
           text: this.productCredentialsText,
           emptyText: '未设置产品 Key 和密钥',
-          jump: productConfigured ? null : this.goProductSetting
+          jump: productConfigured || !this.canOpenAuth ? null : this.goProductSetting
         }
       ];
       // 有配置的排前面，未配置的靠后（保持原相对顺序）
@@ -260,6 +273,10 @@ export default {
     this.loadAuthRecord();
   },
   methods: {
+    // 值里含被隐藏的 ***（凭据没权限查看）时不提供复制，避免复制出假密钥
+    hasMask(v) {
+      return String(v).indexOf('***') >= 0;
+    },
     loadAuthRecord() {
       const target = this.device;
       this.authRecord = null;

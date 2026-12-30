@@ -119,9 +119,10 @@
               </span>
             </el-form-item>
           </el-col>
-          <el-col :span="12" v-if="form.menuType !== 'M'">
+          <el-col :span="12" v-if="form.menuType !== 'M' && !hidePerms">
             <el-form-item>
-              <permisTable :multiple="form.menuType === 'F'" :queryId="form.perms" @selectDone="selectDone" />
+              <permisTable v-if="canListPermission" :multiple="form.menuType === 'F'" :queryId="form.perms" @selectDone="selectDone" />
+              <el-input v-else v-model="form.perms" placeholder="请输入权限字符" maxlength="100" />
               <span slot="label">
                 <el-tooltip content="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasPermi('system:user:list')`)" placement="top">
                 <i class="el-icon-question"></i>
@@ -198,6 +199,7 @@ import Treeselect from "@riophae/vue-treeselect";
 import "@riophae/vue-treeselect/dist/vue-treeselect.css";
 import IconSelect from "@/components/IconSelect";
 import permisTable from "@/components/PermisTable/permisTable";
+import { checkPermi } from "@/utils/permission";
 import {checkRegx} from "@/assets/js/iot";
 
 export default {
@@ -210,8 +212,18 @@ export default {
       default: function () { return undefined }
     },
     parentId: {
-      type: Number,
+      type: [Number, String],
       default: undefined
+    },
+    // 外部提供上级菜单树（节点含 menuId/menuName/children）时不再自行加载系统菜单
+    parentOptions: {
+      type: Array,
+      default: undefined
+    },
+    // 项目菜单不使用权限标识，隐藏该项
+    hidePerms: {
+      type: Boolean,
+      default: false
     }
   },
   data() {
@@ -240,8 +252,18 @@ export default {
     };
   },
   created() {
-    this.getTreeselect();
+    if(this.parentOptions){
+      this.menuOptions = this.parentOptions;
+    }else{
+      this.getTreeselect();
+    }
     // this.setMenu();
+  },
+  computed: {
+    // 权限列表接口(GET /permission)仅超管可用,无权限时 perms 改手填
+    canListPermission() {
+      return checkPermi(['system:permission:list']);
+    }
   },
   methods: {
     // 选择图标
@@ -297,6 +319,7 @@ export default {
     reset() {
       this.form = {
         menuId: undefined,
+        id: undefined,
         parentId: this.parentId,
         menuName: undefined,
         icon: undefined,
@@ -309,6 +332,8 @@ export default {
         component: undefined,
         path: undefined,
         query: undefined,
+        // 必须声明: setMenu 只复制 form 已有字段;未改动时为 undefined,JSON 序列化会丢弃,PUT 不带 perms
+        perms: undefined,
         isTop: "0"
       };
       this.resetForm("form");
@@ -334,6 +359,9 @@ export default {
   watch: {
     parentId() {
       this.form.parentId = this.parentId;
+    },
+    parentOptions(val) {
+      if(val) this.menuOptions = val;
     },
     menu: {
       handler(){

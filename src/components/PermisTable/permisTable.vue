@@ -147,6 +147,8 @@ export default {
   created() {
     this.myMultiple = this.multiple;
     if(this.queryId){
+      // 先回显原值,匹配到权限字典后再换成摘要;匹配不到(如项目菜单自定义 perms)也不留空
+      if(typeof this.queryId === 'string') this.permsModel = this.queryId;
       this.myMultiple = false;
     }
     this.columns = [

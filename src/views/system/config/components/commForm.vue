@@ -37,7 +37,7 @@
             <i class="el-icon-question"></i>
           </el-button>
         </el-tooltip>
-        <el-button type="text"  @click.native="handleEdit">
+        <el-button type="text"  @click.native="handleEdit" v-hasPermi="['system:config:edit']">
           <i class="el-icon-edit-outline"></i>
         </el-button>
       </el-form-item>

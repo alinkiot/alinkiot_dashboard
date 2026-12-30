@@ -82,12 +82,12 @@
           </div>
         </div>
 
-        <!-- 左列第2格：设备上线趋势 -->
+        <!-- 左列第2格：每日活跃设备 -->
         <div class="grid-cell cell-l2">
           <div class="panel-card">
-            <div class="card-title"><span class="title-bar" />设备在线趋势(24h)</div>
+            <div class="card-title"><span class="title-bar" />每日活跃设备(7天)</div>
             <div class="card-body">
-              <div ref="deviceTrendChart" class="chart-container" />
+              <div ref="activeDailyChart" class="chart-container" />
             </div>
           </div>
         </div>
@@ -223,7 +223,11 @@
     </div>
 
     <!-- 项目选择弹窗 -->
-    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="!isFullscreen" :modal-append-to-body="!isFullscreen" width="700px" :custom-class="'screen-project-dialog ' + themeClass">
+    <el-dialog title="选择项目" :visible.sync="openSelector" :append-to-body="!isFullscreen" :modal-append-to-body="!isFullscreen" width="700px" :custom-class="'screen-project-dialog ' + themeClass" @closed="handleSelectorClosed">
+      <div style="margin-bottom: 8px">
+        <el-checkbox :value="allProjects" @change="handleAllProjectsChange">所有项目</el-checkbox>
+        <span v-if="!allProjects && !project" style="margin-left: 12px; color: #e6a23c; font-size: 12px">请选择具体项目</span>
+      </div>
       <TableSelect table="project" :column="projectColumn" @selectDone="selectProjectDone" />
     </el-dialog>
 
@@ -252,7 +256,6 @@ import { get_dashboard_info } from '@/api/iot/metrics'
 import { getObject, queryDevStatus } from '@/api/iot/table'
 import { mapInit } from '@/api/iot/system'
 import TableSelect from '@/components/TableSelect/index.vue'
-import { queryObject } from '@/api/iot/table'
 import { projectColumns } from '@/components/TableSelect/presetColumns'
 import DeviceBoard from '@/views/iot/device/components/deviceBoard.vue'
 import dayjs from 'dayjs'
@@ -271,6 +274,7 @@ export default {
   data() {
     return {
       amapManager,
+      // 在线趋势：接口对非管理员返回 null（或缺失）时整张卡片隐藏
       zoom: 5,
       mapCenter: [116.397428, 39.90923],
       mapPlugins: ['ToolBar'],
@@ -278,6 +282,9 @@ export default {
       isFullscreen: false,
       openSelector: false,
       project: null,
+      // 当前侧边栏路由对应的项目名（避免重复请求）
+      routesProject: undefined,
+      allProjects: true,
       // 大屏选项目只按项目名称搜索，不提供公司搜索
       projectColumn: projectColumns({ searchCompany: false }),
       stats: {
@@ -356,11 +363,9 @@ export default {
     this.$store.dispatch('settings/ResolveProject').then(async (current) => {
       if (current && !this.project) {
         this.project = current
-      } else if (!this.project && !this.isProjectLocked) {
-        // 账号登录进入仪表盘：默认选中该账号可见项目列表的第一个（仅初始化时一次，手动切换/定时刷新不会重置）
-        const first = await this.fetchFirstProject()
-        if (first && !this.project && !this._isDestroyed) this.project = first
+        this.allProjects = false
       }
+      // 默认不选项目：fetchData 不带 project，由后端按身份返回
     }).finally(() => {
       if (this._isDestroyed) return
       this.fetchData()
@@ -702,26 +707,47 @@ export default {
       this.$nextTick(() => this.handleResize())
     },
 
-    // 取项目选择器同一数据源（queryObject project）的第一条；无项目或失败返回 undefined
-    fetchFirstProject() {
-      return queryObject('project', { pageNum: 1, pageSize: 1 }).then((res) => {
-        return res && res.rows && res.rows.length ? res.rows[0] : undefined
-      }).catch(() => undefined)
-    },
-
     handleSelectProject() {
       if (this.isProjectLocked) return
       this.openSelector = true
     },
 
     selectProjectDone(project) {
+      if (!project) return
       this.openSelector = false
-      if (project) {
-        this.project = project
-      } else {
-        this.project = null
-      }
+      this.project = project
+      this.allProjects = false
       this.fetchData()
+      this.refreshSidebarRoutes(project.name)
+    },
+
+    // 切换项目后重新拉取路由并刷新侧边栏（与 permission.js 首次加载同样的逻辑，不整页重载）；
+    // 「所有项目」按不带 project 刷新
+    refreshSidebarRoutes(projectName) {
+      if (this.isProjectLocked) return
+      if (this.routesProject === projectName) return
+      this.routesProject = projectName
+      this.$store.dispatch('GenerateRoutes', projectName).then(routes => {
+        this.$router.addRoutes(routes)
+      }).catch(() => {})
+    },
+
+    // 勾选「所有项目」：清掉具体项目并请求全部；取消勾选：等待选择具体项目
+    handleAllProjectsChange(checked) {
+      if (checked) {
+        this.allProjects = true
+        this.project = null
+        this.openSelector = false
+        this.fetchData()
+        this.refreshSidebarRoutes(undefined)
+      } else {
+        this.allProjects = false
+      }
+    },
+
+    // 取消勾选后未选具体项目就关闭弹窗，恢复为「所有项目」
+    handleSelectorClosed() {
+      if (!this.allProjects && !this.project) this.allProjects = true
     },
 
     fetchData() {
@@ -791,7 +817,7 @@ export default {
           this.applyAlarmDaily(data.alarmDaily)
           this.applyProductDist(data.productDist)
           this.applyAreaDist(data.areaDist)
-          this.applyDeviceTrend(data.onlineTrend)
+          this.applyActiveDaily(data.activeDaily)
           this.applyMessageDaily(data.messageDaily)
         }
       }).catch(() => {})
@@ -855,7 +881,7 @@ export default {
         this.chartInstances.forEach(c => { try { c.dispose() } catch (e) { /* noop */ } })
       }
       this.chartInstances = []
-      this.initDeviceTrendChart()
+      this.initActiveDailyChart()
       this.initAlarmChart()
       this.initProductChart()
       this.initDeviceDailyChart()
@@ -931,13 +957,12 @@ export default {
       }
     },
 
-    initDeviceTrendChart() {
-      const chart = this.mountChart('deviceTrend', 'deviceTrendChart')
+    initActiveDailyChart() {
+      const chart = this.mountChart('activeDaily', 'activeDailyChart')
       if (!chart) return
       const p = this.themePalette()
       const opt = this.axisChartOption(p, { left: 38 })
-      opt.xAxis.boundaryGap = false
-      opt.series = [this.lineSeries(p, '在线设备', [], p.accent, p.accentRgb)]
+      opt.series = [this.barSeries(p, '活跃设备', [])]
       chart.setOption(opt)
     },
 
@@ -1046,16 +1071,18 @@ export default {
       })
     },
 
-    // rows 为 null 表示指标不可用，为空数组表示没有数据
-    applyDeviceTrend(rows) {
-      const chart = this._charts && this._charts.deviceTrend
+    // rows 为 null 或缺失表示指标不可用：卡片保留，显示“暂无数据”
+    applyActiveDaily(rows) {
+      const chart = this._charts && this._charts.activeDaily
       if (!chart) return
-      const list = rows || []
+      const days = this.lastDays(7)
+      const map = {}
+      ;(rows || []).forEach((r) => { map[dayjs(r.time).format('YYYY-MM-DD')] = r.count })
       chart.setOption({
-        xAxis: { data: list.map((r) => dayjs(r.time).format('HH:mm')) },
-        series: [{ data: list.map((r) => r.online_device) }]
+        xAxis: { data: days.map((d) => d.format('MM-DD')) },
+        series: [{ data: days.map((d) => map[d.format('YYYY-MM-DD')] || 0) }]
       })
-      this.setEmpty('deviceTrend', !list.length, rows ? '暂无数据' : '该项目暂无在线趋势')
+      this.setEmpty('activeDaily', !(rows && rows.length), '暂无数据')
     },
 
     applyAlarm(alarm) {

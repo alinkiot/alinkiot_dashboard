@@ -72,7 +72,7 @@
       <el-tabs v-model="activeTab">
         <!-- 基本信息 -->
         <el-tab-pane label="基本信息" name="info">
-          <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="margin-top:12px">
+          <el-form ref="createForm" :model="form" :rules="rules" label-width="80px" style="margin-top:12px" :disabled="!canSaveGroup">
             <el-form-item label="群组名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入群组名称" />
             </el-form-item>
@@ -94,14 +94,14 @@
         <!-- 成员管理（编辑时才显示） -->
         <el-tab-pane label="成员管理" name="members" :disabled="!form.id">
           <div style="margin-top:12px">
-            <el-button type="primary" size="small" icon="el-icon-plus" @click="openMemberSelector = true">添加成员</el-button>
+            <el-button v-if="canSaveGroup" type="primary" size="small" icon="el-icon-plus" @click="openMemberDialog">添加成员</el-button>
             <el-divider v-if="users.length > 0" content-position="left">已添加成员（{{ users.length }} 人）</el-divider>
             <el-empty v-if="users.length === 0" description="暂无成员，点击上方添加" :image-size="80" style="margin-top:12px" />
             <div v-else class="member-list">
               <div v-for="user in users" :key="user.userId" class="member-item">
                 <i class="el-icon-user-solid member-avatar"></i>
-                <span class="member-name">{{ user.userName }}</span>
-                <el-button type="text" size="mini" icon="el-icon-close" class="member-remove" @click="removeUser(user)">移除</el-button>
+                <span class="member-name">{{ memberName(user) }}</span>
+                <el-button v-if="canSaveGroup" type="text" size="mini" icon="el-icon-close" class="member-remove" @click="removeUser(user)">移除</el-button>
               </div>
             </div>
           </div>
@@ -109,30 +109,40 @@
       </el-tabs>
 
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm">确 定</el-button>
+        <el-button v-if="canSaveGroup" type="primary" @click="submitForm">确 定</el-button>
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
 
     <!-- 成员选择弹窗 -->
     <el-dialog title="选择成员" :visible.sync="openMemberSelector" width="600px" append-to-body>
-      <TableSelect
-        table="user"
-        :column="userColumn"
-        :multiple="true"
-        @selectDone="selectDone"
-      />
+      <el-input v-model="memberKeyword" size="small" clearable placeholder="按用户名称或昵称搜索" style="width:260px;margin-bottom:10px" />
+      <el-table v-loading="memberLoading" :data="filteredMembers" size="small" max-height="360" stripe
+                @selection-change="sel => memberSelection = sel">
+        <el-table-column type="selection" width="48" align="center" />
+        <el-table-column label="用户名称" prop="userName" show-overflow-tooltip />
+        <el-table-column label="昵称" prop="nickName" show-overflow-tooltip />
+        <el-table-column label="账号类型" width="100">
+          <template slot-scope="scope">{{ typeText(scope.row.accountType) }}</template>
+        </el-table-column>
+      </el-table>
+      <div class="member-tip">只能选择本租户的账号。</div>
+      <div slot="footer">
+        <el-button type="primary" size="small" :disabled="!memberSelection.length" @click="selectDone(memberSelection)">确定({{ memberSelection.length }})</el-button>
+        <el-button size="small" @click="openMemberSelector = false">取消</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import TableSelect from "@/components/TableSelect";
+import { listUserOptions } from "@/api/system/user";
+import { isAdmin } from "@/utils/account";
+import { checkPermi } from "@/utils/permission";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 
 export default {
   name: "Group",
-  components: { TableSelect },
   dicts: ['sys_normal_disable'],
   data() {
     return {
@@ -152,10 +162,11 @@ export default {
       openMemberSelector: false,
       activeTab: 'info',
       column: [],
-      userColumn: [
-        { label: '用户名称', key: 'userName', isSearch: true, regx: true },
-        { label: '昵称', key: 'nickName', isSearch: true, regx: true }
-      ],
+      // 成员候选：本租户账号 + 管理员
+      memberLoading: false,
+      memberKeyword: '',
+      memberCandidates: [],
+      memberSelection: [],
       queryParams: {
         pageNum: 1,
         pageSize: 10
@@ -174,10 +185,58 @@ export default {
     ];
     this.getList();
   },
+  computed: {
+    // 新增需要 system:group:add，修改需要 system:group:edit；没有时表单只读，不能增删成员、不显示确定
+    canSaveGroup() {
+      return checkPermi([this.form && this.form.id ? 'system:group:edit' : 'system:group:add']);
+    },
+    filteredMembers() {
+      const k = (this.memberKeyword || '').trim().toLowerCase();
+      if (!k) return this.memberCandidates;
+      return this.memberCandidates.filter(u => String(u.userName || '').toLowerCase().includes(k) || String(u.nickName || '').toLowerCase().includes(k));
+    }
+  },
   methods: {
+    // 群组 users：库里是 JSON 数组字符串 [{userId,userName}]，也可能已是数组，历史数据可能只是 id（"183" 或 "1,2"）。
+    // 统一解析成 [{userId,userName}]，解析失败返回空数组，不报错
+    parseUsers(raw) {
+      if (raw === undefined || raw === null || raw === '') return [];
+      let v = raw;
+      if (typeof v === 'string') {
+        try { v = JSON.parse(v); } catch (e) { v = v.split(','); }
+      }
+      if (!Array.isArray(v)) v = [v];
+      const out = [];
+      v.forEach(item => {
+        if (item === null || item === undefined || item === '') return;
+        if (typeof item === 'object') {
+          if (item.userId === undefined || item.userId === null) return;
+          out.push({ userId: item.userId, userName: item.userName || '' });
+        } else {
+          const n = Number(String(item).trim());
+          if (!isNaN(n) && String(item).trim() !== '') out.push({ userId: n, userName: '' });
+        }
+      });
+      return out;
+    },
     getMemberCount(row) {
-      if (!row.users) return 0;
-      try { return JSON.parse(row.users).length; } catch { return 0; }
+      return this.parseUsers(row.users).length;
+    },
+    candidateOf(user) {
+      return this.memberCandidates.find(u => String(u.userId) === String(user.userId));
+    },
+    // 成员账号名：保存的 userName，缺失时用候选账号补
+    accountOf(user) {
+      if (user.userName) return user.userName;
+      const c = this.candidateOf(user);
+      return c ? c.userName : '';
+    },
+    // 显示名：账号，候选里有昵称且不同时追加“（昵称）”；都没有显示 #id
+    memberName(user) {
+      const account = this.accountOf(user);
+      const c = this.candidateOf(user);
+      if (!account) return '#' + user.userId;
+      return c && c.nickName && c.nickName !== account ? account + '（' + c.nickName + '）' : account;
     },
     getList() {
       this.loading = true;
@@ -229,10 +288,36 @@ export default {
       this.activeTab = 'info';
       getObject(this.table, row.id).then(response => {
         this.form = response.data;
-        this.users = response.data.users ? JSON.parse(response.data.users) : [];
+        this.users = this.parseUsers(response.data.users);
         this.openDialog = true;
+        // 候选账号用来给只有 id 的历史成员补名字
+        this.loadMemberCandidates();
         this.title = "编辑" + this.desc;
       });
+    },
+    typeText(t) {
+      return { '0': '管理员', '1': '租户主账号', '2': '子账号' }[String(t)] || '-';
+    },
+    // 打开成员选择：候选 = 租户主账号本人 + 本租户子账号（不放管理员）。
+    // 租户主账号调 /system/user/list 只返回子账号，所以自己从 store 补上；管理员视角按群组 owner（租户主账号 id）传 tenantId 查子账号，并查出该租户主账号本人
+    openMemberDialog() {
+      this.openMemberSelector = true;
+      this.memberKeyword = '';
+      this.memberSelection = [];
+      this.loadMemberCandidates();
+    },
+    // 候选账号：GET /system/user/options（本租户主账号和子账号，管理员带 tenantId=群组 owner），只显示 status='0' 的。
+    // 只读视角也要请求（用来显示成员名字，找不到的显示 #id）；接口返回 data 数组（兼容 rows）
+    loadMemberCandidates() {
+      this.memberLoading = true;
+      const params = {};
+      if (isAdmin() && this.form.owner) params.tenantId = this.form.owner;
+      return listUserOptions(params).then(res => {
+        const list = res.data || res.rows || [];
+        this.memberCandidates = list.filter(u => u.status === undefined || u.status === '0');
+      }).catch(() => {
+        this.memberCandidates = [];
+      }).finally(() => { this.memberLoading = false; });
     },
     selectDone(users) {
       const selected = Array.isArray(users) ? users : (users ? [users] : []);
@@ -252,7 +337,8 @@ export default {
           this.activeTab = 'info';
           return;
         }
-        const data = { ...this.form, users: JSON.stringify(this.users) };
+        // 按库里的格式写回：[{userId,userName}]，userName 缺失时用候选账号补上
+        const data = { ...this.form, users: JSON.stringify(this.users.map(u => ({ userId: u.userId, userName: this.accountOf(u) }))) };
         if (data.id) {
           updateObject(this.table, data).then(() => {
             this.$modal.msgSuccess("修改成功");
@@ -316,5 +402,10 @@ export default {
 .member-remove {
   color: #ff3b30 !important;
   padding: 0 !important;
+}
+.member-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ui-text-tertiary, #909399);
 }
 </style>

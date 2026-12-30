@@ -140,7 +140,8 @@
 <script>
 import { queryObject } from '@/api/iot/table'
 import { silentProbe } from '@/utils/request'
-import { AUTH_TABLE } from '@/views/iot/product/components/authSupport'
+import { currentOwnerId } from '@/utils/account'
+import { AUTH_TABLE, isDeviceSecretHidden, isMasked, readPkPs } from '@/views/iot/product/components/authSupport'
 import agentCopy from '../agent/mixins/agentCopy'
 import AgentAccessWizard from '../agent/components/AgentAccessWizard.vue'
 import AgentCredential from '../agent/components/AgentCredential.vue'
@@ -268,28 +269,40 @@ export default {
         reason: '协议 ' + this.protocolId + ' 只支持 ' + (conf.transport || '').toUpperCase() + ' 接入'
       }))
     },
+    // 一型一密的 pk/ps：优先读授权记录 productAuth（新库），没有则回退产品上的 pk/ps（旧后端）
+    productKeys() {
+      const product = this.currentProduct || {}
+      const auth = this.productAuth
+      if (auth) {
+        const { pk, ps } = readPkPs(auth)
+        if (pk || ps) return { pk, ps }
+      }
+      return { pk: product.pk || '', ps: product.ps || '' }
+    },
     authOptions() {
       const device = this.currentDevice || {}
-      const product = this.currentProduct || {}
+      const keys = this.productKeys
+      const deviceHidden = isDeviceSecretHidden(device) || isMasked(device.ds)
+      const productHidden = isMasked(keys.pk) || isMasked(keys.ps)
       return [
         {
           value: 1, label: '一机一密', desc: '用设备自己的 dk / ds',
-          disabled: !(device.dk && device.ds), reason: '该设备没有设置 dk / ds'
+          disabled: !(device.dk && device.ds) || deviceHidden, reason: deviceHidden ? '无权限查看' : '该设备没有设置 dk / ds'
         },
         {
           value: 2, label: '一型一密', desc: '用产品的 pk / ps，同产品设备共用',
-          disabled: !(product.pk && product.ps), reason: '该产品没有设置 pk / ps'
+          disabled: !(keys.pk && keys.ps) || productHidden, reason: productHidden ? '无权限查看' : '该产品没有设置 pk / ps'
         }
       ]
     },
     loginUser() {
       if (this.authMode === 1) return (this.currentDevice || {}).dk || ''
-      if (this.authMode === 2) return (this.currentProduct || {}).pk || ''
+      if (this.authMode === 2) return this.productKeys.pk
       return ''
     },
     loginPass() {
       if (this.authMode === 1) return (this.currentDevice || {}).ds || ''
-      if (this.authMode === 2) return (this.currentProduct || {}).ps || ''
+      if (this.authMode === 2) return this.productKeys.ps
       return ''
     },
     isMqtt() {
@@ -401,7 +414,7 @@ export default {
           : []
         const same = owner => owner !== undefined && owner !== null && owner !== '' ? rows.find(row => String(row.owner) === String(owner)) : undefined
         const product = this.currentProduct || {}
-        this.productAuth = same(this.$store.state.user.id) || same(product.owner) || rows[0] || null
+        this.productAuth = same(currentOwnerId()) || same(product.owner) || rows[0] || null
       }).catch(() => {}).finally(() => {
         silentProbe.on = false
       })

@@ -2,16 +2,6 @@
   <div class="app-container">
     <div class="user-content">
         <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
-          <el-form-item label="部门" prop="deptId">
-            <treeselect
-              v-model="deptFilterValue"
-              :options="deptFilterOptions"
-              :show-count="true"
-              :clearable="true"
-              placeholder="请选择部门"
-              class="dept-search-select"
-            />
-          </el-form-item>
           <el-form-item label="用户名称" prop="userName">
             <el-input
               v-model="queryParams.userName"
@@ -60,40 +50,21 @@
           </el-col>
           <el-col :span="1.5">
             <el-button
-              type="danger"
-              icon="el-icon-delete"
+              type="primary"
+              plain
+              icon="el-icon-plus"
               size="mini"
-              :disabled="multiple"
-              @click="handleDelete"
-              v-hasPermi="['system:user:remove']"
-            >删除</el-button>
+              @click="handleSubAdd"
+              v-hasPermi="['system:user:add']"
+            >新增子账号</el-button>
           </el-col>
-<!--          <el-col :span="1.5">-->
-<!--            <el-button-->
-<!--              type="info"-->
-<!--              -->
-<!--              icon="el-icon-upload2"-->
-<!--              size="mini"-->
-<!--              @click="handleImport"-->
-<!--              v-hasPermi="['system:user:import']"-->
-<!--            >导入</el-button>-->
-<!--          </el-col>-->
-          <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns" @download="handleExport"></right-toolbar>
+          <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
         </el-row>
 
-        <el-table v-loading="loading" :data="userList" @selection-change="handleSelectionChange">
-          <el-table-column type="selection" width="50" align="center" />
-<!--          <el-table-column label="用户编号" align="center" key="userId" prop="userId" v-if="columns[0].visible" />-->
-          <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" :show-overflow-tooltip="true" />
-          <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" :show-overflow-tooltip="true" />
-          <el-table-column label="部门" align="center" key="deptName" prop="deptName" v-if="columns[3].visible" :show-overflow-tooltip="true">
-            <template slot-scope="scope">
-              <span v-if="scope.row.deptName">{{ scope.row.deptName }}</span>
-              <span v-else class="dept-empty">未分配</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="手机号码" align="center" key="phonenumber" prop="phonenumber" v-if="columns[4].visible" width="120" />
-          <el-table-column label="状态" align="center" key="status" v-if="columns[5].visible">
+                <el-table v-loading="loading" :data="userList">
+          <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" min-width="110" :show-overflow-tooltip="true" />
+          <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
+          <el-table-column label="状态" align="center" key="status" v-if="columns[3].visible" width="80">
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.status"
@@ -104,41 +75,43 @@
               ></el-switch>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[6].visible" width="160">
-            <template slot-scope="scope">
-              <span>{{ parseTime(scope.row.createTime) }}</span>
-            </template>
+          <el-table-column label="设备数" align="center" key="deviceCount" v-if="columns[4].visible" width="80">
+            <template slot-scope="scope">{{ dash(scope.row.deviceCount) }}</template>
+          </el-table-column>
+          <el-table-column label="项目数" align="center" key="projectCount" v-if="columns[5].visible" width="80">
+            <template slot-scope="scope">{{ dash(scope.row.projectCount) }}</template>
+          </el-table-column>
+          <el-table-column label="最后登录" align="center" key="lastLoginTime" v-if="columns[6].visible" width="160">
+            <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
+          </el-table-column>
+          <el-table-column label="创建时间" align="center" prop="createTime" v-if="columns[7].visible" width="160">
+            <template slot-scope="scope">{{ fmtTime(scope.row.createTime) }}</template>
           </el-table-column>
           <el-table-column
             label="操作"
             align="center"
-            width="200"
-            class-name="small-padding fixed-width"
+            width="230"
+            fixed="right"
+            class-name="small-padding fixed-width table-op-col"
           >
             <template slot-scope="scope" v-if="scope.row.userId !== 1">
               <el-button
                 size="mini"
                 type="text"
-                icon="el-icon-edit"
+                icon="el-icon-view"
                 @click="handleUpdate(scope.row)"
-                v-hasPermi="['system:user:edit']"
-              >修改</el-button>
+                v-hasPermi="['system:user:query']"
+              >查看</el-button>
               <el-button
                 size="mini"
                 type="text"
-                icon="el-icon-delete"
-                @click="handleDelete(scope.row)"
-                v-hasPermi="['system:user:remove']"
-              >删除</el-button>
-              <el-dropdown size="mini" @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['system:user:resetPwd', 'system:user:edit']">
-                <span class="el-dropdown-link">
-                  <i class="el-icon-d-arrow-right el-icon--right"></i>更多
-                </span>
+                icon="el-icon-user"
+                @click="handleSubUsers(scope.row)"
+              >子账号({{ scope.row.subCount || 0 }})</el-button>
+              <el-dropdown trigger="click" style="margin-left: 6px" v-hasPermi="['system:user:resetPwd']">
+                <el-button size="mini" type="text" icon="el-icon-d-arrow-right">更多</el-button>
                 <el-dropdown-menu slot="dropdown">
-                  <el-dropdown-item command="handleResetPwd" icon="el-icon-key"
-                    v-hasPermi="['system:user:resetPwd']">重置密码</el-dropdown-item>
-                  <el-dropdown-item command="handleAuthRole" icon="el-icon-circle-check"
-                    v-hasPermi="['system:user:edit']">分配角色</el-dropdown-item>
+                  <el-dropdown-item icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
                 </el-dropdown-menu>
               </el-dropdown>
             </template>
@@ -150,13 +123,29 @@
           :total="total"
           :page.sync="queryParams.pageNum"
           :limit.sync="queryParams.pageSize"
-          @pagination="handlePagination"
+          @pagination="getList"
         />
     </div>
 
     <!-- 添加或修改用户配置对话框 -->
-    <el-dialog :title="title" :visible.sync="open" width="600px">
-      <el-form ref="form" :model="form" :rules="rules" label-width="80px">
+    <el-dialog :title="title" :visible.sync="open" width="600px" custom-class="user-info-dialog" append-to-body @closed="onDialogClosed">
+      <el-tooltip v-if="viewMode && open && canEdit" :content="editing ? '取消编辑' : '编辑'" placement="top">
+        <el-button class="edit-icon-btn" :class="{ 'is-active': editing }" circle icon="el-icon-edit" @click="toggleEdit"></el-button>
+      </el-tooltip>
+      <el-form v-if="viewMode && !editing" class="readonly-form" label-width="90px">
+        <el-form-item label="用户名称">{{ dash(viewData.userName) }}</el-form-item>
+        <el-form-item label="用户昵称">{{ dash(viewData.nickName) }}</el-form-item>
+        <el-form-item label="手机号码">{{ dash(viewData.phonenumber) }}</el-form-item>
+        <el-form-item label="邮箱">{{ dash(viewData.email) }}</el-form-item>
+        <el-form-item label="用户性别">{{ dictText(dict.type.sys_user_sex, viewData.sex) }}</el-form-item>
+        <el-form-item label="状态">{{ dictText(dict.type.sys_normal_disable, viewData.status) }}</el-form-item>
+        <el-form-item label="角色">{{ dash(viewData.roleName) }}</el-form-item>
+        <el-form-item label="到期时间">{{ fmtTime(viewData.expireTime) }}</el-form-item>
+        <el-form-item label="创建时间">{{ fmtTime(viewData.createTime) }}</el-form-item>
+        <el-form-item label="最后登录">{{ fmtTime(viewData.lastLoginTime) }}</el-form-item>
+        <el-form-item label="备注">{{ dash(viewData.remark) }}</el-form-item>
+      </el-form>
+      <el-form v-show="!viewMode || editing" ref="form" :model="form" :rules="rules" label-width="90px">
         <el-row>
           <el-col :span="12">
             <el-form-item v-if="form.userId == undefined" label="用户名称" prop="userName">
@@ -176,24 +165,17 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="归属部门" prop="deptId">
-              <treeselect v-model="form.deptId" :options="deptOptions" :show-count="true" placeholder="请选择归属部门" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
             <el-form-item label="手机号码" prop="phonenumber">
               <el-input v-model="form.phonenumber" placeholder="请输入手机号码" maxlength="11" />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row>
           <el-col :span="12">
             <el-form-item label="邮箱" prop="email">
               <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="50" />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row>
           <el-col :span="12">
             <el-form-item label="用户性别">
               <el-select v-model="form.sex" placeholder="请选择性别">
@@ -206,138 +188,172 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-radio-group v-model="form.status">
-                <el-radio
-                  v-for="dict in dict.type.sys_normal_disable"
-                  :key="dict.value"
-                  :label="dict.value"
-                >{{dict.label}}</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
         </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="岗位">
-              <el-select v-model="form.postIds" multiple placeholder="请选择岗位">
-                <el-option
-                  v-for="item in postOptions"
-                  :key="item.postId"
-                  :label="item.postName"
-                  :value="item.postId"
-                  :disabled="item.status == 1"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="角色">
-              <el-select v-model="form.roleIds" multiple placeholder="请选择角色">
-                <el-option
-                  v-for="item in roleOptions"
-                  :key="item.roleId"
-                  :label="item.roleName"
-                  :value="item.roleId"
-                  :disabled="item.status == 1"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="备注">
-              <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
-            </el-form-item>
-          </el-col>
-        </el-row>
+        <el-form-item label="状态">
+          <el-radio-group v-model="form.status">
+            <el-radio
+              v-for="dict in dict.type.sys_normal_disable"
+              :key="dict.value"
+              :label="dict.value"
+            >{{dict.label}}</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
+        </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm">确 定</el-button>
-        <el-button @click="cancel">取 消</el-button>
+        <template v-if="!viewMode || editing">
+          <el-button type="primary" :loading="submitting" @click="submitForm">{{ viewMode ? '保 存' : '确 定' }}</el-button>
+          <el-button @click="viewMode ? exitEdit() : cancel()">取 消</el-button>
+        </template>
+        <el-button v-else @click="cancel">关 闭</el-button>
       </div>
     </el-dialog>
 
-    <!-- 分配角色对话框 -->
-    <el-dialog title="分配角色" :visible.sync="authRoleOpen" width="600px" @close="authRoleClose">
-      <div style="margin-bottom:16px">
-        <span style="margin-right:24px">用户昵称：<b>{{ authRoleForm.nickName }}</b></span>
-        <span>登录账号：<b>{{ authRoleForm.userName }}</b></span>
-      </div>
-      <el-table
-        v-loading="authRoleLoading"
-        :data="authRoleList"
-        :row-key="row => row.roleId"
-        ref="authRoleTable"
-        @row-click="row => $refs.authRoleTable.toggleRowSelection(row)"
-        @selection-change="sel => authRoleIds = sel.map(i => i.roleId)"
-      >
-        <el-table-column type="selection" :reserve-selection="true" width="50" align="center" />
-        <el-table-column label="角色名称" prop="roleName" />
-        <el-table-column label="权限字符" prop="roleKey" />
+    <!-- 查看子账号（只读） -->
+    <el-dialog :title="'子账号：' + subTenantName" :visible.sync="subOpen" width="1000px" custom-class="sub-account-dialog" append-to-body>
+      <el-table v-loading="subLoading" :data="subList" max-height="420">
+        <el-table-column label="用户名称" align="center" prop="userName" min-width="110" :show-overflow-tooltip="true" />
+        <el-table-column label="用户昵称" align="center" prop="nickName" min-width="110" :show-overflow-tooltip="true" />
+        <el-table-column label="角色" align="center" min-width="120" :show-overflow-tooltip="true">
+          <template slot-scope="scope">{{ dash(scope.row.roleName) }}</template>
+        </el-table-column>
+        <el-table-column label="部门" align="center" min-width="120" :show-overflow-tooltip="true">
+          <template slot-scope="scope">{{ dash(scope.row.deptName) }}</template>
+        </el-table-column>
+        <el-table-column label="岗位" align="center" min-width="110" :show-overflow-tooltip="true">
+          <template slot-scope="scope">{{ dash(scope.row.postNames) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" align="center" width="70">
+          <template slot-scope="scope">{{ scope.row.status === '0' ? '正常' : (scope.row.status === '1' ? '停用' : '--') }}</template>
+        </el-table-column>
+        <el-table-column label="最后登录" align="center" width="170">
+          <template slot-scope="scope">{{ fmtTime(scope.row.lastLoginTime) }}</template>
+        </el-table-column>
+        <el-table-column label="到期时间" align="center" width="170">
+          <template slot-scope="scope">{{ fmtTime(scope.row.expireTime) }}</template>
+        </el-table-column>
+        <el-table-column v-if="canEdit" label="操作" align="center" width="70" fixed="right">
+          <template slot-scope="scope">
+            <el-tooltip content="编辑" placement="top">
+              <el-button class="row-edit-btn" type="text" icon="el-icon-edit" @click="handleSubEdit(scope.row)"></el-button>
+            </el-tooltip>
+          </template>
+        </el-table-column>
       </el-table>
-      <div slot="footer">
-        <el-button type="primary" @click="submitAuthRole">确 定</el-button>
-        <el-button @click="authRoleClose">取 消</el-button>
+      <pagination
+        v-show="subTotal>0"
+        :total="subTotal"
+        :page.sync="subQuery.pageNum"
+        :limit.sync="subQuery.pageSize"
+        @pagination="getSubList"
+      />
+    </el-dialog>
+
+    <!-- 新增子账号（系统管理员替项目管理员建，独立弹窗） -->
+    <el-dialog title="新增子账号" :visible.sync="subAddOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false" @closed="resetSubAdd">
+      <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="110px">
+        <el-form-item label="所属项目管理员" prop="tenantId">
+          <el-select
+            v-model="subForm.tenantId"
+            filterable
+            remote
+            :remote-method="searchOwners"
+            :loading="ownerLoading"
+            placeholder="输入用户名或昵称搜索"
+            style="width:100%"
+            @change="onOwnerChange"
+          >
+            <el-option v-for="o in ownerOptions" :key="o.userId" :label="ownerLabel(o)" :value="o.userId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="用户名" prop="userName">
+          <el-input v-model="subForm.userName" placeholder="请输入用户名" maxlength="20" />
+        </el-form-item>
+        <el-form-item label="昵称" prop="nickName">
+          <el-input v-model="subForm.nickName" placeholder="请输入昵称" maxlength="30" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phonenumber">
+          <el-input v-model="subForm.phonenumber" placeholder="选填，手机号全局唯一" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="subForm.password" type="password" placeholder="请输入密码" maxlength="20" show-password />
+        </el-form-item>
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="subForm.roleId" v-loading="subRoleLoading" :disabled="!subForm.tenantId" :placeholder="subForm.tenantId ? '请选择角色' : '请先选择所属项目管理员'" style="width:100%">
+            <el-option v-for="r in subRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
+          </el-select>
+          <div v-if="subRoleEmpty" class="form-tip" style="color:#f56c6c">该项目管理员还没有角色,请先创建</div>
+        </el-form-item>
+        <el-form-item label="状态" prop="status">
+          <el-radio-group v-model="subForm.status">
+            <el-radio label="0">正常</el-radio>
+            <el-radio label="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="到期时间" prop="expireTime">
+          <el-date-picker v-model="subForm.expireTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss"
+            placeholder="不填为长期有效" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" :loading="subSubmitting" :disabled="subRoleEmpty" @click="submitSubAdd">确 定</el-button>
+        <el-button @click="subAddOpen = false">取 消</el-button>
       </div>
     </el-dialog>
-<!--    <el-dialog :title="upload.title" :visible.sync="upload.open" width="400px" >-->
-<!--      <el-upload-->
-<!--        ref="upload"-->
-<!--        :limit="1"-->
-<!--        accept=".csv"-->
-<!--        :headers="upload.headers"-->
-<!--        :action="upload.url + '?updateSupport=' + upload.updateSupport"-->
-<!--        :disabled="upload.isUploading"-->
-<!--        :on-progress="handleFileUploadProgress"-->
-<!--        :on-success="handleFileSuccess"-->
-<!--        :auto-upload="false"-->
-<!--        drag-->
-<!--      >-->
-<!--        <i class="el-icon-upload"></i>-->
-<!--        <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>-->
-<!--        <div class="el-upload__tip text-center" slot="tip">-->
-<!--          <div class="el-upload__tip" slot="tip">-->
-<!--            <el-checkbox v-model="upload.updateSupport" /> 是否更新已经存在的用户数据-->
-<!--          </div>-->
-<!--          <span>仅允许导入csv格式文件。</span>-->
-<!--          <el-link type="primary" :underline="false" style="font-size:12px;vertical-align: baseline;" @click="importTemplate">下载模板</el-link>-->
-<!--        </div>-->
-<!--      </el-upload>-->
-<!--      <div slot="footer" class="dialog-footer">-->
-<!--        <el-button type="primary" @click="submitFileForm">确 定</el-button>-->
-<!--        <el-button @click="upload.open = false">取 消</el-button>-->
-<!--      </div>-->
-<!--    </el-dialog>-->
+
+    <!-- 编辑子账号（从子账号列表行右侧编辑图标进入，打开即为编辑态） -->
+    <el-dialog title="编辑子账号" :visible.sync="subEditOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false">
+      <el-form ref="subEditForm" :model="subEditForm" :rules="subEditRules" label-width="90px" v-loading="subEditLoading">
+        <el-form-item label="用户名">{{ subEditForm.userName }}</el-form-item>
+        <el-form-item label="昵称" prop="nickName">
+          <el-input v-model="subEditForm.nickName" placeholder="请输入昵称" maxlength="30" />
+        </el-form-item>
+        <el-form-item label="手机号" prop="phonenumber">
+          <el-input v-model="subEditForm.phonenumber" placeholder="选填，手机号全局唯一" maxlength="11" />
+        </el-form-item>
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="subEditForm.roleId" placeholder="请选择角色" style="width:100%">
+            <el-option v-for="r in subEditRoleChoices" :key="r.roleId" :label="r.label" :value="r.roleId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-radio-group v-model="subEditForm.status">
+            <el-radio label="0">正常</el-radio>
+            <el-radio label="1">停用</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="到期时间">
+          <el-date-picker v-model="subEditForm.expireTime" type="datetime" value-format="yyyy-MM-dd HH:mm:ss"
+            placeholder="不填为长期有效" style="width:100%" />
+        </el-form-item>
+      </el-form>
+      <div slot="footer" class="dialog-footer">
+        <el-button type="primary" :loading="subEditSubmitting" :disabled="subEditLoading" @click="submitSubEdit">保 存</el-button>
+        <el-button @click="subEditOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
   </div>
 </template>
 
 <script>
-import { listUser, getUser, delUser, addUser, updateUser, resetUserPwd, changeUserStatus, getAuthRole, updateAuthRole } from "@/api/system/user";
-import { getToken } from "@/utils/auth";
-import { treeselect } from "@/api/system/dept";
-import Treeselect from "@riophae/vue-treeselect";
-import "@riophae/vue-treeselect/dist/vue-treeselect.css";
-import { saveAs } from "file-saver";
-
-// 无部门筛选需要先拉全量再本地过滤，给一个足够大的分页上限
-const NO_DEPT_FETCH_SIZE = 100000;
-const NO_DEPT_FILTER_ID = "__no_dept_filter__";
+import { roleOptions } from "@/api/system/subuser";
+import { listUser, getUser, addUser, updateUser, resetUserPwd, changeUserStatus } from "@/api/system/user";
 
 export default {
   name: "User",
   dicts: ['sys_normal_disable', 'sys_user_sex'],
-  components: { Treeselect },
   data() {
     return {
       // 遮罩层
       loading: true,
-      // 选中数组
-      ids: [],
-      // 非多个禁用
-      multiple: true,
+      submitting: false,
+      // 用户信息弹窗：查看/编辑
+      viewMode: false,
+      editing: false,
+      viewData: {},
       // 显示搜索条件
       showSearch: true,
       // 总条数
@@ -346,62 +362,72 @@ export default {
       userList: null,
       // 弹出层标题
       title: "",
-      // 部门树选项
-      deptOptions: undefined,
-      // 是否处于“未分配部门”筛选模式
-      noDeptMode: false,
-      // “未分配部门”筛选下缓存的全量用户，用于本地分页
-      noDeptRows: [],
+      // 子账号弹窗
+      subOpen: false,
+      subLoading: false,
+      subList: [],
+      subTotal: 0,
+      subTenantName: '',
+      subQuery: { pageNum: 1, pageSize: 10, tenantId: undefined },
+      // 新增子账号
+      subAddOpen: false,
+      subSubmitting: false,
+      subRoleLoading: false,
+      subRoleList: [],
+      subForm: {},
+      ownerOptions: [],
+      ownerLoading: false,
+      ownerSeq: 0,
+      // 编辑子账号
+      subEditOpen: false,
+      subEditLoading: false,
+      subEditSubmitting: false,
+      subEditForm: {},
+      subEditRoleList: [],
+      subEditRules: {
+        nickName: [{ required: true, message: '昵称不能为空', trigger: 'blur' }],
+        phonenumber: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }],
+        roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
+      },
+      subRules: {
+        tenantId: [{ required: true, message: '请选择所属项目管理员', trigger: 'change' }],
+        userName: [
+          { required: true, message: '用户名不能为空', trigger: 'blur' },
+          { min: 2, max: 20, message: '用户名长度必须介于 2 和 20 之间', trigger: 'blur' }
+        ],
+        nickName: [{ required: true, message: '昵称不能为空', trigger: 'blur' }],
+        phonenumber: [{ pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }],
+        password: [
+          { required: true, message: '密码不能为空', trigger: 'blur' },
+          { min: 5, max: 20, message: '密码长度必须介于 5 和 20 之间', trigger: 'blur' }
+        ],
+        roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
+      },
       // 是否显示弹出层
       open: false,
       // 默认密码
       initPassword: "123456",
-      // 岗位选项
-      postOptions: [],
-      // 角色选项
-      roleOptions: [],
       // 表单参数
       form: {},
-      // 用户导入参数
-      // upload: {
-      //   // 是否显示弹出层（用户导入）
-      //   open: false,
-      //   // 弹出层标题（用户导入）
-      //   title: "",
-      //   // 是否禁用上传
-      //   isUploading: false,
-      //   // 是否更新已经存在的用户数据
-      //   updateSupport: 0,
-      //   // 设置上传的请求头部
-      //   headers: { Authorization: "Bearer " + getToken() },
-      //   // 上传的地址
-      //   url: process.env.VUE_APP_BASE_API + "/system/user/importData"
-      // },
       // 查询参数
       queryParams: {
         pageNum: 1,
         pageSize: 10,
         userName: undefined,
         phonenumber: undefined,
-        status: undefined,
-        deptId: undefined
+        status: undefined
       },
       // 列信息
       columns: [
         { key: 0, label: `用户编号`, visible: true },
         { key: 1, label: `用户名称`, visible: true },
         { key: 2, label: `用户昵称`, visible: true },
-        { key: 3, label: `部门`, visible: true },
-        { key: 4, label: `手机号码`, visible: true },
-        { key: 5, label: `状态`, visible: true },
-        { key: 6, label: `创建时间`, visible: true }
+        { key: 3, label: `状态`, visible: true },
+        { key: 4, label: `设备数`, visible: true },
+        { key: 5, label: `项目数`, visible: true },
+        { key: 6, label: `最后登录`, visible: true },
+        { key: 7, label: `创建时间`, visible: true }
       ],
-      // 分配角色弹窗
-      authRoleOpen: false,
-      authRoleLoading: false,
-      authRoleForm: {},
-      authRoleList: [],
-      authRoleIds: [],
       // 表单校验
       rules: {
         userName: [
@@ -433,90 +459,79 @@ export default {
     };
   },
   computed: {
-    // 只给筛选器加入虚拟项，用户编辑表单继续使用真实部门列表。
-    deptFilterOptions() {
-      return [
-        { id: NO_DEPT_FILTER_ID, label: "未分配部门" },
-        ...(Array.isArray(this.deptOptions) ? this.deptOptions : [])
-      ];
+    // 角色下拉：不列已停用角色
+    subRoleChoices() {
+      return this.subRoleList.filter(r => r.status !== '1').map(r => ({ roleId: r.roleId, label: r.roleName }));
     },
-    deptFilterValue: {
-      get() {
-        return this.noDeptMode ? NO_DEPT_FILTER_ID : this.queryParams.deptId;
-      },
-      set(value) {
-        this.noDeptMode = value === NO_DEPT_FILTER_ID;
-        this.queryParams.deptId = this.noDeptMode ? undefined : (value || undefined);
-        this.noDeptRows = [];
-        this.handleQuery();
+    subRoleEmpty() {
+      return this.subAddOpen && !!this.subForm.tenantId && !this.subRoleLoading && this.subRoleChoices.length === 0;
+    },
+    subEditRoleChoices() {
+      const cur = this.subEditForm.roleId;
+      const list = this.subEditRoleList.filter(r => r.status !== '1' || r.roleId === cur)
+        .map(r => ({ roleId: r.roleId, label: r.status === '1' ? r.roleName + '（已停用）' : r.roleName }));
+      if (cur !== undefined && cur !== null && !list.some(r => r.roleId === cur)) {
+        list.push({ roleId: cur, label: this.subEditForm.roleName || ('#' + cur) });
       }
+      return list;
+    },
+    canEdit() {
+      return this.$auth.hasPermi('system:user:edit');
     }
   },
   created() {
     this.getList();
-    this.getTreeselect();
-    // this.getConfigKey("sys.user.initPassword").then(response => {
-    //   this.initPassword = response.msg;
-    // });
   },
   methods: {
+    dictText(list, v) {
+      const hit = (list || []).find(d => d.value === v);
+      return hit ? hit.label : this.dash(v);
+    },
+    toggleEdit() {
+      if (this.editing) {
+        this.exitEdit();
+      } else {
+        this.editing = true;
+      }
+    },
+    // 退出编辑：丢弃未保存修改，表单回到原值，回到只读
+    exitEdit() {
+      this.editing = false;
+      this.fillForm(this.viewData);
+      this.$nextTick(() => this.$refs.form && this.$refs.form.clearValidate());
+    },
+    onDialogClosed() {
+      this.editing = false;
+      this.viewMode = false;
+    },
+    fillForm(u) {
+      this.form.userId = u.userId;
+      this.form.userName = u.userName;
+      this.form.nickName = u.nickName;
+      this.form.phonenumber = u.phonenumber;
+      this.form.email = u.email;
+      this.form.sex = u.sex;
+      this.form.status = u.status;
+      this.form.remark = u.remark;
+    },
+    dash(v) {
+      return v === undefined || v === null || v === '' ? '--' : v;
+    },
+    fmtTime(v) {
+      return v ? this.parseTime(v) : '--';
+    },
     /** 查询用户列表 */
     getList() {
-      if (this.noDeptMode) {
-        this.getNoDeptList();
-        return;
-      }
       this.loading = true;
-      listUser(this.queryParams).then(response => {
+      const params = { ...this.queryParams, accountType: 1, 'orderBy[desc]': 'createTime' };
+      Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
+      listUser(params).then(response => {
           this.userList = response.rows;
           this.total = response.total;
           this.loading = false;
         }
       ).catch(() => {
         this.loading = false;
-      });
-    },
-    /** 查询没有部门的用户：接口不支持按“无部门”筛选，先拉全量再本地过滤分页 */
-    getNoDeptList() {
-      this.loading = true;
-      const query = {
-        ...this.queryParams,
-        deptId: undefined,
-        pageNum: 1,
-        pageSize: NO_DEPT_FETCH_SIZE
-      };
-      listUser(query).then(response => {
-        this.noDeptRows = (response.rows || []).filter(row => !row.deptName);
-        this.total = this.noDeptRows.length;
-        this.applyNoDeptPage();
-        this.loading = false;
-      }).catch(() => {
-        this.loading = false;
-      });
-    },
-    /** “未分配部门”模式下本地分页 */
-    applyNoDeptPage() {
-      const { pageNum, pageSize } = this.queryParams;
-      const totalPages = Math.max(1, Math.ceil(this.noDeptRows.length / pageSize));
-      const current = Math.min(pageNum, totalPages);
-      if (current !== pageNum) {
-        this.queryParams.pageNum = current;
-      }
-      const start = (current - 1) * pageSize;
-      this.userList = this.noDeptRows.slice(start, start + pageSize);
-    },
-    /** 分页切换：普通模式走接口，未分配模式只切本地缓存 */
-    handlePagination() {
-      if (this.noDeptMode) {
-        this.applyNoDeptPage();
-        return;
-      }
-      this.getList();
-    },
-    /** 查询部门下拉树结构 */
-    getTreeselect() {
-      treeselect().then(response => {
-        this.deptOptions = response.data;
       });
     },
     // 用户状态修改
@@ -542,7 +557,6 @@ export default {
     reset() {
       this.form = {
         userId: undefined,
-        deptId: undefined,
         userName: undefined,
         nickName: undefined,
         password: undefined,
@@ -550,9 +564,7 @@ export default {
         email: undefined,
         sex: undefined,
         status: "0",
-        remark: undefined,
-        postIds: [],
-        roleIds: []
+        remark: undefined
       };
       this.resetForm("form");
     },
@@ -564,64 +576,182 @@ export default {
     /** 重置按钮操作 */
     resetQuery() {
       this.resetForm("queryForm");
-      this.noDeptMode = false;
-      this.noDeptRows = [];
       this.handleQuery();
     },
-    // 多选框选中数据
-    handleSelectionChange(selection) {
-      this.ids = selection.map(item => item.userId);
-      this.multiple = !selection.length;
+    /** 查看子账号 */
+    handleSubUsers(row) {
+      this.subTenantName = row.nickName || row.userName;
+      this.subQuery = { pageNum: 1, pageSize: 10, tenantId: row.userId };
+      this.subList = [];
+      this.subTotal = 0;
+      this.subOpen = true;
+      this.getSubList();
     },
-    // 更多操作触发
-    handleCommand(command, row) {
-      switch (command) {
-        case "handleResetPwd":
-          this.handleResetPwd(row);
-          break;
-        case "handleAuthRole":
-          this.handleAuthRole(row);
-          break;
-        default:
-          break;
-      }
+    getSubList() {
+      this.subLoading = true;
+      listUser({ ...this.subQuery, accountType: 2 }).then(res => {
+        this.subList = res.rows || [];
+        this.subTotal = res.total || 0;
+      }).catch(() => {}).finally(() => { this.subLoading = false; });
+    },
+    ownerLabel(o) {
+      return o.nickName && o.nickName !== o.userName ? o.userName + '（' + o.nickName + '）' : o.userName;
+    },
+    // 项目管理员远程搜索：与主列表同接口（accountType=1），按用户名、昵称各查一次合并
+    searchOwners(keyword) {
+      const seq = ++this.ownerSeq;
+      this.ownerLoading = true;
+      const base = { pageNum: 1, pageSize: 20, accountType: 1, status: '0' };
+      const kw = (keyword || '').trim();
+      const reqs = kw
+        ? [listUser({ ...base, userName: kw }), listUser({ ...base, nickName: kw })]
+        : [listUser(base)];
+      Promise.all(reqs.map(r => r.catch(() => ({ rows: [] })))).then(rs => {
+        if (seq !== this.ownerSeq) return;
+        const map = {};
+        const out = [];
+        rs.forEach(r => (r.rows || []).forEach(u => { if (!map[u.userId]) { map[u.userId] = 1; out.push(u); } }));
+        // 保留已选项，避免换搜索词后已选值显示成数字
+        const cur = this.subForm.tenantId;
+        if (cur && !map[cur]) {
+          const old = this.ownerOptions.find(o => o.userId === cur);
+          if (old) out.unshift(old);
+        }
+        this.ownerOptions = out;
+      }).finally(() => { if (seq === this.ownerSeq) this.ownerLoading = false; });
+    },
+    // 换项目管理员：清空已选角色并重新加载
+    onOwnerChange(tenantId) {
+      this.subForm.roleId = undefined;
+      this.subRoleList = [];
+      if (!tenantId) return;
+      this.subRoleLoading = true;
+      roleOptions({ tenantId }).then(res => {
+        if (this.subForm.tenantId !== tenantId) return;
+        this.subRoleList = res.data || [];
+      }).catch(() => { this.subRoleList = []; }).finally(() => { this.subRoleLoading = false; });
+    },
+    /** 新增子账号（主列表工具栏进入） */
+    handleSubAdd() {
+      this.resetSubAdd();
+      this.subAddOpen = true;
+      this.searchOwners('');
+    },
+    resetSubAdd() {
+      this.subForm = { tenantId: undefined, userName: undefined, nickName: undefined, phonenumber: undefined, password: undefined, roleId: undefined, status: '0', expireTime: undefined };
+      this.subRoleList = [];
+      this.subRoleLoading = false;
+      this.$nextTick(() => { this.$refs.subAddForm && this.$refs.subAddForm.clearValidate(); });
+    },
+    /** 编辑子账号：字段与子账号管理页修改一致（昵称、手机号、角色、状态、到期时间），其余字段原样带回 */
+    handleSubEdit(row) {
+      this.subEditForm = { userId: row.userId, userName: row.userName, roleName: row.roleName };
+      this.subEditRoleList = [];
+      this.subEditOpen = true;
+      this.subEditLoading = true;
+      this.$nextTick(() => { this.$refs.subEditForm && this.$refs.subEditForm.clearValidate(); });
+      const tenantId = row.tenantId || this.subQuery.tenantId;
+      Promise.all([
+        getUser(row.userId),
+        roleOptions({ tenantId }).catch(() => ({ data: [] }))
+      ]).then(([res, roles]) => {
+        const u = res.data || {};
+        const pick = k => (u[k] !== undefined && u[k] !== null ? u[k] : row[k]);
+        this.subEditRoleList = roles.data || [];
+        this.subEditForm = {
+          userId: row.userId,
+          userName: pick('userName'),
+          nickName: pick('nickName'),
+          phonenumber: pick('phonenumber'),
+          email: pick('email'),
+          remark: pick('remark'),
+          roleId: u.roleId !== undefined ? u.roleId : row.roleId,
+          roleName: row.roleName,
+          status: pick('status'),
+          expireTime: pick('expireTime') || undefined
+        };
+      }).catch(() => { this.subEditOpen = false; }).finally(() => { this.subEditLoading = false; });
+    },
+    submitSubEdit() {
+      this.$refs.subEditForm.validate(valid => {
+        if (!valid) return;
+        const f = this.subEditForm;
+        const body = {
+          userId: f.userId,
+          userName: f.userName,
+          nickName: f.nickName,
+          phonenumber: f.phonenumber,
+          email: f.email,
+          roleId: f.roleId,
+          status: f.status,
+          remark: f.remark,
+          expireTime: f.expireTime || null
+        };
+        this.subEditSubmitting = true;
+        updateUser(body).then(() => {
+          this.$modal.msgSuccess('修改成功');
+          this.subEditOpen = false;
+          this.getSubList();
+        }).catch(() => {}).finally(() => { this.subEditSubmitting = false; });
+      });
+    },
+    submitSubAdd() {
+      this.$refs.subAddForm.validate(valid => {
+        if (!valid) return;
+        const f = this.subForm;
+        // 字段与子账号管理页新增一致（单个 roleId），不带部门、岗位
+        const body = {
+          userName: f.userName,
+          nickName: f.nickName,
+          phonenumber: f.phonenumber,
+          password: f.password,
+          roleId: f.roleId,
+          status: f.status,
+          expireTime: f.expireTime || null,
+          accountType: '2',
+          tenantId: f.tenantId
+        };
+        this.subSubmitting = true;
+        // 失败 msg（含 403）由请求拦截器弹出，这里不重复提示
+        addUser(body).then(() => {
+          this.$modal.msgSuccess('新增成功');
+          this.subAddOpen = false;
+          this.getList();
+          if (this.subOpen) {
+            this.subQuery.pageNum = 1;
+            this.getSubList();
+          }
+        }).catch(() => {}).finally(() => { this.subSubmitting = false; });
+      });
     },
     /** 新增按钮操作 */
     handleAdd() {
       this.reset();
-      this.getTreeselect();
-      getUser().then(response => {
-        this.postOptions = response.posts;
-        this.roleOptions = response.roles;
-        this.open = true;
-        this.title = "添加用户";
-        this.form.password = this.initPassword;
-      });
+      this.viewMode = false;
+      this.editing = false;
+      this.open = true;
+      this.title = "添加用户";
+      this.form.password = this.initPassword;
     },
     /** 修改按钮操作 */
     handleUpdate(row) {
       this.reset();
-      this.getTreeselect();
-      const userId = row.userId || this.ids;
-      getUser(userId).then(response => {
-        // this.form = response.data;
-        this.form.userId = response.data.userId;
-        this.form.deptId = response.data.deptId;
-        this.form.userName = response.data.userName;
-        this.form.nickName = response.data.nickName;
-        this.form.password = response.data.password;
-        this.form.phonenumber = response.data.phonenumber;
-        this.form.email = response.data.email;
-        this.form.sex = response.data.sex;
-        this.form.status = response.data.status;
-        this.form.remark = response.data.remark;
-        this.postOptions = response.posts;
-        this.roleOptions = response.roles;
-        this.form.postIds = response.postIds;
-        this.form.roleIds = response.roleIds;
+      this.editing = false;
+      getUser(row.userId).then(response => {
+        const u = response.data || {};
+        // 接口详情缺失的字段回退用列表行（如到期时间、最后登录）
+        const pick = k => (u[k] !== undefined && u[k] !== null ? u[k] : row[k]);
+        this.viewData = {
+          userId: pick('userId'), userName: pick('userName'), nickName: pick('nickName'),
+          phonenumber: pick('phonenumber'), email: pick('email'), sex: pick('sex'),
+          status: pick('status'), remark: pick('remark'), expireTime: pick('expireTime'),
+          createTime: pick('createTime'), lastLoginTime: pick('lastLoginTime'),
+          roleName: pick('roleName') || (Array.isArray(u.roles) ? u.roles.map(r => r.roleName).join('、') : undefined)
+        };
+        this.fillForm(this.viewData);
+        this.viewMode = true;
         this.open = true;
-        this.title = "修改用户";
-        this.form.password = "";
+        this.title = "用户信息";
       });
     },
     /** 重置密码按钮操作 */
@@ -638,144 +768,91 @@ export default {
           });
         }).catch(() => {});
     },
-    /** 分配角色操作 */
-    handleAuthRole(row) {
-      this.authRoleForm = {};
-      this.authRoleList = [];
-      this.authRoleIds = [];
-      this.authRoleLoading = true;
-      this.authRoleOpen = true;
-      getAuthRole(row.userId).then(response => {
-        this.authRoleForm = response.user;
-        this.authRoleList = response.roles;
-        this.authRoleLoading = false;
-        this.$nextTick(() => {
-          response.roles.forEach(role => {
-            if (role.flag) {
-              this.$refs.authRoleTable.toggleRowSelection(role, true);
-            }
-          });
-        });
-      });
-    },
-    /** 分配角色关闭 */
-    authRoleClose() {
-      this.authRoleOpen = false;
-      this.$refs.authRoleTable && this.$refs.authRoleTable.clearSelection();
-    },
-    /** 分配角色提交 */
-    submitAuthRole() {
-      updateAuthRole({
-        userId: this.authRoleForm.userId,
-        roleIds: this.authRoleIds.join(',')
-      }).then(() => {
-        this.$modal.msgSuccess("授权成功");
-        this.authRoleClose();
-        this.getList();
-      });
-    },
     /** 提交按钮 */
     submitForm: function() {
       this.$refs["form"].validate(valid => {
-        if (valid) {
-          if (this.form.userId != undefined) {
-            updateUser(this.form).then(response => {
-              this.$modal.msgSuccess("修改成功");
-              this.open = false;
-              this.getList();
-            });
-          } else {
-            addUser(this.form).then(response => {
-              this.$modal.msgSuccess("新增成功");
-              this.open = false;
-              this.getList();
-            });
-          }
+        if (!valid) return;
+        const f = this.form;
+        const body = {
+          nickName: f.nickName,
+          phonenumber: f.phonenumber,
+          email: f.email,
+          sex: f.sex,
+          status: f.status,
+          remark: f.remark
+        };
+        let req;
+        if (f.userId != undefined) {
+          body.userId = f.userId;
+          req = updateUser(body);
+        } else {
+          // 固定创建项目管理员，后端没有 accountType 默认值，必须传 1
+          body.userName = f.userName;
+          body.password = f.password;
+          body.accountType = 1;
+          req = addUser(body);
         }
+        this.submitting = true;
+        req.then(() => {
+          this.$modal.msgSuccess(f.userId != undefined ? "修改成功" : "新增成功");
+          if (f.userId != undefined) {
+            // 编辑保存后回到只读，展示最新值
+            this.viewData = Object.assign({}, this.viewData, body);
+            this.editing = false;
+          } else {
+            this.open = false;
+          }
+          this.getList();
+        }).catch(() => {}).finally(() => { this.submitting = false; });
       });
-    },
-    /** 删除按钮操作 */
-    handleDelete(row) {
-      const userIds = row.userId || this.ids;
-      const userName = row.userName || '所选用户';
-      this.$modal.confirm('是否确认删除用户"' + userName + '"？').then(function() {
-        return delUser(userIds);
-      }).then(() => {
-        this.getList();
-        this.$modal.msgSuccess("删除成功");
-      }).catch(() => {});
-    },
-    /** 导出按钮操作 */
-    handleExport() {
-      if (this.noDeptMode) {
-        this.exportNoDeptList();
-        return;
-      }
-      this.download('system/export/user', {
-        ...this.queryParams
-      }, `user_${new Date().getTime()}.csv`)
-    },
-    /** “未分配部门”视图没有后端筛选参数，直接在本地导出当前筛选结果 */
-    exportNoDeptList() {
-      if (!this.noDeptRows.length) {
-        this.$modal.msgWarning("没有可导出的数据");
-        return;
-      }
-      const escapeCell = value => `"${String(value == null ? "" : value).replace(/"/g, '""')}"`;
-      const headers = ["用户名称", "用户昵称", "部门", "手机号码", "状态", "创建时间"];
-      const lines = this.noDeptRows.map(row => [
-        row.userName,
-        row.nickName,
-        "未分配",
-        row.phonenumber,
-        row.status === "0" ? "正常" : "停用",
-        this.parseTime(row.createTime)
-      ].map(escapeCell).join(","));
-      const content = "\uFEFF" + [headers.map(escapeCell).join(","), ...lines].join("\r\n");
-      saveAs(new Blob([content], { type: "text/csv;charset=utf-8" }), `user_no_dept_${new Date().getTime()}.csv`);
     }
-    // /** 导入按钮操作 */
-    // handleImport() {
-    //   this.upload.title = "用户导入";
-    //   this.upload.open = true;
-    // },
-    // /** 下载模板操作 */
-    // importTemplate() {
-    //   this.download('system/user/importTemplate', {
-    //   }, `user_template_${new Date().getTime()}.csv`)
-    // },
-    // // 文件上传中处理
-    // handleFileUploadProgress(event, file, fileList) {
-    //   this.upload.isUploading = true;
-    // },
-    // // 文件上传成功处理
-    // handleFileSuccess(response, file, fileList) {
-    //   this.upload.open = false;
-    //   this.upload.isUploading = false;
-    //   this.$refs.upload.clearFiles();
-    //   this.$alert("<div style='overflow: auto;overflow-x: hidden;max-height: 70vh;padding: 10px 20px 0;'>" + response.msg + "</div>", "导入结果", { dangerouslyUseHTMLString: true });
-    //   this.getList();
-    // },
-    // // 提交上传文件
-    // submitFileForm() {
-    //   this.$refs.upload.submit();
-    // }
   }
 };
 </script>
 
 <style scoped>
-/* 表格里没有部门的用户用灰色占位，避免整列留白 */
-.dept-empty {
-  color: var(--ui-text-tertiary);
+.form-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 4px;
+  color: var(--ui-text-tertiary, #909399);
 }
 
-/* 搜索字段保持统一宽度，并让部门树选择器与其它条件对齐 */
+/* 搜索字段保持统一宽度 */
 .search-form ::v-deep .el-input,
 .search-form ::v-deep .el-select {
   width: 200px;
 }
-.search-form ::v-deep .vue-treeselect {
-  width: 200px;
+</style>
+
+<style>
+/* 子账号弹窗：窄屏不超出视口 */
+.sub-account-dialog {
+  max-width: 95%;
+}
+.user-info-dialog {
+  max-width: 95%;
+}
+.user-info-dialog .edit-icon-btn {
+  position: absolute;
+  top: 12px;
+  right: 52px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  z-index: 1;
+}
+.user-info-dialog .edit-icon-btn.is-active {
+  color: var(--current-color, #0071e3);
+  border-color: var(--current-color, #0071e3);
+}
+.sub-account-dialog .row-edit-btn {
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 16px;
+}
+.readonly-form .el-form-item {
+  margin-bottom: 8px;
+  word-break: break-all;
 }
 </style>

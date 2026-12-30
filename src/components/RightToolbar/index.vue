@@ -4,13 +4,13 @@
       <el-tooltip class="item" effect="dark" :content="showType === 'table' ? '表格展示' : '卡片展示'" placement="top" v-if="showType !==''">
         <el-button size="mini" circle icon="el-icon-postcard" @click="changeShowMode()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" content="导出文件" placement="top" v-if="showDownload">
+      <el-tooltip class="item" effect="dark" content="导出文件" placement="top" v-if="canDownload">
         <el-button size="mini" circle icon="el-icon-download" @click="downloadFile()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" content="批量导入" placement="top" v-if="showImport">
+      <el-tooltip class="item" effect="dark" content="批量导入" placement="top" v-if="canImport">
         <el-button size="mini" circle icon="el-icon-upload" @click="handleImport()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" content="保存此查询到菜单，方便直接进入" placement="top" v-hasPermi="['system:config:add']" v-if="component">
+      <el-tooltip class="item" effect="dark" content="保存此查询到菜单，方便直接进入" placement="top" v-hasPermi="['system:project_menu:add', 'system:menu:add']" v-if="component">
         <MenuDlg :component="component" :query='menuQuery' />
       </el-tooltip>
       <el-tooltip class="item" effect="dark" content="自动刷新" placement="top">
@@ -79,6 +79,7 @@
 </template>
 <script>
 import { getToken } from "@/utils/auth";
+import { checkPermi } from "@/utils/permission";
 import { importData } from "@/api/iot/table";
 import MenuDlg from "@/views/system/menu/components/menuDlg.vue";
 
@@ -149,6 +150,15 @@ export default {
       type: Boolean,
       default: false,
     },
+    // 导出/导入需要的权限串（如 system:device:export）；传了就要有权限才显示按钮
+    downloadPerm: {
+      type: String,
+      default: undefined,
+    },
+    importPerm: {
+      type: String,
+      default: undefined,
+    },
     table: {
       type: String
     },
@@ -166,6 +176,12 @@ export default {
     },
   },
   computed: {
+    canDownload() {
+      return this.showDownload && (!this.downloadPerm || checkPermi([this.downloadPerm]));
+    },
+    canImport() {
+      return this.showImport && (!this.importPerm || checkPermi([this.importPerm]));
+    },
     style() {
       const ret = { marginBottom : '5px', marginTop: '5px' };
       if (this.gutter) {
