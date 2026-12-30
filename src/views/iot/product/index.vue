@@ -32,6 +32,17 @@
             v-hasPermi="['system:product:add']"
         >新增</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button
+            type="danger"
+            plain
+            icon="el-icon-delete"
+            size="mini"
+            :disabled="!selectedIds.length"
+            @click="handleBatchDelete"
+            v-hasPermi="['system:product:remove']"
+        >删除</el-button>
+      </el-col>
       <right-toolbar
         :table="table"
         :showSearch.sync="showSearch"
@@ -44,7 +55,7 @@
     <div v-loading="loading">
       <el-row :gutter="16" class="product-grid" v-if="tableList.length > 0">
         <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
-          <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail}" @click="canDetail && handleUpdate(item)">
+          <div class="product-card" :class="{'product-card--disabled': item.status === '1', 'product-card--clickable': canDetail, 'product-card--selected': isSelected(item)}" @click="canDetail && handleUpdate(item)">
             <div class="product-card__cover">
               <div class="product-card__cover-img" @click.stop>
                 <ImagePreview :src="item.img" v-if="item.img" class="product-card__img"/>
@@ -54,6 +65,9 @@
                 <i class="el-icon-share"></i>公共<template v-if="isForeignPublic(item)"> · 只读</template>
               </span>
               <span v-else-if="scopeSupported" class="product-card__badge"><i class="el-icon-lock"></i>私有<template v-if="isForeignPublic(item)"> · 只读</template></span>
+              <div v-if="canSelect(item)" class="product-card__check" @click.stop>
+                <el-checkbox :value="isSelected(item)" @change="toggleSelect(item, $event)"/>
+              </div>
             </div>
             <div class="product-card__main">
               <div class="product-card__title">
@@ -70,7 +84,6 @@
               <span v-if="item.createTime"><i class="el-icon-time"></i>{{ parseTime(item.createTime, '{y}-{m}-{d}') }}</span>
             </div>
             <div class="product-card__actions" @click.stop>
-              <button v-if="canShowDelete(item)" type="button" class="product-card__op product-card__op--del" @click.stop="handleDelete(item)">删除</button>
               <button v-if="canShowClone(item)" type="button" class="product-card__op product-card__op--clone" :disabled="cloning" @click.stop="handleClone(item)">克隆</button>
               <button v-if="canShowPublic(item)" type="button" class="product-card__op product-card__op--public" @click.stop="handleTogglePublic(item)">{{ item.scope === 'public' ? '取消公开' : '公开' }}</button>
               <button v-if="canDetail" type="button" class="product-card__op product-card__op--detail" @click.stop="handleUpdate(item)">详情</button>
@@ -125,6 +138,8 @@ export default {
       total: 0,
       // 表格数据
       tableList: [],
+      // 批量删除：当前页勾选的产品 id
+      selectedIds: [],
       cloning: false,
       toggling: false,
       // 弹出层标题
@@ -172,6 +187,8 @@ export default {
     /** 查询列表 */
     getList() {
       this.loading = true;
+      // 翻页 / 搜索 / 重置都会走这里：清空批量删除的勾选
+      this.selectedIds = [];
       const queryParams = {
         pageNum: this.queryParams.pageNum,
         pageSize: this.queryParams.pageSize,
@@ -239,8 +256,16 @@ export default {
     },
     isForeignPublic,
     // 底部按钮显隐：权限串 + 他人的公共产品规则（管理员不受限；isForeignPublic 内已排除管理员与无 scope 字段的旧后端）
-    canShowDelete(row) {
+    // 可勾选（批量删除）：有删除权限，且不是别人的公共产品
+    canSelect(row) {
       return this.canRemove && !isForeignPublic(row);
+    },
+    isSelected(row) {
+      return this.selectedIds.includes(row.id);
+    },
+    toggleSelect(row, checked) {
+      const rest = this.selectedIds.filter(id => id !== row.id);
+      this.selectedIds = checked ? rest.concat(row.id) : rest;
     },
     canShowClone(row) {
       return this.scopeSupported && this.canClone;
@@ -271,13 +296,6 @@ export default {
         this.getList();
       }).catch(() => {}).finally(() => { this.toggling = false; });
     },
-    canDelete(row) {
-      return this.canRemove && !isForeignPublic(row);
-    },
-    deleteTip(row) {
-      if (!this.canRemove) return '无删除权限';
-      return isForeignPublic(row) ? '仅产品创建者可删除' : '';
-    },
     dictLabel(type, value) {
       if (value === undefined || value === null || value === '') return '';
       return this.selectDictLabel(this.dict.type[type], value) || '';
@@ -301,15 +319,17 @@ export default {
         if (err instanceof Error && err.message === '克隆成功但未返回新产品ID') this.$modal.msgError(err.message);
       }).finally(() => { this.cloning = false; });
     },
-    /** 删除按钮操作 */
-    handleDelete(row) {
-      const ids = row.id;
-      const table = this.table;
-      this.$modal.confirm('是否确认删除'+this.desc+'"' + (row.name || ids) + '"？删除后不可恢复。').then(function() {
-        return delObject(table, ids);
+    /** 批量删除：一次请求 DELETE /system/product/{id1,id2,...} */
+    handleBatchDelete() {
+      const rows = this.tableList.filter(r => this.selectedIds.includes(r.id));
+      if (!rows.length) return;
+      const shown = rows.slice(0, 5).map(r => '「' + (r.name || r.id) + '」').join('、');
+      const more = rows.length > 5 ? ' 等 ' + rows.length + ' 个' : '';
+      this.$modal.confirm('是否确认删除选中的 ' + rows.length + ' 个' + this.desc + '：' + shown + more + '？删除后不可恢复。').then(() => {
+        return delObject(this.table, rows.map(r => r.id).join(','));
       }).then(() => {
-        this.getList();
         this.$modal.msgSuccess("删除成功");
+        this.getList();
       }).catch(() => {});
     },
     /** 导出按钮操作 */
@@ -347,6 +367,26 @@ export default {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   }
   &--disabled .product-card__cover { filter: grayscale(1); opacity: .7; }
+  &--selected, &--selected.product-card--clickable:hover {
+    border-color: var(--current-color, #409eff);
+    box-shadow: 0 0 0 1px var(--current-color, #409eff);
+  }
+}
+.product-card__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--ui-surface-raised, #fff);
+  border: 1px solid var(--ui-border, #dcdfe6);
+  cursor: pointer;
+  ::v-deep .el-checkbox { margin: 0; }
 }
 .product-card__cover {
   position: relative;
@@ -437,8 +477,6 @@ export default {
   &:hover { background: var(--ui-surface-2, #f4f5f7); }
   &--clone:hover, &--public:hover { color: var(--current-color, #409eff); }
   &--detail { color: var(--current-color, #409eff); font-weight: 500; }
-  &--del { color: var(--ui-danger-text, #f56c6c); }
-  &--del:hover { background: var(--ui-danger-bg, #fef0f0); }
   &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); cursor: not-allowed; background: transparent; }
 }
 @media (max-width: 768px) {
