@@ -72,11 +72,7 @@
             <div class="product-card__actions" @click.stop>
               <button v-if="canShowDelete(item)" type="button" class="product-card__op product-card__op--del" @click.stop="handleDelete(item)">删除</button>
               <button v-if="canShowClone(item)" type="button" class="product-card__op product-card__op--clone" :disabled="cloning" @click.stop="handleClone(item)">克隆</button>
-              <el-tooltip v-if="canShowPublic(item)" :disabled="!publicTip(item)" :content="publicTip(item)" placement="top">
-                <span class="product-card__op-wrap">
-                  <button type="button" class="product-card__op product-card__op--public" :disabled="!!publicTip(item)" @click.stop="handleTogglePublic(item)">{{ item.scope === 'public' ? '取消公开' : '公开' }}</button>
-                </span>
-              </el-tooltip>
+              <button v-if="canShowPublic(item)" type="button" class="product-card__op product-card__op--public" @click.stop="handleTogglePublic(item)">{{ item.scope === 'public' ? '取消公开' : '公开' }}</button>
               <button v-if="canDetail" type="button" class="product-card__op product-card__op--detail" @click.stop="handleUpdate(item)">详情</button>
             </div>
           </div>
@@ -250,12 +246,8 @@ export default {
       return this.scopeSupported && this.canClone;
     },
     canShowPublic(row) {
-      // 旧后端没有 canSetScope 字段时不显示公开按钮
-      return hasScopeKey(row) && row.canSetScope !== undefined && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
-    },
-    // 公开按钮是否可点由后端 canSetScope 决定（创建者、所属项目管理员、root 为 true）
-    publicTip(row) {
-      return row.canSetScope === true ? '' : '只有产品创建者或所属项目管理员可以设置公开';
+      // 需要 system:product:public 权限且后端 canSetScope 为 true；旧后端没有该字段时不显示
+      return hasScopeKey(row) && row.canSetScope === true && this.$auth.hasPermi('system:product:public') && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
     },
     // 创建者显示：无创建者的他人公共产品显示「公共产品」，其它为空显示「--」
     creatorText(row) {
@@ -425,7 +417,6 @@ export default {
   border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06));
   cursor: default;
 }
-.product-card__op-wrap { flex: 1 1 0; min-width: 0; display: flex; }
 .product-card__op {
   flex: 1 1 0;
   min-width: 0;

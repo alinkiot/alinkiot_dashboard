@@ -43,7 +43,7 @@
       <el-form-item label="产品图片" prop="img">
         <ImageUpload :limit=1 @input="handleFile" :value="form.img"/>
       </el-form-item>
-      <el-form-item v-if="scopeSupported" label="共享范围" prop="scope">
+      <el-form-item v-if="showScope" label="共享范围" prop="scope">
         <el-radio-group v-model="form.scope" :disabled="!scopeEditable">
           <el-radio label="private">私有</el-radio>
           <el-radio v-if="isAdminUser || form.scope === 'public'" label="public" :disabled="!isAdminUser">公共</el-radio>
@@ -126,6 +126,13 @@ export default {
     isAdminUser() {
       return isAdmin();
     },
+    // 没有 system:product:public 权限时不显示共享范围，也不提交 scope
+    canPublic() {
+      return this.$auth.hasPermi('system:product:public');
+    },
+    showScope() {
+      return this.scopeSupported && this.canPublic;
+    },
     scopeEditable() {
       return canChangeScope(this.product);
     }
@@ -194,7 +201,7 @@ export default {
     submitForm: function () {
       this.$refs["form"].validate(valid => {
         if (valid) {
-          if (!this.scopeSupported || !this.scopeEditable || (!isAdmin() && this.form.scope === 'public')) this.$delete(this.form, 'scope');
+          if (!this.showScope || !this.scopeEditable || (!isAdmin() && this.form.scope === 'public')) this.$delete(this.form, 'scope');
           this.loading = true;
           if (this.product) {
             updateObject('product', this.form).then(response => {
