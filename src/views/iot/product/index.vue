@@ -85,7 +85,6 @@
             </div>
             <div class="product-card__actions" @click.stop>
               <button v-if="canShowClone(item)" type="button" class="product-card__op product-card__op--clone" :disabled="cloning" @click.stop="handleClone(item)">克隆</button>
-              <button v-if="canShowPublic(item)" type="button" class="product-card__op product-card__op--public" @click.stop="handleTogglePublic(item)">{{ item.scope === 'public' ? '取消公开' : '公开' }}</button>
               <button v-if="canDetail" type="button" class="product-card__op product-card__op--detail" @click.stop="handleUpdate(item)">详情</button>
             </div>
           </div>
@@ -111,11 +110,11 @@
 </template>
 
 <script>
-import { queryObject, delObject, createObject, updateObject } from "@/api/iot/table";
+import { queryObject, delObject, createObject } from "@/api/iot/table";
 import InputTableSelect from "@/components/InputTableSelect";
 import DeviceForm from "@/views/iot/device/components/deviceForm.vue";
 import { cloneProduct } from "@/api/iot/product";
-import { isForeignPublic, hasScopeKey } from "@/views/iot/product/components/productShare";
+import { isForeignPublic } from "@/views/iot/product/components/productShare";
 import ProductForm from "@/views/iot/product/components/productForm.vue";
 
 export default {
@@ -141,7 +140,6 @@ export default {
       // 批量删除：当前页勾选的产品 id
       selectedIds: [],
       cloning: false,
-      toggling: false,
       // 弹出层标题
       title: "",
       // 是否显示弹出层
@@ -270,31 +268,10 @@ export default {
     canShowClone(row) {
       return this.scopeSupported && this.canClone;
     },
-    canShowPublic(row) {
-      // 需要 system:product:public 权限且后端 canSetScope 为 true；旧后端没有该字段时不显示
-      return hasScopeKey(row) && row.canSetScope === true && this.$auth.hasPermi('system:product:public') && this.$auth.hasPermi('system:product:edit') && !isForeignPublic(row);
-    },
     // 创建者显示：无创建者的他人公共产品显示「公共产品」，其它为空显示「--」
     creatorText(row) {
       if (row.creatorName) return row.creatorName;
       return isForeignPublic(row) && row.scope === 'public' ? '公共产品' : '--';
-    },
-    handleTogglePublic(row) {
-      if (this.toggling) return;
-      const toPublic = row.scope !== 'public';
-      const msg = toPublic
-        ? '是否确认公开产品"' + row.name + '"？公开后所有账号都能看到并克隆这个产品；只有创建者、所属项目管理员和超级管理员可以再修改公开状态。'
-        : '是否确认取消公开产品"' + row.name + '"？取消公开后，其他项目管理员将看不到这个产品，已克隆的产品不受影响。';
-      this.$modal.confirm(msg).then(() => {
-        this.toggling = true;
-        return updateObject(this.table, {
-          id: row.id, name: row.name, nodeType: row.nodeType, category: row.category,
-          status: row.status, img: row.img, scope: toPublic ? 'public' : 'private'
-        });
-      }).then(() => {
-        this.$modal.msgSuccess(toPublic ? '已公开' : '已取消公开');
-        this.getList();
-      }).catch(() => {}).finally(() => { this.toggling = false; });
     },
     dictLabel(type, value) {
       if (value === undefined || value === null || value === '') return '';
@@ -475,7 +452,7 @@ export default {
   text-overflow: ellipsis;
   transition: color .15s, background-color .15s;
   &:hover { background: var(--ui-surface-2, #f4f5f7); }
-  &--clone:hover, &--public:hover { color: var(--current-color, #409eff); }
+  &--clone:hover { color: var(--current-color, #409eff); }
   &--detail { color: var(--current-color, #409eff); font-weight: 500; }
   &:disabled, &:disabled:hover { color: var(--ui-text-tertiary, #c0c4cc); cursor: not-allowed; background: transparent; }
 }
