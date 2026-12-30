@@ -54,6 +54,7 @@
               plain
               icon="el-icon-plus"
               size="mini"
+              :title="selectedOwner ? '所属项目管理员：' + ownerLabel(selectedOwner) : '先在表格中勾选一个项目管理员'"
               @click="handleSubAdd"
               v-hasPermi="['system:user:add']"
             >新增子账号</el-button>
@@ -61,7 +62,8 @@
           <right-toolbar table="user" :showSearch.sync="showSearch" @queryTable="getList" :columns="columns"></right-toolbar>
         </el-row>
 
-                <el-table v-loading="loading" :data="userList">
+                <el-table ref="userTable" v-loading="loading" :data="userList" class="single-select-table" @select="onRowSelect">
+          <el-table-column type="selection" width="45" align="center" />
           <el-table-column label="用户名称" align="center" key="userName" prop="userName" v-if="columns[1].visible" min-width="110" :show-overflow-tooltip="true" />
           <el-table-column label="用户昵称" align="center" key="nickName" prop="nickName" v-if="columns[2].visible" min-width="100" :show-overflow-tooltip="true" />
           <el-table-column label="状态" align="center" key="status" v-if="columns[3].visible" width="80">
@@ -241,19 +243,6 @@
       />
     </el-dialog>
 
-    <!-- 新增子账号第一步：选择所属项目管理员 -->
-    <el-dialog title="选择项目管理员" :visible.sync="pickOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false">
-      <el-input v-model="pickKeyword" placeholder="输入用户名或昵称搜索" clearable size="small" prefix-icon="el-icon-search" style="margin-bottom:10px" @input="onPickSearch" />
-      <el-table v-loading="ownerLoading" :data="ownerOptions" size="small" height="300" highlight-current-row border @current-change="row => pickRow = row" @row-dblclick="row => { pickRow = row; confirmPick(); }">
-        <el-table-column label="用户名" prop="userName" min-width="110" :show-overflow-tooltip="true" />
-        <el-table-column label="昵称" prop="nickName" min-width="110" :show-overflow-tooltip="true" />
-      </el-table>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" :disabled="!pickRow" @click="confirmPick">下一步</el-button>
-        <el-button @click="pickOpen = false">取 消</el-button>
-      </div>
-    </el-dialog>
-
     <!-- 新增子账号（系统管理员替项目管理员建，独立弹窗） -->
     <el-dialog title="新增子账号" :visible.sync="subAddOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false" @closed="resetSubAdd">
       <el-form ref="subAddForm" :model="subForm" :rules="subRules" label-width="110px">
@@ -366,15 +355,9 @@ export default {
       subRoleLoading: false,
       subRoleList: [],
       subForm: {},
-      ownerOptions: [],
-      ownerLoading: false,
-      ownerSeq: 0,
-      // 新增子账号第一步：选择项目管理员
-      pickOpen: false,
-      pickKeyword: '',
-      pickRow: null,
+      // 主列表勾选的项目管理员（单选），新增子账号的所属人
+      selectedOwner: null,
       subOwner: {},
-      pickTimer: null,
       // 编辑子账号
       subEditOpen: false,
       subEditLoading: false,
@@ -524,6 +507,8 @@ export default {
     /** 查询用户列表 */
     getList() {
       this.loading = true;
+      // 翻页 / 搜索 / 重置 / 刷新 / 新增成功后都会走这里：清空勾选
+      this.selectedOwner = null;
       const params = { ...this.queryParams, accountType: 1, 'orderBy[desc]': 'createTime' };
       Object.keys(params).forEach(k => { if (params[k] === undefined || params[k] === '') delete params[k]; });
       listUser(params).then(response => {
@@ -585,40 +570,20 @@ export default {
       if (!o) return '';
       return o.nickName && o.nickName !== o.userName ? o.userName + '（' + o.nickName + '）' : o.userName;
     },
-    // 项目管理员远程搜索：与主列表同接口（accountType=1），按用户名、昵称各查一次合并
-    searchOwners(keyword) {
-      const seq = ++this.ownerSeq;
-      this.ownerLoading = true;
-      const base = { pageNum: 1, pageSize: 50, accountType: 1, status: '0' };
-      const kw = (keyword || '').trim();
-      const reqs = kw
-        ? [listUser({ ...base, userName: kw }), listUser({ ...base, nickName: kw })]
-        : [listUser(base)];
-      Promise.all(reqs.map(r => r.catch(() => ({ rows: [] })))).then(rs => {
-        if (seq !== this.ownerSeq) return;
-        const map = {};
-        const out = [];
-        rs.forEach(r => (r.rows || []).forEach(u => { if (!map[u.userId]) { map[u.userId] = 1; out.push(u); } }));
-        this.ownerOptions = out;
-      }).finally(() => { if (seq === this.ownerSeq) this.ownerLoading = false; });
+    // 主列表勾选：只允许单选，勾选新行时取消其它行
+    onRowSelect(selection, row) {
+      const checked = selection.includes(row);
+      this.$refs.userTable.clearSelection();
+      if (checked) this.$refs.userTable.toggleRowSelection(row, true);
+      this.selectedOwner = checked ? row : null;
     },
-    onPickSearch() {
-      clearTimeout(this.pickTimer);
-      this.pickTimer = setTimeout(() => this.searchOwners(this.pickKeyword), 300);
-    },
-    /** 新增子账号第一步：先选项目管理员 */
+    /** 新增子账号：所属项目管理员取自主列表勾选的那一行 */
     handleSubAdd() {
-      this.pickKeyword = '';
-      this.pickRow = null;
-      this.ownerOptions = [];
-      this.pickOpen = true;
-      this.searchOwners('');
-    },
-    /** 第二步：带着所选项目管理员打开新增子账号弹窗，并直接加载其角色 */
-    confirmPick() {
-      const o = this.pickRow;
-      if (!o) return;
-      this.pickOpen = false;
+      const o = this.selectedOwner;
+      if (!o) {
+        this.$modal.msgWarning('请先在表格中勾选一个项目管理员');
+        return;
+      }
       this.resetSubAdd();
       this.subOwner = o;
       this.subForm.tenantId = o.userId;
@@ -804,6 +769,8 @@ export default {
 </script>
 
 <style scoped>
+/* 主列表勾选为单选：隐藏表头全选框 */
+.single-select-table ::v-deep .el-table__header .el-checkbox { display: none; }
 .form-tip {
   font-size: 12px;
   line-height: 1.5;
