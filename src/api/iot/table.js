@@ -38,10 +38,12 @@ function mergeBuiltinThemes(response) {
 }
 
 // 应用可选角色（/system/app/roles）。rawError：失败不弹提示，调用方按“不支持”降级
-export function listAppRoles() {
+// owner：租户主账号 userId，仅平台账号需要传（不传返回空列表）；其他账号后端忽略
+export function listAppRoles(owner) {
   return request({
     url: '/system/app/roles',
     method: 'get',
+    params: owner === undefined || owner === null || owner === '' ? undefined : { owner },
     rawError: true
   })
 }
