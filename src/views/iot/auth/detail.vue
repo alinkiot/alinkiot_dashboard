@@ -4,6 +4,7 @@
     <div class="auth-info-bar">
       <div class="auth-info-item"><span class="auth-info-label">产品名称：</span><span class="auth-info-value" :title="infoProduct">{{ infoProduct }}</span></div>
       <div class="auth-info-item"><span class="auth-info-label">所属用户：</span><span class="auth-info-value" :title="infoOwner">{{ infoOwner }}</span></div>
+      <div class="auth-info-item"><span class="auth-info-label">设备数：</span><span class="auth-info-value">{{ infoDeviceCount }}</span></div>
     </div>
     <el-tabs v-model="activeName" @tab-click="onTabClick">
       <el-tab-pane label="授权详情" name="baseInfo">
@@ -159,6 +160,11 @@ export default {
     // tab 上方信息栏：取不到时显示「--」
     infoProduct() {
       return this.productName || '--';
+    },
+    // 设备数：后端 deviceCount，null / 缺字段（旧后端）显示「-」，0 照常显示
+    infoDeviceCount() {
+      const v = (this.record || {}).deviceCount;
+      return v === undefined || v === null || v === '' ? '-' : v;
     },
     infoOwner() {
       const r = this.record || {};

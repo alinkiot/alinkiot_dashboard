@@ -64,6 +64,9 @@
       <el-table-column v-if="isAdmin" label="所属用户" align="center" min-width="110" show-overflow-tooltip>
         <template slot-scope="scope">{{ scope.row.ownerName || scope.row.owner }}</template>
       </el-table-column>
+      <el-table-column label="设备数" align="center" min-width="80">
+        <template slot-scope="scope">{{ deviceCountText(scope.row.deviceCount) }}</template>
+      </el-table-column>
       <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
@@ -256,6 +259,10 @@ export default {
       if (v === '' || v === null || v === undefined) return '--';
       const hit = (this.dict.type.iot_auth_transport || []).find(o => String(o.value) === String(v));
       return hit ? hit.label : v;
+    },
+    // 设备数：null / 缺字段（旧后端）显示「-」，0 照常显示
+    deviceCountText(v) {
+      return v === undefined || v === null || v === '' ? '-' : v;
     },
     productLabel(row) {
       return row.productName || this.productNames[row.productId] || row.productId;
