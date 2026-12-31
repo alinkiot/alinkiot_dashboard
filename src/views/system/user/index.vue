@@ -289,12 +289,23 @@
       <el-alert type="error" show-icon :closable="false" title="此操作不可恢复，会连带删除该项目管理员名下的全部数据" />
       <div class="remove-target">账号：<b>{{ removeTarget.userName }}</b><span v-if="removeTarget.nickName && removeTarget.nickName !== removeTarget.userName">（{{ removeTarget.nickName }}）</span></div>
       <ul class="remove-counts">
-        <li v-for="c in removeCountList" :key="c.key" :class="{ 'is-zero': c.value === 0 }">
+        <li v-for="c in removeMainList" :key="c.key" :class="{ 'is-zero': c.value === 0 }">
           <span class="remove-count-label">{{ c.label }}</span><span class="remove-count-num">{{ c.value }}</span>
         </li>
       </ul>
-      <div v-if="removeRetained.length" class="form-tip">
-        以下数据不会被删除：<span v-for="(c, i) in removeRetained" :key="c.key">{{ i ? '，' : '' }}{{ c.label }} {{ c.value }}</span>
+      <div v-if="removeMinorList.length" class="remove-minor">
+        <el-button type="text" size="mini" @click="removeMinorOpen = !removeMinorOpen">
+          其它关联数据（{{ removeMinorTotal }} 条）<i :class="removeMinorOpen ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+        </el-button>
+        <ul v-show="removeMinorOpen" class="remove-counts remove-counts-minor">
+          <li v-for="c in removeMinorList" :key="c.key" :class="{ 'is-zero': c.value === 0 }">
+            <span class="remove-count-label">{{ c.label }}</span><span class="remove-count-num">{{ c.value }}</span>
+          </li>
+        </ul>
+      </div>
+      <div v-if="removeProducts.length" class="remove-retained">
+        <div class="remove-retained-title">以下产品会保留（不删除）</div>
+        <div class="remove-retained-list">{{ removeProductText }}</div>
       </div>
       <div class="remove-confirm-tip">请输入该账号用户名 <b>{{ removeTarget.userName }}</b> 以确认</div>
       <el-input v-model="removeConfirmName" autocomplete="off" :disabled="removeSubmitting" placeholder="请输入用户名" @keyup.enter.native="submitRemoveTenant" />
@@ -348,12 +359,16 @@ import { isAdmin } from "@/utils/account";
 // 删除预览 counts 键 → 中文标签；未知键直接显示原键名
 const REMOVE_COUNT_LABELS = {
   devices: '设备', subDevices: '子设备', deviceHistory: '设备历史数据',
-  projects: '项目', projectMembers: '项目成员', projectMenus: '项目菜单',
-  subAccounts: '子账号', authRecords: '授权', scenes: '场景', sceneViews: '场景视图', sceneDevices: '场景设备',
-  apps: '应用', rules: '规则', alarms: '告警', groups: '群组', tenantInvites: '租户邀请',
-  roles: '角色', roleMenus: '角色菜单', roleDepts: '角色部门', userRoles: '用户角色关系', userPosts: '用户岗位关系',
-  posts: '岗位', depts: '部门', products: '产品'
+  projects: '项目', subAccounts: '子账号', authRecords: '授权记录',
+  scenes: '场景', apps: '应用', rules: '规则', alarms: '告警', groups: '设备分组',
+  roleMenus: '角色菜单', roleDepts: '角色部门', userRoles: '用户角色', userPosts: '用户岗位',
+  sceneViews: '场景视图', sceneDevices: '场景设备', projectMembers: '项目成员', projectMenus: '项目菜单',
+  tenantInvites: '邀请链接', roles: '租户角色', posts: '岗位', depts: '部门'
 };
+// 主要数据的展示顺序（未知键排在其后）；其余为「其它关联数据」
+const REMOVE_MAIN_KEYS = ['devices', 'subDevices', 'deviceHistory', 'projects', 'subAccounts', 'authRecords', 'scenes', 'apps', 'rules', 'alarms', 'groups'];
+const REMOVE_MINOR_KEYS = ['roleMenus', 'roleDepts', 'userRoles', 'userPosts', 'sceneViews', 'sceneDevices', 'projectMembers', 'projectMenus', 'tenantInvites', 'roles', 'posts', 'depts'];
+const REMOVE_PRODUCT_SHOW = 10;
 
 export default {
   name: "User",
@@ -396,7 +411,8 @@ export default {
       removeSubmitting: false,
       removeTarget: {},
       removeCounts: {},
-      removeRetainedRaw: {},
+      removeProducts: [],
+      removeMinorOpen: false,
       removeConfirmName: '',
       subOwner: {},
       // 编辑子账号
@@ -487,11 +503,29 @@ export default {
     canRemoveTenant() {
       return isAdmin() && checkPermi(['system:user:remove']);
     },
-    removeCountList() {
-      return this.toCountList(this.removeCounts);
+    removeMainList() {
+      const all = this.toCountList(this.removeCounts);
+      const known = REMOVE_MAIN_KEYS.map(k => all.find(c => c.key === k)).filter(Boolean);
+      const unknown = all.filter(c => !REMOVE_MAIN_KEYS.includes(c.key) && !REMOVE_MINOR_KEYS.includes(c.key));
+      return known.concat(unknown);
     },
-    removeRetained() {
-      return this.toCountList(this.removeRetainedRaw);
+    removeMinorList() {
+      const all = this.toCountList(this.removeCounts);
+      return REMOVE_MINOR_KEYS.map(k => all.find(c => c.key === k)).filter(Boolean);
+    },
+    removeMinorTotal() {
+      return this.removeMinorList.reduce((n, c) => n + c.value, 0);
+    },
+    // 保留的产品名称：对象取 name/productName/id，字符串直接显示；最多 10 个
+    removeProductText() {
+      const names = this.removeProducts.map(p => {
+        if (p === null || p === undefined) return '';
+        if (typeof p !== 'object') return String(p);
+        const v = p.name || p.productName || p.id;
+        return v === undefined || v === null ? '' : String(v);
+      }).filter(Boolean);
+      const shown = names.slice(0, REMOVE_PRODUCT_SHOW).join('、');
+      return this.removeProducts.length > REMOVE_PRODUCT_SHOW ? shown + ' 等 ' + this.removeProducts.length + ' 个' : shown;
     },
     // 用户名完全一致（区分大小写，不去首尾空格）
     removeMatched() {
@@ -624,7 +658,8 @@ export default {
           Object.keys(d).forEach(k => { if (typeof d[k] === 'number' && k !== 'userId' && k !== 'total') counts[k] = d[k]; });
         }
         this.removeCounts = counts;
-        this.removeRetainedRaw = d.retained && typeof d.retained === 'object' ? d.retained : {};
+        this.removeProducts = d.retained && Array.isArray(d.retained.products) ? d.retained.products : [];
+        this.removeMinorOpen = false;
         this.removeTarget = { userId: row.userId, userName: row.userName, nickName: row.nickName };
         this.removeConfirmName = '';
         this.removeOpen = true;
@@ -638,8 +673,13 @@ export default {
     submitRemoveTenant() {
       if (!this.removeMatched || this.removeSubmitting) return;
       this.removeSubmitting = true;
-      removeTenant(this.removeTarget.userId, this.removeConfirmName).then(() => {
-        this.$modal.msgSuccess('已删除项目管理员 ' + this.removeTarget.userName);
+      removeTenant(this.removeTarget.userId, this.removeConfirmName).then(res => {
+        const d = (res && res.data) || {};
+        let total = d.total;
+        if (typeof total !== 'number') {
+          total = Object.keys(d.deleted || {}).reduce((n, k) => n + (typeof d.deleted[k] === 'number' ? d.deleted[k] : 0), 0);
+        }
+        this.$modal.msgSuccess('已删除：共 ' + total + ' 条数据');
         this.removeOpen = false;
         // getList 会清空主列表勾选
         if (this.$refs.userTable) this.$refs.userTable.clearSelection();
@@ -652,7 +692,8 @@ export default {
       this.removeConfirmName = '';
       this.removeTarget = {};
       this.removeCounts = {};
-      this.removeRetainedRaw = {};
+      this.removeProducts = [];
+      this.removeMinorOpen = false;
     },
     /** 查看子账号 */
     handleSubUsers(row) {
@@ -903,6 +944,11 @@ export default {
   background: #fef0f0; border-radius: 4px; font-size: 13px;
 }
 .remove-tenant-dialog .remove-counts li.is-zero { background: #f5f7fa; color: #a8abb2; }
+.remove-tenant-dialog .remove-minor { margin-bottom: 8px; }
+.remove-tenant-dialog .remove-counts-minor { margin: 4px 0 0; }
+.remove-tenant-dialog .remove-counts-minor li { background: #f5f7fa; color: #909399; font-size: 12px; }
+.remove-tenant-dialog .remove-retained { margin: 8px 0; padding: 8px 10px; background: #f0f9eb; border-radius: 4px; font-size: 13px; word-break: break-all; }
+.remove-tenant-dialog .remove-retained-title { color: #67c23a; margin-bottom: 2px; }
 .remove-tenant-dialog .remove-count-num { font-weight: 600; margin-left: 8px; }
 .remove-tenant-dialog .remove-confirm-tip { margin: 14px 0 8px; word-break: break-all; }
 @media (max-width: 480px) {
