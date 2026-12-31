@@ -7,9 +7,6 @@ export const PRE_KEY = '$pre';
 export const SUB_KEY = '$sub_addr';
 let rowSeq = 0;
 
-export const encode = text => btoa(unescape(encodeURIComponent(text)));
-export const decode = text => decodeURIComponent(escape(atob(text)));
-
 // 一条字段定义 -> 行。常规写法拆成 value / ts 两个取值定义，其余的原样保留
 export function defToRow(name, def) {
   const row = {
