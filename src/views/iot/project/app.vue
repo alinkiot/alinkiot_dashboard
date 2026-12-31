@@ -36,6 +36,7 @@
             icon="el-icon-plus"
             size="mini"
             @click="handleAdd"
+            v-if="!readOnly"
             v-hasPermi="['system:app:add']"
         >新增</el-button>
       </el-col>
@@ -47,6 +48,7 @@
             size="mini"
             :disabled="multiple"
             @click="handleDelete"
+            v-if="!readOnly"
             v-hasPermi="['system:app:remove']"
         >删除</el-button>
       </el-col>
@@ -55,8 +57,11 @@
     <el-alert type="info" show-icon :closable="false" class="creator-tip" title="应用的访问范围等同创建人账号" />
 
     <el-table v-loading="loading" :data="tableList" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column v-if="!readOnly" type="selection" width="55" align="center" />
       <el-table-column v-for="item in column" :key="item.key" :label="item.label" :prop="item.key" :width="item.width" :min-width="item.minWidth" align="center" :formatter="formatRow" show-overflow-tooltip/>
+      <el-table-column v-if="roleMode !== 'off'" label="应用角色" align="center" width="140" show-overflow-tooltip>
+        <template slot-scope="scope">{{ roleText(scope.row) }}</template>
+      </el-table-column>
       <el-table-column label="创建人" align="center" width="120" show-overflow-tooltip>
         <template slot-scope="scope">{{ creatorText(scope.row) }}</template>
       </el-table-column>
@@ -76,6 +81,7 @@
               size="mini"
               type="text"
               icon="el-icon-edit"
+              v-if="!readOnly"
               v-hasPermi="['system:app:edit']"
               @click="handleUpdate(scope.row)"
           >编辑</el-button>
@@ -117,6 +123,13 @@
         <el-form-item label="过期时间" prop="expire">
           <el-input v-model.number="form.expire" placeholder="过期时间"/>
         </el-form-item>
+        <el-form-item v-if="roleMode !== 'off'" label="应用角色" prop="roleId">
+          <el-select v-model="form.roleId" placeholder="请选择应用角色" clearable filterable style="width: 100%" :disabled="roleMode === 'degraded'">
+            <el-option v-for="role in roleOptions" :key="role.roleId" :label="role.roleName" :value="role.roleId" />
+          </el-select>
+          <div v-if="roleMode === 'degraded'" class="role-tip">应用角色列表加载失败或无权限，暂时无法选择（保存时保持原值）</div>
+          <div v-else-if="roleOptions.length === 0" class="role-tip">暂无可选的应用角色</div>
+        </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
@@ -155,6 +168,8 @@ import InputTableSelect from "@/components/InputTableSelect";
 import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import {randomString, validateCheck} from "@/assets/js/iot";
 import { syncApp } from "@/api/iot/system";
+import request from "@/utils/request";
+import { isSubAccount } from "@/utils/account";
 
 export default {
   name: "App",
@@ -196,6 +211,9 @@ export default {
       form: { name: '', appid : '',  secret:'', expire:7200, syncStatus: 'wait' },
       // 已有应用的 secret 被后端隐藏（字段缺失或为 ***）：显示 *** 只读，保存时不提交 secret
       secretHidden: false,
+      // 应用角色：off 隐藏（旧后端）；full 下拉+列且必填；degraded 接口失败但行里有 roleId（新后端无权限），下拉只读、列显示 --
+      roleMode: 'off',
+      roleOptions: [],
       projects: [],
       projectOptions: [],
       currentProjectId: undefined,
@@ -210,11 +228,20 @@ export default {
         secret: [
           { required: true, message: "secret不能为空", trigger: "blur" }
         ],
+        roleId: [
+          { required: true, type: 'number', message: "请选择应用角色", trigger: "change" }
+        ],
         project: [
           { self: this, validator: validateCheck,required: true, message: "项目不能为空", trigger: "blur" }
         ]
       }
     };
+  },
+  computed: {
+    // 子账号只读：隐藏新增/编辑/删除和复选框
+    readOnly() {
+      return isSubAccount();
+    }
   },
   async created() {
     this.column = [
@@ -231,9 +258,37 @@ export default {
       this.queryParams.project = current.id;
     }
     this.getProjectOptions();
+    await this.loadRoles();
     this.getList();
   },
   methods: {
+    // 加载应用角色。成功返回数组 → full；失败/404/403 → 视为不支持（getList 里若行带 roleId 字段再降级为 degraded）。不弹错误提示
+    loadRoles() {
+      return request({ url: '/system/app/roles', method: 'get', rawError: true }).then(res => {
+        const list = res && Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : null);
+        if (list) {
+          this.roleOptions = list.map(r => ({ ...r, roleId: Number(r.roleId) }));
+          this.roleMode = 'full';
+        } else {
+          this.roleMode = 'off';
+        }
+      }).catch(() => {
+        this.roleOptions = [];
+        this.roleMode = 'off';
+      });
+    },
+    hasRoleField(rows) {
+      return Array.isArray(rows) && rows.some(r => r && Object.prototype.hasOwnProperty.call(r, 'roleId'));
+    },
+    isEmptyRole(v) {
+      return v === undefined || v === null || v === '';
+    },
+    roleText(row) {
+      if (this.roleMode === 'degraded') return '--';
+      if (this.isEmptyRole(row.roleId)) return '沿用创建人权限';
+      const role = this.roleOptions.find(r => String(r.roleId) === String(row.roleId));
+      return role ? role.roleName : '--';
+    },
     getProjectOptions() {
       const pageSize = 100;
       const projectOptions = [];
@@ -282,6 +337,7 @@ export default {
       queryObject(this.table, query).then(response => {
         const rows = response.rows;
         const total= response.total;
+        if (this.roleMode === 'off' && this.hasRoleField(rows)) this.roleMode = 'degraded';
         const ids = [];
         rows.map(row => {
           if(row.project && !ids.includes(row.project)){
@@ -351,7 +407,8 @@ export default {
         secret: '',
         expire: 7200,
         syncStatus: 'wait',
-        project: this.currentProjectId
+        project: this.currentProjectId,
+        roleId: undefined
       };
       this.resetForm("createForm");
     },
@@ -392,6 +449,10 @@ export default {
       const id = row.id || this.ids
       getObject(this.table, id).then(response => {
         this.form = response.data;
+        if (this.roleMode === 'full') {
+          // 存量应用 roleId 为空：保持空，必填校验要求选一个才能保存
+          this.$set(this.form, 'roleId', this.isEmptyRole(this.form.roleId) ? undefined : Number(this.form.roleId));
+        }
         // 判断依据：有 id 的已有应用，secret 缺失（当前线上后端）或为 ***（新后端）
         const s = this.form.secret;
         this.secretHidden = s === undefined || s === null || s === '***';
@@ -402,23 +463,34 @@ export default {
     },
     /** 提交按钮 */
     submitForm: function() {
+      // 应用角色必填（对话框表单单独校验该字段，其余校验保持原有行为）
+      let roleOk = true;
+      if (this.roleMode === 'full') {
+        this.$refs["createForm"].validateField('roleId', msg => { if (msg) roleOk = false; });
+      }
+      if (!roleOk) return;
       this.$refs["queryForm"].validate(valid => {
         if (valid) {
           if (this.form.id != undefined) {
             const body = { ...this.form };
+            if (this.roleMode === 'full') body.roleId = Number(body.roleId);
+            else if (this.roleMode === 'off') delete body.roleId;
             // 隐藏状态下不提交 secret（不能提交空串、undefined 或 ***，避免覆盖真实密钥）
             if (this.secretHidden) delete body.secret;
             updateObject(this.table, body).then(response => {
               this.$modal.msgSuccess("修改成功");
               this.open = false;
               this.getList();
-            });
+            }).catch(() => {});  // 失败提示由 request.js 弹出；弹窗保持打开，表单内容保留
           } else {
-            createObject(this.table, this.form).then(response => {
+            const body = { ...this.form };
+            if (this.roleMode === 'full') body.roleId = Number(body.roleId);
+            else delete body.roleId;
+            createObject(this.table, body).then(response => {
               this.$modal.msgSuccess("新增成功");
               this.open = false;
               this.getList();
-            });
+            }).catch(() => {});
           }
         }
       });
@@ -456,6 +528,11 @@ export default {
 <style lang="scss" scoped>
 .creator-tip {
   margin-bottom: 10px;
+}
+.role-tip {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #909399;
 }
 .sync-dialog-body {
   .sync-radio-group {
