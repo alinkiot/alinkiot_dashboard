@@ -1,6 +1,6 @@
 // 协议配置注册表：每个协议在这里登记自己的配置编辑器和使用说明。
-// 产品详情里协议标识旁的设置图标，会按产品的协议值找到对应条目：
-//   有登记 -> 打开该协议的编辑器（editor）；没登记 -> 只读说明（协议名称、标识、字典 remark）。
+// 产品详情的「协议配置」tab 会按产品的协议值找到对应条目：
+//   有登记 -> 使用该协议的编辑器（editor）；没登记 -> 用转换配置编辑器，说明为协议名称、标识、字典 remark。
 // 新增协议配置：写一个编辑器组件（props: product / protocolName / helpHtml，暴露 open()，保存后 $emit('saved')），
 // 再在 PROTOCOLS 里加一项即可。
 import ProtocolConfigEditor from './protocolConfigEditor.vue';
@@ -56,7 +56,7 @@ export function findProtocol(value, options) {
   return { entry: null, hit };
 }
 
-// 未登记协议的通用说明（Markdown）：协议名称、标识，加上字典项的 remark（授权详情「协议配置」tab 右侧使用）
+// 未登记协议的通用说明（Markdown）：协议名称、标识，加上字典项的 remark（产品详情「协议配置」tab 右侧使用）
 export function plainProtocolHelp(protocolName, value, hit) {
   return plainHelp(protocolName, value, hit && hit.raw ? hit.raw.remark : '');
 }

@@ -51,11 +51,6 @@
       <el-table-column label="通讯协议" align="center" min-width="110">
         <template slot-scope="scope">{{ transportLabel(scope.row.transport) }}</template>
       </el-table-column>
-      <el-table-column label="协议标识" align="center" prop="protocol" min-width="130" show-overflow-tooltip>
-        <template slot-scope="scope">
-          <dict-tag :options="dict.type.iot_protocol_id" :value="scope.row.protocol" :show-label="true" />
-        </template>
-      </el-table-column>
       <el-table-column label="注册类型" align="center" min-width="100">
         <template slot-scope="scope">
           <dict-tag :options="dict.type.iot_auto_register" :value="scope.row.autoRegister" />
@@ -105,11 +100,6 @@
           </el-radio-group>
           <div v-if="form.authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
         </el-form-item>
-        <el-form-item label="协议标识" prop="protocol">
-          <el-select v-model="form.protocol" placeholder="协议标识" style="width:100%">
-            <el-option v-for="d in dict.type.iot_protocol_id" :key="d.value" :label="`${d.label}(${d.value})`" :value="d.value" />
-          </el-select>
-        </el-form-item>
         <el-form-item v-if="transportSupported" label="通讯协议" prop="transport">
           <el-select v-model="form.transport" clearable placeholder="通讯协议" style="width:100%">
             <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
@@ -158,7 +148,7 @@ import { isAdmin, currentOwnerId as ownerId } from '@/utils/account';
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
 export default {
   name: 'Auth',
-  dicts: ['iot_protocol_id', 'iot_auto_register', 'iot_auth_transport'],
+  dicts: ['iot_auto_register', 'iot_auth_transport'],
   data() {
     return {
       table: AUTH_TABLE,
@@ -191,7 +181,6 @@ export default {
       rules: {
         productId: [{ required: true, message: '请选择产品', trigger: 'change' }],
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
-        protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
         autoRegister: [{ required: isAdmin(), message: '请选择注册类型', trigger: 'change' }],
         pk: [{ required: true, len: 8, validator: checkRegx, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
         ps: [{ required: true, len: 16, validator: checkRegx, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
@@ -245,7 +234,7 @@ export default {
   methods: {
     randomString,
     emptyForm() {
-      return { id: undefined, owner: undefined, productId: undefined, name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' };
+      return { id: undefined, owner: undefined, productId: undefined, name: '', authMode: 'product_secret', autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' };
     },
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
@@ -400,7 +389,6 @@ export default {
         ...this.emptyForm(),
         owner: ownerId(),
         productId: this.queryParams.productId,
-        protocol: this.defaultOption(this.dict.type.iot_protocol_id),
         autoRegister: this.isAdmin ? this.defaultOption(this.dict.type.iot_auto_register) : '0',
         pk: randomString(8), ps: randomString(16)
       };

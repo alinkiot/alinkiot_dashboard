@@ -6,7 +6,7 @@
       <div class="auth-info-item"><span class="auth-info-label">所属用户：</span><span class="auth-info-value" :title="infoOwner">{{ infoOwner }}</span></div>
       <div class="auth-info-item"><span class="auth-info-label">设备数：</span><span class="auth-info-value">{{ infoDeviceCount }}</span></div>
     </div>
-    <el-tabs v-model="activeName" @tab-click="onTabClick">
+    <el-tabs v-model="activeName">
       <el-tab-pane label="授权详情" name="baseInfo">
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form" :disabled="!canEdit">
           <el-form-item label="产品">
@@ -45,11 +45,6 @@
             <el-alert v-if="canEdit && !isMasked(form.pk)" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
           </template>
           <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
-          <el-form-item label="协议标识" prop="protocol">
-            <el-select v-model="form.protocol" placeholder="协议标识" style="width:100%">
-              <el-option v-for="d in dict.type.iot_protocol_id" :key="d.value" :label="`${d.label}(${d.value})`" :value="d.value" />
-            </el-select>
-          </el-form-item>
           <el-form-item v-if="form.hasTransport" label="通讯协议" prop="transport">
             <el-select v-model="form.transport" clearable placeholder="通讯协议" style="width:100%">
               <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
@@ -68,13 +63,6 @@
           </el-form-item>
         </el-form>
       </el-tab-pane>
-
-      <el-tab-pane label="协议配置" name="protocolTab">
-        <component :is="protocolEditorComp" v-if="record.id" :key="'pc-' + pid + '-' + authId + '-' + record.protocol" inline
-          :product="{ id: pid, name: productName }" :protocol-name="protocolName" :help-html="helpHtml"
-          v-bind="protocolEditorProps" @saved="loadRecord" />
-      </el-tab-pane>
-
     </el-tabs>
 
   </div>
@@ -84,17 +72,15 @@
 import path from 'path';
 import { getObject } from '@/api/iot/table';
 import { updateDetailTag } from '@/utils/detailTag';
-import ProtocolConfigEditor from '@/views/iot/product/components/protocolConfigEditor.vue';
-import { findProtocol, plainProtocolHelp } from '@/views/iot/product/components/protocolRegistry';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
-import { AUTH_TABLE, readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow, isMasked, checkRegxMaskable } from '@/views/iot/product/components/authSupport';
+import { readPkPs, searchUserOptions, ownerFields, buildFormBody, updateAuth, authErrorMessage, readAuthRow, rememberAuthRow, fetchAuthRow, isMasked, checkRegxMaskable } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
 import { isAdmin } from '@/utils/account';
 
-// 设备授权详情：与产品详情一致的 tab 结构（授权详情 / 协议配置 / 设备列表）
+// 设备授权详情
 export default {
   name: 'AuthEdit',
-  dicts: ['iot_protocol_id', 'iot_auto_register', 'iot_auth_transport'],
+  dicts: ['iot_auto_register', 'iot_auth_transport'],
   data() {
     return {
       authId: undefined,
@@ -102,7 +88,7 @@ export default {
       loading: false,
       saving: false,
       record: {},
-      form: { name: '', authMode: 'product_secret', protocol: undefined, autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' },
+      form: { name: '', authMode: 'product_secret', autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' },
       productName: '',
       userOptions: [],
       userLoading: false,
@@ -110,7 +96,6 @@ export default {
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       rules: {
         authMode: [{ required: true, message: '请选择认证方式', trigger: 'change' }],
-        protocol: [{ required: true, message: '协议标识不能为空', trigger: 'change' }],
         autoRegister: [{ required: isAdmin(), message: '请选择注册类型', trigger: 'change' }],
         pk: [{ required: true, len: 8, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的8位字符串', trigger: 'blur' }],
         ps: [{ required: true, len: 16, validator: checkRegxMaskable, message: '只能大小写字母，数字组成的16位字符串', trigger: 'blur' }]
@@ -125,29 +110,6 @@ export default {
     },
     isAdmin() {
       return isAdmin();
-    },
-    protocolHit() {
-      return findProtocol(this.record.protocol, this.dict.type.iot_protocol_id);
-    },
-    protocolName() {
-      const hit = this.protocolHit.hit;
-      return hit && hit.label ? hit.label : String(this.record.protocol);
-    },
-    helpHtml() {
-      const { entry, hit } = this.protocolHit;
-      return entry ? entry.help : plainProtocolHelp(this.protocolName, this.record.protocol, hit);
-    },
-    // 所有协议都内联显示：登记过的用各自的编辑器（转换配置按记录保存；Modbus 类写产品物模型），未登记的用转换配置编辑器
-    protocolEditorComp() {
-      const entry = this.protocolHit.entry;
-      return entry ? entry.editor : ProtocolConfigEditor;
-    },
-    protocolEditorProps() {
-      // 没有授权编辑权限时只读：JSON 弹窗只读、不能保存（Modbus 类编辑器按产品是否只读自行处理）
-      const readonly = !this.$auth.hasPermi('system:auth_device:edit');
-      return this.protocolEditorComp === ProtocolConfigEditor
-        ? { recordTable: AUTH_TABLE, recordId: this.record.id, readonly }
-        : { recordId: this.record.id, readonly };
     },
     // 产品 id：后端详情接口可能返回 productId / product_id，或把产品放在 product（对象或 id）里
     pid() {
@@ -215,7 +177,7 @@ export default {
       this.record = rec;
       const { pk, ps } = readPkPs(rec);
       this.form = {
-        name: rec.name || '', authMode: rec.authMode || 'product_secret', protocol: rec.protocol, autoRegister: rec.autoRegister,
+        name: rec.name || '', authMode: rec.authMode || 'product_secret', autoRegister: rec.autoRegister,
         hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
         pk, ps, origPk: pk, origPs: ps,
         owner: rec.owner
@@ -232,8 +194,6 @@ export default {
     updateTagTitle() {
       if (this.$route.name !== 'AuthEdit') return;
       updateDetailTag(this, this.pageTitle || '设备授权详情', 'iot/auth/index', 'documentation');
-    },
-    onTabClick(tab) {
     },
     searchUsers(keyword) {
       if (!this.isAdmin) return Promise.resolve();

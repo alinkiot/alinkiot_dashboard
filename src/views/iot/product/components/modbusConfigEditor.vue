@@ -3,7 +3,7 @@
   <component :is="inline ? 'div' : 'el-dialog'" v-bind="inline ? {} : dialogProps" v-on="inline ? {} : dialogListeners">
   <div :class="{'inline-layout': inline}">
   <div :class="{'inline-main': inline}">
-    <el-alert v-if="recordMode && readonly" class="ro-tip" type="info" show-icon :closable="false" title="没有授权编辑权限，只能查看。" />
+    <el-alert v-if="readonly" class="ro-tip" type="info" show-icon :closable="false" title="没有产品编辑权限，只能查看。" />
     <el-tabs v-model="mode">
       <el-tab-pane label="寄存器配置" name="table">
         <el-table :data="rows" size="small" border v-loading="loading" max-height="460"
@@ -16,41 +16,41 @@
           </el-table-column>
           <el-table-column v-if="showSlave" label="从站地址" width="100">
             <template slot-scope="{ row }">
-              <el-input :disabled="locked" v-model="row.m.slaveId" size="small" placeholder="如 01" />
+              <el-input :disabled="readonly" v-model="row.m.slaveId" size="small" placeholder="如 01" />
             </template>
           </el-table-column>
           <el-table-column label="读功能码" width="170">
             <template slot-scope="{ row }">
-              <el-select :disabled="locked" v-if="canRead(row)" v-model="row.m.rFunCode" size="small" clearable placeholder="功能码">
+              <el-select :disabled="readonly" v-if="canRead(row)" v-model="row.m.rFunCode" size="small" clearable placeholder="功能码">
                 <el-option v-for="d in dict.type.iot_modbus_code" :key="d.value" :label="d.label" :value="d.value" />
               </el-select>
             </template>
           </el-table-column>
           <el-table-column label="写功能码" width="170">
             <template slot-scope="{ row }">
-              <el-select :disabled="locked" v-if="canWrite(row)" v-model="row.m.wFunCode" size="small" clearable placeholder="功能码">
+              <el-select :disabled="readonly" v-if="canWrite(row)" v-model="row.m.wFunCode" size="small" clearable placeholder="功能码">
                 <el-option v-for="d in dict.type.iot_modbus_code" :key="d.value" :label="d.label" :value="d.value" />
               </el-select>
             </template>
           </el-table-column>
           <el-table-column label="频率(秒)" width="100">
             <template slot-scope="{ row }">
-              <el-input :disabled="locked" v-if="canRead(row)" v-model.number="row.freq" type="number" min="0" size="small" placeholder="默认30" />
+              <el-input :disabled="readonly" v-if="canRead(row)" v-model.number="row.freq" type="number" min="0" size="small" placeholder="默认30" />
             </template>
           </el-table-column>
           <el-table-column label="起始地址" width="110">
             <template slot-scope="{ row }">
-              <el-input :disabled="locked" v-model="row.m.start" size="small" placeholder="如 0010" />
+              <el-input :disabled="readonly" v-model="row.m.start" size="small" placeholder="如 0010" />
             </template>
           </el-table-column>
           <el-table-column label="数量" width="90">
             <template slot-scope="{ row }">
-              <el-input :disabled="locked" v-model.number="row.m.quantity" type="number" min="1" size="small" placeholder="数量" />
+              <el-input :disabled="readonly" v-model.number="row.m.quantity" type="number" min="1" size="small" placeholder="数量" />
             </template>
           </el-table-column>
           <el-table-column label="符号类型" width="110">
             <template slot-scope="{ row }">
-              <el-select :disabled="locked" v-model="row.m.signed" size="small" clearable placeholder="符号">
+              <el-select :disabled="readonly" v-model="row.m.signed" size="small" clearable placeholder="符号">
                 <el-option label="有符号" value="signed" />
                 <el-option label="无符号" value="unsigned" />
               </el-select>
@@ -58,7 +58,7 @@
           </el-table-column>
           <el-table-column label="字节序" width="110">
             <template slot-scope="{ row }">
-              <el-select :disabled="locked" v-model="row.m.endianness" size="small" clearable placeholder="字节序">
+              <el-select :disabled="readonly" v-model="row.m.endianness" size="small" clearable placeholder="字节序">
                 <el-option v-for="d in dict.type.iot_byte_order" :key="d.value" :label="d.label" :value="d.value" />
               </el-select>
             </template>
@@ -71,7 +71,7 @@
     </el-tabs>
     <div v-if="inline" class="inline-footer">
       <el-button size="small" @click="open">重置</el-button>
-      <el-button size="small" type="primary" :loading="saving" :disabled="loading || locked" @click="save">保存</el-button>
+      <el-button size="small" type="primary" :loading="saving" :disabled="loading || readonly" @click="save">保存</el-button>
     </div>
   </div>
   <aside v-if="inline" class="inline-help">
@@ -86,13 +86,12 @@
   </component>
 </template>
 <script>
-import { getObject, updateObject } from '@/api/iot/table';
+import { getObject } from '@/api/iot/table';
 import ProtocolHelp from './protocolHelp.vue';
-import { fetchAuthRow, readAuthRow, parseAuthProtocolConfig } from './authSupport';
+import { parseProductProtocolConfig, saveProductProtocol } from './protocolConfigStore';
 
 // 界面上维护的字段；modbus 对象里其它未知字段保存时原样保留
 const FIELDS = ['slaveId', 'rFunCode', 'wFunCode', 'start', 'quantity', 'signed', 'endianness'];
-const AUTH_TABLE = 'auth_device';
 
 const isEmpty = v => v === undefined || v === null || v === '';
 
@@ -104,11 +103,9 @@ export default {
     product: { type: Object, required: true },
     protocolName: { type: String, default: '' },
     helpHtml: { type: String, default: '' },
-    // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
+    // 内联模式：不用弹窗，直接渲染在页面里（产品详情的「协议配置」tab）
     inline: { type: Boolean, default: false },
-    // 授权记录 id：内联模式下传入时，配置读写这条授权 protocolConfig 里的 modbus 键（不写产品物模型）
-    recordId: { type: [String, Number], default: undefined },
-    // 只读（没有授权编辑权限）
+    // 只读（没有产品编辑权限）
     readonly: { type: Boolean, default: false }
   },
   data() {
@@ -126,14 +123,6 @@ export default {
     // 子设备产品使用子设备地址作为从站地址，不需要配置
     showSlave() {
       return ((this.loaded || this.product).nodeType) !== 'children';
-    },
-    // 按授权记录读写（授权详情里）；否则是产品详情的弹窗，读写产品物模型
-    recordMode() {
-      return this.inline && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
-    },
-    // 没有授权编辑权限：不能改、不能保存
-    locked() {
-      return this.recordMode && this.readonly;
     },
     dialogProps() {
       return { title: '协议配置（' + this.protocolName + '）', visible: this.visible, width: '1100px', appendToBody: true };
@@ -156,23 +145,17 @@ export default {
       this.visible = true;
       this.mode = 'table';
       this.loading = true;
-      // 取最新物模型（属性列表和默认值）；按授权记录时再取这条授权已保存的 protocolConfig.modbus
-      const rowReq = this.recordMode
-        ? fetchAuthRow(this.recordId).then(r => r || readAuthRow(this.recordId)).catch(() => readAuthRow(this.recordId))
-        : Promise.resolve(null);
-      Promise.all([getObject('product', this.product.id), rowReq]).then(([res, authRow]) => {
+      // 取最新产品：物模型（属性列表和默认值）和已保存的 protocolConfig.modbus
+      getObject('product', this.product.id).then(res => {
         this.loaded = res.data || null;
         let list = [];
         try { list = JSON.parse(res.data.thing || '[]'); } catch (e) { list = []; }
         this.things = Array.isArray(list) ? list : [];
-        let saved = {};
-        if (this.recordMode) {
-          const cfg = parseAuthProtocolConfig(authRow && authRow.protocolConfig);
-          saved = (cfg.modbus && typeof cfg.modbus === 'object') ? cfg.modbus : {};
-        }
+        const cfg = parseProductProtocolConfig(res.data && res.data.protocolConfig);
+        const saved = (cfg.modbus && typeof cfg.modbus === 'object') ? cfg.modbus : {};
         this.rows = this.things.map(t => {
-          // 授权里没有该属性时，用产品物模型里的 modbus 和 freq 预填（RTU 的 freq 在属性顶层，JY-R100 在 modbus.freq）
-          const own = this.recordMode ? saved[t.name] : undefined;
+          // protocolConfig 里没有该属性时，用物模型里的 modbus 和 freq 预填（RTU 的 freq 在属性顶层，JY-R100 在 modbus.freq）
+          const own = saved[t.name];
           const src = own && typeof own === 'object' ? own : (t.modbus || {});
           const m = {};
           FIELDS.forEach(k => { m[k] = src[k] !== undefined ? src[k] : undefined; });
@@ -181,9 +164,10 @@ export default {
         });
       }).finally(() => { this.loading = false; });
     },
-    // 授权详情里保存：只 PUT 授权记录 protocolConfig 的 modbus 键（后端按顶层键合并，不动 transform）；全部清空的属性不写入
-    saveRecord() {
-      if (this.locked) return;
+    // 整列覆盖：保存时重新读取最新值，只改 modbus 键（transform、gnss 等原样保留）。
+    // modbus 只按当前物模型的属性生成，物模型里已不存在的属性不会写入；全部清空的属性不写入
+    save() {
+      if (this.readonly) return;
       const modbus = {};
       this.rows.forEach(row => {
         const obj = Object.assign({}, row.base);
@@ -199,34 +183,7 @@ export default {
         if (Object.keys(obj).length) modbus[row.name] = obj;
       });
       this.saving = true;
-      updateObject(AUTH_TABLE, { id: this.recordId, protocolConfig: JSON.stringify({ modbus }) }).then(() => {
-        this.$modal.msgSuccess('保存成功');
-        this.$emit('saved');
-      }).finally(() => { this.saving = false; });
-    },
-    save() {
-      if (this.recordMode) return this.saveRecord();
-      const things = this.things.map((t, i) => {
-        const m = this.rows[i].m;
-        const modbus = Object.assign({}, t.modbus);
-        FIELDS.forEach(k => {
-          const v = m[k];
-          if (v === undefined || v === null || v === '') delete modbus[k];
-          else modbus[k] = typeof v === 'string' ? v.trim() : v;
-        });
-        const next = Object.assign({}, t);
-        // 频率保存在属性自身的 freq（不在 modbus 里）；只有可读属性会被抄读，其它保持原值
-        const row = this.rows[i];
-        if (this.canRead(row)) {
-          if (row.freq === undefined || row.freq === null || row.freq === '') delete next.freq;
-          else next.freq = row.freq;
-        }
-        if (Object.keys(modbus).length) next.modbus = modbus;
-        else delete next.modbus;
-        return next;
-      });
-      this.saving = true;
-      updateObject('product', { id: this.product.id, thing: JSON.stringify(things) }).then(() => {
+      saveProductProtocol(this.product.id, { patch: { modbus } }).then(() => {
         this.$modal.msgSuccess('保存成功');
         if (!this.inline) this.visible = false;
         this.$emit('saved');

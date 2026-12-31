@@ -117,7 +117,7 @@ export function readPkPs(rec) {
 // 一型一密：pk 为顶层字段，authConfig={"ps"}；其它方式不传 pk（新建时后端生成），authConfig="{}"
 // transport（通讯协议）：仅当字段可用且（有值或相对原值有变化，含清空）时提交，否则不带该键
 export function buildFormBody(f, transportSupported = true) {
-  const data = { name: f.name, authMode: f.authMode, protocol: f.protocol, autoRegister: f.autoRegister };
+  const data = { name: f.name, authMode: f.authMode, autoRegister: f.autoRegister };
   const cur = f.transport || '';
   if (transportSupported && (cur || cur !== (f.origTransport || ''))) data.transport = cur;
   if (f.authMode === 'product_secret') {
@@ -169,26 +169,6 @@ export function fetchAuthRow(id) {
     const rows = (res && res.rows) || [];
     return rows.find(r => String(r.id) === String(id)) || null;
   });
-}
-
-// 授权记录 protocolConfig 的解析（兼容新旧两种存法）：
-//  新：明文 JSON 字符串，按用途分键 {"transform": {...}, "modbus": {"<属性名>": {...}}}，键都可能缺
-//  旧：报文转换定义的 base64(JSON)，按 {transform: 定义} 返回
-// 空 / "" 返回 {}；都解析失败返回 {} 并 console.warn。产品表自己的 protocolConfig（扩展字段，仍是 base64）不走这里。
-export function parseAuthProtocolConfig(raw) {
-  if (raw === undefined || raw === null || raw === '') return {};
-  if (typeof raw === 'object') return Array.isArray(raw) ? {} : raw;
-  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
-  try {
-    const o = JSON.parse(raw);
-    if (isObj(o)) return o;
-  } catch (e) { /* 不是 JSON：按旧的 base64 处理 */ }
-  try {
-    const o = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    if (isObj(o)) return { transform: o };
-  } catch (e) { /* 下面统一提示 */ }
-  console.warn('授权 protocolConfig 解析失败，按空配置处理');
-  return {};
 }
 
 // 所属用户选择：选项 { value: 用户id, label: 昵称(用户名) }。用户列表需要 system:user:list（仅管理员有）

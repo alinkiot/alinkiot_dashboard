@@ -149,16 +149,14 @@
   </component>
 </template>
 <script>
-import { getObject, updateObject } from '@/api/iot/table';
-import { fetchAuthRow, readAuthRow, parseAuthProtocolConfig } from './authSupport';
+import { getObject } from '@/api/iot/table';
+import { parseProductProtocolConfig, saveProductProtocol } from './protocolConfigStore';
 import ProtocolHelp from './protocolHelp.vue';
 import ProtocolSpecEditor from './protocolSpecEditor.vue';
 import { summarize, describeSource, describeFormat, describeRegex, describeTs } from './protocolSpec';
 import {
-  PRE_KEY, SUB_KEY, encode, decode, defToRow, objectToRows, subFromObject, rowsToObject, isSimpleValue
+  PRE_KEY, SUB_KEY, defToRow, objectToRows, subFromObject, rowsToObject, isSimpleValue
 } from './protocolRows';
-
-const CONFIG_KEY = 'protocolConfig';
 
 export default {
   name: 'ProtocolConfigEditor',
@@ -168,11 +166,7 @@ export default {
     product: { type: Object, required: true },
     protocolName: { type: String, default: '' },
     helpHtml: { type: String, default: '' },
-    // 登录方式记录模式：传入记录所在表（auth_device）和记录 id 时，读写该记录的 protocolConfig
-    // （明文 JSON {transform, modbus}，这里只写 transform 键）；不传则沿用产品扩展字段 protocolConfig（base64）
-    recordTable: { type: String, default: '' },
-    recordId: { type: [String, Number], default: undefined },
-    // 内联模式：不用弹窗，直接渲染在页面里（授权详情的「协议配置」tab）
+    // 内联模式：不用弹窗，直接渲染在页面里（产品详情的「协议配置」tab）
     inline: { type: Boolean, default: false },
     // 只读：JSON 弹窗只读、不能保存
     readonly: { type: Boolean, default: false }
@@ -193,9 +187,7 @@ export default {
       // 预处理函数名，对应 protocolConfig 顶层的 $pre，不是字段行
       pre: '',
       // 子设备地址 $sub_addr，不是字段行；pos 是它在原配置里的位置，保存时按原位置写回
-      sub: { row: null, pos: 0 },
-      // 产品 config 数组中除 protocolConfig 以外的其他扩展字段，保存时原样写回
-      configList: []
+      sub: { row: null, pos: 0 }
     };
   },
   computed: {
@@ -204,9 +196,6 @@ export default {
     },
     dialogListeners() {
       return { 'update:visible': v => { this.visible = v; }, closed: () => this.$emit('closed') };
-    },
-    recordMode() {
-      return !!this.recordTable && this.recordId !== undefined && this.recordId !== null && this.recordId !== '';
     },
     preDicts() {
       const d = this.dict && this.dict.type && this.dict.type.iot_protocol_pre;
@@ -276,31 +265,10 @@ export default {
       this.mode = 'visual';
       this.error = '';
       this.loading = true;
-      if (this.recordMode) {
-        // 不走单条接口：列表接口按 id 取行，取不到用详情页暂存的行数据
-        fetchAuthRow(this.recordId).then(row => row || readAuthRow(this.recordId)).then(rec => {
-          // 授权记录的 protocolConfig 是明文 JSON {transform, modbus}（也兼容旧的 base64）；这里只读写 transform
-          let obj = parseAuthProtocolConfig(rec && rec.protocolConfig).transform;
-          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
-          this.applyObject(obj);
-          this.jsonText = JSON.stringify(this.withPre(obj), null, 2);
-        }).finally(() => { this.loading = false; });
-        return;
-      }
-      // 取最新的 config，避免覆盖扩展字段里其他人的修改
+      // 读最新的产品 protocolConfig，这里只用 transform 键
       getObject('product', this.product.id).then(res => {
-        const raw = res.data.config;
-        let list = [];
-        try { list = typeof raw === 'string' ? JSON.parse(raw || '[]') : (raw || []); } catch (e) { list = []; }
-        if (!Array.isArray(list)) list = [];
-        this.configList = list;
-        const hit = list.find(i => i && i.name === CONFIG_KEY);
-        let obj = {};
-        if (hit && hit.value) {
-          try { obj = JSON.parse(decode(hit.value)); } catch (e) {
-            try { obj = JSON.parse(hit.value); } catch (e2) { obj = {}; }
-          }
-        }
+        let obj = parseProductProtocolConfig(res.data && res.data.protocolConfig).transform;
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) obj = {};
         this.applyObject(obj);
         this.jsonText = JSON.stringify(this.withPre(obj), null, 2);
       }).finally(() => { this.loading = false; });
@@ -414,35 +382,16 @@ export default {
       if (r.error) { this.error = r.error; return; }
       if (this.fieldCount(r.obj) === 0) { this.error = '请至少配置一个字段'; return; }
       this.error = '';
-      if (this.recordMode) {
-        this.saving = true;
-        updateObject(this.recordTable, { id: this.recordId, protocolConfig: JSON.stringify({ transform: r.obj }) }).then(() => {
-          this.$modal.msgSuccess('保存成功');
-          if (!this.inline) this.visible = false;
-          this.$emit('saved');
-        }).finally(() => { this.saving = false; });
-        return;
-      }
-      const entry = {
-        title: '协议转换配置',
-        name: CONFIG_KEY,
-        type: 'json',
-        value: encode(JSON.stringify(r.obj))
-      };
-      const list = this.configList.slice();
-      const idx = list.findIndex(i => i && i.name === CONFIG_KEY);
-      if (idx >= 0) list[idx] = Object.assign({}, list[idx], entry);
-      else list.push(entry);
       this.saving = true;
-      updateObject('product', { id: this.product.id, config: JSON.stringify(list) }).then(() => {
+      // 整列覆盖：保存时重新读取最新值，只改 transform 键，其余键（modbus、gnss 等）原样写回
+      saveProductProtocol(this.product.id, { patch: { transform: r.obj } }).then(() => {
         this.$modal.msgSuccess('保存成功');
-        this.visible = false;
+        if (!this.inline) this.visible = false;
         this.$emit('saved');
       }).finally(() => { this.saving = false; });
     }
   },
   watch: {
-    recordId() { if (this.inline) this.open(); },
     jsonText() { if (this.mode === 'json') this.error = ''; }
   }
 };
