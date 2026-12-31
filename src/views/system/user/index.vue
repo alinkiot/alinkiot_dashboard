@@ -104,6 +104,7 @@
                 <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item v-if="checkPermi(['system:user:query'])" icon="el-icon-user" @click.native="handleSubUsers(scope.row)">子账号({{ scope.row.subCount || 0 }})</el-dropdown-item>
                   <el-dropdown-item v-if="checkPermi(['system:user:resetPwd'])" icon="el-icon-key" @click.native="handleResetPwd(scope.row)">重置密码</el-dropdown-item>
+                  <el-dropdown-item v-if="canRemoveTenant" divided icon="el-icon-delete" class="remove-tenant-item" :disabled="removePreviewLoading" @click.native="handleRemoveTenant(scope.row)">删除</el-dropdown-item>
                 </el-dropdown-menu>
               </el-dropdown>
             </template>
@@ -282,6 +283,27 @@
       </div>
     </el-dialog>
 
+    <!-- 删除项目管理员及其全部数据 -->
+    <el-dialog title="删除项目管理员及其全部数据" :visible.sync="removeOpen" width="520px" custom-class="remove-tenant-dialog" append-to-body
+      :close-on-click-modal="false" :close-on-press-escape="!removeSubmitting" :show-close="!removeSubmitting" @closed="onRemoveClosed">
+      <el-alert type="error" show-icon :closable="false" title="此操作不可恢复，会连带删除该项目管理员名下的全部数据" />
+      <div class="remove-target">账号：<b>{{ removeTarget.userName }}</b><span v-if="removeTarget.nickName && removeTarget.nickName !== removeTarget.userName">（{{ removeTarget.nickName }}）</span></div>
+      <ul class="remove-counts">
+        <li v-for="c in removeCountList" :key="c.key" :class="{ 'is-zero': c.value === 0 }">
+          <span class="remove-count-label">{{ c.label }}</span><span class="remove-count-num">{{ c.value }}</span>
+        </li>
+      </ul>
+      <div v-if="removeRetained.length" class="form-tip">
+        以下数据不会被删除：<span v-for="(c, i) in removeRetained" :key="c.key">{{ i ? '，' : '' }}{{ c.label }} {{ c.value }}</span>
+      </div>
+      <div class="remove-confirm-tip">请输入该账号用户名 <b>{{ removeTarget.userName }}</b> 以确认</div>
+      <el-input v-model="removeConfirmName" autocomplete="off" :disabled="removeSubmitting" placeholder="请输入用户名" @keyup.enter.native="submitRemoveTenant" />
+      <div slot="footer" class="dialog-footer">
+        <el-button type="danger" :loading="removeSubmitting" :disabled="!removeMatched || removeSubmitting" @click="submitRemoveTenant">确认删除</el-button>
+        <el-button :disabled="removeSubmitting" @click="removeOpen = false">取 消</el-button>
+      </div>
+    </el-dialog>
+
     <!-- 编辑子账号（从子账号列表行右侧编辑图标进入，打开即为编辑态） -->
     <el-dialog title="编辑子账号" :visible.sync="subEditOpen" width="520px" custom-class="sub-account-dialog" append-to-body :close-on-click-modal="false">
       <el-form ref="subEditForm" :model="subEditForm" :rules="subEditRules" label-width="90px" v-loading="subEditLoading">
@@ -320,7 +342,18 @@
 <script>
 import { checkPermi } from "@/utils/permission";
 import { roleOptions } from "@/api/system/subuser";
-import { listUser, getUser, addUser, updateUser, resetUserPwd } from "@/api/system/user";
+import { listUser, getUser, addUser, updateUser, resetUserPwd, removeTenantPreview, removeTenant } from "@/api/system/user";
+import { isAdmin } from "@/utils/account";
+
+// 删除预览 counts 键 → 中文标签；未知键直接显示原键名
+const REMOVE_COUNT_LABELS = {
+  devices: '设备', subDevices: '子设备', deviceHistory: '设备历史数据',
+  projects: '项目', projectMembers: '项目成员', projectMenus: '项目菜单',
+  subAccounts: '子账号', authRecords: '授权', scenes: '场景', sceneViews: '场景视图', sceneDevices: '场景设备',
+  apps: '应用', rules: '规则', alarms: '告警', groups: '群组', tenantInvites: '租户邀请',
+  roles: '角色', roleMenus: '角色菜单', roleDepts: '角色部门', userRoles: '用户角色关系', userPosts: '用户岗位关系',
+  posts: '岗位', depts: '部门', products: '产品'
+};
 
 export default {
   name: "User",
@@ -357,6 +390,14 @@ export default {
       subForm: {},
       // 主列表勾选的项目管理员（单选），新增子账号的所属人
       selectedOwner: null,
+      // 删除项目管理员
+      removeOpen: false,
+      removePreviewLoading: false,
+      removeSubmitting: false,
+      removeTarget: {},
+      removeCounts: {},
+      removeRetainedRaw: {},
+      removeConfirmName: '',
       subOwner: {},
       // 编辑子账号
       subEditOpen: false,
@@ -438,9 +479,24 @@ export default {
     };
   },
   computed: {
-    // 「更多」下拉：有查看或重置密码权限才显示
+    // 「更多」下拉：有查看、重置密码或删除权限任一才显示
     hasMoreActions() {
-      return checkPermi(['system:user:query']) || checkPermi(['system:user:resetPwd']);
+      return checkPermi(['system:user:query']) || checkPermi(['system:user:resetPwd']) || checkPermi(['system:user:remove']);
+    },
+    // 删除项目管理员：仅平台账号且有 system:user:remove
+    canRemoveTenant() {
+      return isAdmin() && checkPermi(['system:user:remove']);
+    },
+    removeCountList() {
+      return this.toCountList(this.removeCounts);
+    },
+    removeRetained() {
+      return this.toCountList(this.removeRetainedRaw);
+    },
+    // 用户名完全一致（区分大小写，不去首尾空格）
+    removeMatched() {
+      const n = this.removeTarget.userName;
+      return !!n && this.removeConfirmName === n;
     },
     // 角色下拉：不列已停用角色
     subRoleChoices() {
@@ -549,6 +605,54 @@ export default {
     resetQuery() {
       this.resetForm("queryForm");
       this.handleQuery();
+    },
+    toCountList(obj) {
+      return Object.keys(obj || {})
+        .filter(k => typeof obj[k] === 'number')
+        .map(k => ({ key: k, label: REMOVE_COUNT_LABELS[k] || k, value: obj[k] }));
+    },
+    /** 删除项目管理员：先预览将被删除的数据，成功后再弹确认框 */
+    handleRemoveTenant(row) {
+      if (this.removePreviewLoading || this.removeSubmitting) return;
+      this.removePreviewLoading = true;
+      removeTenantPreview(row.userId).then(res => {
+        const d = (res && res.data) || {};
+        // 结构：{ counts: {键: 数字}, retained: {键: 数字}, total }；counts 缺失时把 data 里的数字键当作条数
+        let counts = d.counts;
+        if (!counts || typeof counts !== 'object') {
+          counts = {};
+          Object.keys(d).forEach(k => { if (typeof d[k] === 'number' && k !== 'userId' && k !== 'total') counts[k] = d[k]; });
+        }
+        this.removeCounts = counts;
+        this.removeRetainedRaw = d.retained && typeof d.retained === 'object' ? d.retained : {};
+        this.removeTarget = { userId: row.userId, userName: row.userName, nickName: row.nickName };
+        this.removeConfirmName = '';
+        this.removeOpen = true;
+      }).catch(err => {
+        // 404 / 无状态码（网络异常）视为后端未部署；403、500 等是后端明确拒绝，显示其原因
+        const code = err && err.code;
+        const msg = code && code !== 404 && err.message ? err.message : '当前后端不支持删除项目管理员';
+        this.$modal.msgError(msg);
+      }).finally(() => { this.removePreviewLoading = false; });
+    },
+    submitRemoveTenant() {
+      if (!this.removeMatched || this.removeSubmitting) return;
+      this.removeSubmitting = true;
+      removeTenant(this.removeTarget.userId, this.removeConfirmName).then(() => {
+        this.$modal.msgSuccess('已删除项目管理员 ' + this.removeTarget.userName);
+        this.removeOpen = false;
+        // getList 会清空主列表勾选
+        if (this.$refs.userTable) this.$refs.userTable.clearSelection();
+        this.getList();
+      }).catch(() => {
+        // 失败提示已由 request.js 弹出，保持弹窗打开
+      }).finally(() => { this.removeSubmitting = false; });
+    },
+    onRemoveClosed() {
+      this.removeConfirmName = '';
+      this.removeTarget = {};
+      this.removeCounts = {};
+      this.removeRetainedRaw = {};
     },
     /** 查看子账号 */
     handleSubUsers(row) {
@@ -786,6 +890,25 @@ export default {
 </style>
 
 <style>
+.remove-tenant-item,
+.remove-tenant-item:not(.is-disabled):hover { color: #f56c6c; }
+.remove-tenant-dialog { max-width: 95%; }
+.remove-tenant-dialog .remove-target { margin: 12px 0 8px; word-break: break-all; }
+.remove-tenant-dialog .remove-counts {
+  list-style: none; margin: 0 0 10px; padding: 0;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px;
+}
+.remove-tenant-dialog .remove-counts li {
+  display: flex; justify-content: space-between; padding: 4px 8px;
+  background: #fef0f0; border-radius: 4px; font-size: 13px;
+}
+.remove-tenant-dialog .remove-counts li.is-zero { background: #f5f7fa; color: #a8abb2; }
+.remove-tenant-dialog .remove-count-num { font-weight: 600; margin-left: 8px; }
+.remove-tenant-dialog .remove-confirm-tip { margin: 14px 0 8px; word-break: break-all; }
+@media (max-width: 480px) {
+  .remove-tenant-dialog .remove-counts { gap: 4px 8px; }
+  .remove-tenant-dialog .el-dialog__body { padding: 12px 16px; }
+}
 /* 子账号弹窗：窄屏不超出视口 */
 .sub-account-dialog {
   max-width: 95%;
