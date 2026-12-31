@@ -1,16 +1,17 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" class="search-form">
+      <el-form-item v-if="isAdmin" label="所属用户" prop="owner">
+        <!-- 必选，没有「全部」：默认选中路由 owner 或下拉第一个；切换后重新查询 -->
+        <el-select v-model="queryParams.owner" placeholder="请选择所属用户" filterable remote
+                   :remote-method="searchFilterUsers" :loading="filterUserLoading" @change="handleOwnerChange" @focus="searchFilterUsers('')">
+          <el-option v-for="u in filterUserOptions" :key="u.value" :label="u.label" :value="u.value" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="产品" prop="productId">
         <el-select v-model="queryParams.productId" placeholder="请选择产品" clearable filterable remote
                    :remote-method="searchProducts" :loading="productLoading" @change="handleQuery" @focus="searchProducts('')">
           <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id" />
-        </el-select>
-      </el-form-item>
-      <el-form-item v-if="isAdmin" label="所属用户" prop="owner">
-        <el-select v-model="queryParams.owner" placeholder="请选择所属用户" clearable filterable remote
-                   :remote-method="searchFilterUsers" :loading="filterUserLoading" @change="handleQuery" @focus="searchFilterUsers('')">
-          <el-option v-for="u in filterUserOptions" :key="u.value" :label="u.label" :value="u.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="认证方式" prop="authMode">
@@ -39,7 +40,7 @@
       <right-toolbar :table="table" :showSearch.sync="showSearch" @queryTable="getList" />
     </el-row>
 
-    <el-table ref="authTable" v-loading="loading" :data="tableList" row-key="id" @selection-change="selection = $event">
+    <el-table ref="authTable" v-loading="loading" :empty-text="ownerEmpty ? '暂无可选的所属用户' : '暂无数据'" :data="tableList" row-key="id" @selection-change="selection = $event">
       <el-table-column type="selection" width="50" align="center" />
       <el-table-column label="产品" align="center" min-width="180" show-overflow-tooltip>
         <template slot-scope="scope"><el-button type="text" size="mini" @click="handleDetail(scope.row)">{{ productLabel(scope.row) }}</el-button></template>
@@ -62,6 +63,9 @@
       </el-table-column>
       <el-table-column v-if="isAdmin" label="所属用户" align="center" min-width="110" show-overflow-tooltip>
         <template slot-scope="scope">{{ scope.row.ownerName || scope.row.owner }}</template>
+      </el-table-column>
+      <el-table-column label="设备数" align="center" min-width="80">
+        <template slot-scope="scope">{{ deviceCountText(scope.row.deviceCount) }}</template>
       </el-table-column>
       <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
         <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
@@ -174,6 +178,9 @@ export default {
       // 搜索栏「所属用户」下拉选项（管理员）
       filterUserOptions: [],
       filterUserLoading: false,
+      // 管理员取不到任何所属用户
+      ownerEmpty: false,
+      defaultOwner: undefined,
       // 所属用户下拉选项 { value: 用户id, label: 昵称(用户名) }
       userOptions: [],
       userLoading: false,
@@ -218,7 +225,7 @@ export default {
       if (id) this.applyProductFilter(id);
       else this.queryParams.productId = undefined;
       if (owner) this.applyOwnerFilter(owner);
-      else this.queryParams.owner = undefined;
+      else if (this.isAdmin) this.queryParams.owner = this.defaultOwner;
       this.queryParams.pageNum = 1;
       this.getList();
     }
@@ -231,7 +238,9 @@ export default {
     const owner = this.isAdmin ? this.$route.query.owner : '';
     this.appliedOwner = owner ? String(owner) : '';
     if (owner) this.applyOwnerFilter(owner);
-    this.getList();
+    // 管理员：所属用户默认值就绪后才发第一次列表请求
+    if (this.isAdmin) this.initOwner(owner).then(() => this.getList());
+    else this.getList();
   },
   methods: {
     randomString,
@@ -250,6 +259,10 @@ export default {
       if (v === '' || v === null || v === undefined) return '--';
       const hit = (this.dict.type.iot_auth_transport || []).find(o => String(o.value) === String(v));
       return hit ? hit.label : v;
+    },
+    // 设备数：null / 缺字段（旧后端）显示「-」，0 照常显示
+    deviceCountText(v) {
+      return v === undefined || v === null || v === '' ? '-' : v;
     },
     productLabel(row) {
       return row.productName || this.productNames[row.productId] || row.productId;
@@ -295,6 +308,10 @@ export default {
       }).finally(() => { this.productLoading = false; });
     },
     getList() {
+      if (this.isAdmin && this.ownerEmpty) {
+        this.tableList = []; this.total = 0; this.selection = []; this.loading = false;
+        return Promise.resolve();
+      }
       this.loading = true;
       const q = { pageNum: this.queryParams.pageNum, pageSize: this.queryParams.pageSize, 'orderBy[desc]': 'createTime' };
       ['productId', 'owner', 'authMode', 'transport'].forEach(k => {
@@ -308,6 +325,24 @@ export default {
         this.tableList.forEach(r => { if (!r.productName) this.ensureProductName(r.productId); });
       }).finally(() => { this.loading = false; });
     },
+    // 管理员默认所属用户：路由 owner 优先，否则下拉（远程搜索第一页）第一项；取不到则列表置空并提示
+    initOwner(routeOwner) {
+      if (routeOwner) { this.defaultOwner = this.queryParams.owner; return Promise.resolve(); }
+      return searchUserOptions('').then(list => list || []).catch(() => []).then(list => {
+        if (list.length) {
+          this.filterUserOptions = list;
+          this.defaultOwner = list[0].value;
+          this.queryParams.owner = this.defaultOwner;
+        } else {
+          this.ownerEmpty = true;
+        }
+      });
+    },
+    handleOwnerChange() {
+      // 产品下拉没有按所属用户过滤的逻辑，切换所属用户时清空产品筛选，避免带着不属于新用户的产品
+      this.queryParams.productId = undefined;
+      this.handleQuery();
+    },
     handleQuery() {
       this.queryParams.pageNum = 1;
       this.getList();
@@ -315,7 +350,7 @@ export default {
     resetQuery() {
       this.resetForm('queryForm');
       this.queryParams.productId = undefined;
-      this.queryParams.owner = undefined;
+      this.queryParams.owner = this.isAdmin ? this.defaultOwner : undefined;
       this.handleQuery();
     },
     defaultOption(list, preferred) {
