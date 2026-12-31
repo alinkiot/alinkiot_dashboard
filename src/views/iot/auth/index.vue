@@ -16,16 +16,6 @@
           <el-option v-for="p in filterProductOptions" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
       </el-form-item>
-      <el-form-item label="认证方式" prop="authMode">
-        <el-select v-model="queryParams.authMode" placeholder="请选择认证方式" clearable>
-          <el-option v-for="o in authOptions" :key="o.value" :label="o.label" :value="o.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="通讯协议" prop="transport">
-        <el-select v-model="queryParams.transport" placeholder="请选择通讯协议" clearable>
-          <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -160,7 +150,7 @@ export default {
       total: 0,
       tableList: [],
       selection: [],
-      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined, authMode: undefined, transport: undefined },
+      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined },
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       // 产品下拉选项（自己的 + 公共的）与 id → 名称缓存（列表里缺 productName 时回退用）
@@ -366,7 +356,7 @@ export default {
       }
       this.loading = true;
       const q = { pageNum: this.queryParams.pageNum, pageSize: this.queryParams.pageSize, 'orderBy[desc]': 'createTime' };
-      ['productId', 'owner', 'authMode', 'transport'].forEach(k => {
+      ['productId', 'owner'].forEach(k => {
         if (this.queryParams[k] !== undefined && this.queryParams[k] !== null && this.queryParams[k] !== '') q[k] = this.queryParams[k];
       });
       return queryObject(this.table, q).then(res => {
