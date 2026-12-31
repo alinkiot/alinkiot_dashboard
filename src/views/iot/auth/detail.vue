@@ -1,6 +1,10 @@
 <template>
   <div class="app-container">
     <div class="auth-title">{{ pageTitle }}</div>
+    <div class="auth-info-bar">
+      <div class="auth-info-item"><span class="auth-info-label">产品名称：</span><span class="auth-info-value" :title="infoProduct">{{ infoProduct }}</span></div>
+      <div class="auth-info-item"><span class="auth-info-label">所属用户：</span><span class="auth-info-value" :title="infoOwner">{{ infoOwner }}</span></div>
+    </div>
     <el-tabs v-model="activeName" @tab-click="onTabClick">
       <el-tab-pane label="授权详情" name="baseInfo">
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form" :disabled="!canEdit">
@@ -152,6 +156,15 @@ export default {
         .find(x => x !== undefined && x !== null && x !== '');
       return v === undefined ? null : v;
     },
+    // tab 上方信息栏：取不到时显示「--」
+    infoProduct() {
+      return this.productName || '--';
+    },
+    infoOwner() {
+      const r = this.record || {};
+      const v = r.ownerName || r.owner;
+      return v !== undefined && v !== null && v !== '' ? String(v) : '--';
+    },
     // 标题：产品名（所属用户）；没有用户只显示产品名，没有产品名用 #id
     pageTitle() {
       const r = this.record;
@@ -264,6 +277,13 @@ export default {
 
 <style lang="scss" scoped>
 .auth-title { font-weight: 500; font-size: 21px; padding: 4px 0; }
+.auth-info-bar {
+  display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 8px 0 12px; font-size: 14px; line-height: 1.5;
+  color: var(--ui-text-primary, #303133);
+}
+.auth-info-item { display: flex; min-width: 0; max-width: 100%; }
+.auth-info-label { flex: none; color: var(--ui-text-tertiary, #909399); }
+.auth-info-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auth-detail-form { max-width: 640px; }
 .auth-hint { margin: 0 0 10px 100px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
 .auth-key-warn { margin: 0 0 18px 100px; width: calc(100% - 100px); }
