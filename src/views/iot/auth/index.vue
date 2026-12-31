@@ -307,8 +307,9 @@ export default {
         this.productOptions = list;
       }).finally(() => { this.productLoading = false; });
     },
-    // 取所选所属用户名下有授权记录的产品（去重）：通用列表接口按 owner 过滤，每页 500 条，最多 2000 条；
+    // 取所选所属用户名下有授权记录的产品：通用列表接口按 owner 过滤，每页 500 条，最多 2000 条；
     // 接口没有「只取某一列」的能力，取整行后前端提取 productId / productName。
+    // 不做去重：后端保证同一所属用户在同一产品下只有一条授权（产品+所属者唯一），按所属用户取到的 productId 本身不重复。
     // 超过上限或分页拿不全时降级为不收窄（ownerProductIds = null）并在控制台警告
     loadOwnerProducts() {
       const owner = this.queryParams.owner;
@@ -318,7 +319,7 @@ export default {
         return this.searchFilterProducts('');
       }
       const PAGE = 500, MAX = 2000;
-      const ids = new Map();
+      const ids = [];
       this.ownerProductsLoading = true;
       const fetchPage = (pageNum, got) => queryObject(this.table, { pageNum, pageSize: PAGE, owner }).then(res => {
         const rows = (res && res.rows) || [];
@@ -327,14 +328,14 @@ export default {
         rows.forEach(r => {
           if (r.productId === undefined || r.productId === null || r.productId === '') return;
           if (r.productName) this.$set(this.productNames, r.productId, r.productName);
-          ids.set(String(r.productId), r.productId);
+          ids.push(r.productId);
         });
         got += rows.length;
         if (got >= total) return;
         if (!rows.length || rows.length < PAGE) throw new Error('分页返回不足，total=' + total + '，已取 ' + got);
         return fetchPage(pageNum + 1, got);
       });
-      return fetchPage(1, 0).then(() => Array.from(ids.values()), e => {
+      return fetchPage(1, 0).then(() => ids, e => {
         console.warn('[设备授权] 无法取全该所属用户的授权产品，产品下拉不收窄：', e && e.message);
         return null;
       }).then(list => {
@@ -395,7 +396,7 @@ export default {
       return this.loadOwnerProducts().then(() => {
         const pid = this.queryParams.productId;
         if (pid !== undefined && pid !== null && pid !== '' && Array.isArray(this.ownerProductIds) &&
-            !this.ownerProductIds.some(id => String(id) === String(pid))) {
+            !new Set(this.ownerProductIds.map(String)).has(String(pid))) {
           this.queryParams.productId = undefined;
         }
         return this.searchFilterProducts('');
