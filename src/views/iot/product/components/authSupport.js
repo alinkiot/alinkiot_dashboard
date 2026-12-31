@@ -194,8 +194,9 @@ export function parseAuthProtocolConfig(raw) {
 // 所属用户选择：选项 { value: 用户id, label: 昵称(用户名) }。用户列表需要 system:user:list（仅管理员有）
 export const userOption = u => ({ value: u.userId, label: u.nickName ? u.nickName + '(' + u.userName + ')' : u.userName });
 // 按用户名/昵称搜索，只列租户主账号（/system/user/list?accountType=1，管理员自己作为默认项已在选项里）：用户名和昵称条件是「且」，所以分别查再合并去重
-export function searchUserOptions(keyword) {
-  const base = { pageNum: 1, pageSize: 20, accountType: '1' };
+// extra：可选的附加查询条件（如应用页传 { status: '0' } 只列启用账号），默认不带，调用方行为不变
+export function searchUserOptions(keyword, extra) {
+  const base = { pageNum: 1, pageSize: 20, accountType: '1', ...(extra || {}) };
   const reqs = keyword
     ? [listUser({ ...base, userName: keyword }), listUser({ ...base, nickName: keyword })]
     : [listUser(base)];

@@ -309,11 +309,11 @@ export default {
         this.roleMode = 'off';
       });
     },
-    // 搜索租户主账号；已选中的用户必须留在选项里，下拉才显示名称
+    // 搜索启用的租户主账号（status=0）；已选中的用户必须留在选项里，下拉才显示名称
     searchOwners(keyword) {
       if (!this.isPlatform) return Promise.resolve();
       this.ownerLoading = true;
-      return searchUserOptions(keyword).then(list => {
+      return searchUserOptions(keyword, { status: '0' }).then(list => {
         const cur = this.form.owner;
         if (!this.isEmptyRole(cur) && !list.some(o => String(o.value) === String(cur))) {
           const old = this.ownerOptions.find(o => String(o.value) === String(cur));
