@@ -20,6 +20,9 @@
       <el-tab-pane label="功能定义" name="thingTab">
         <ThingEditor :readonly="readonly" :product="product" :tabThing="tabThing" @updateThing="updateThing" />
       </el-tab-pane>
+      <el-tab-pane v-if="hasProtocol" label="协议配置" name="protocolTab">
+        <ProductProtocol :product="product" :readonly="readonly" @saved="onProductSaved" />
+      </el-tab-pane>
       <el-tab-pane label="控制指令" name="controlTab">
         <ControlEditor :readonly="readonly" table="product" :id="productId" :thing-list="tabThing" />
       </el-tab-pane>
@@ -27,7 +30,7 @@
         <TopicEditor :readonly="readonly" table="product" :id="productId" />
       </el-tab-pane>
       <el-tab-pane v-if="hasDesc" label="描述" name="descTab">
-        <ProductDesc :product="product" :readonly="readonly" @saved="onDescSaved" />
+        <ProductDesc :product="product" :readonly="readonly" @saved="onProductSaved" />
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -41,6 +44,8 @@ import ExtendEditor from "./components/extendEditor";
 import ControlEditor from "./components/controlEditor";
 import TopicEditor from "./components/topicEditor";
 import ProductDesc from "./components/productDesc";
+import ProductProtocol from "./components/productProtocol";
+import {hasProtocolKey} from "./components/protocolConfigStore";
 import {DESC_FIELD} from "./components/productDescField";
 import {updateObject} from "@/api/iot/table";
 import {checkPermi} from "@/utils/permission";
@@ -63,6 +68,7 @@ export default {
     ControlEditor,
     TopicEditor,
     ProductDesc,
+    ProductProtocol,
     ImageUpload
   },
   data() {
@@ -109,6 +115,10 @@ export default {
     hasDesc() {
       return !!this.product && Object.prototype.hasOwnProperty.call(this.product, DESC_FIELD);
     },
+    // 旧后端的产品对象没有 protocol 键：不显示「协议配置」tab；有 system:product:query 才能看
+    hasProtocol() {
+      return hasProtocolKey(this.product) && checkPermi(['system:product:query']);
+    },
     // 他人的公共产品：只读并提示克隆
     foreignReadonly() {
       return isForeignPublic(this.product);
@@ -137,7 +147,7 @@ export default {
       // 详情页固定使用「文档」图标，与产品列表菜单的图标区分
       updateDetailTag(this, this.product.name, 'iot/product/index', 'documentation');
     },
-    onDescSaved() {
+    onProductSaved() {
       // 刷新详情，onload 会回填 product
       if (this.$refs.baseInfo && this.$refs.baseInfo.load) this.$refs.baseInfo.load();
     },
