@@ -162,16 +162,15 @@ export default {
     },
     infoOwner() {
       const r = this.record || {};
+      // 没有人（空值或 0，0 表示无归属）显示「无」
       const v = r.ownerName || r.owner;
-      return v !== undefined && v !== null && v !== '' ? String(v) : '--';
+      return v !== undefined && v !== null && v !== '' && v !== 0 && v !== '0' ? String(v) : '无';
     },
-    // 标题：产品名（所属用户）；没有用户只显示产品名，没有产品名用 #id
+    // 标题（同时用于标签页标题）：只显示产品名；详情还没加载时为空，标签页回退「设备授权详情」
     pageTitle() {
       const r = this.record;
       if (!r || r.id === undefined) return '';
-      const name = this.productName || (this.pid != null ? '#' + this.pid : '#' + r.id);
-      const owner = r.ownerName || r.owner;
-      return owner !== undefined && owner !== null && owner !== '' ? `${name}（${owner}）` : name;
+      return this.productName || (this.pid != null ? '#' + this.pid : '#' + r.id);
     }
   },
   created() {
