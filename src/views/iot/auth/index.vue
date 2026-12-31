@@ -9,9 +9,11 @@
         </el-select>
       </el-form-item>
       <el-form-item label="产品" prop="productId">
-        <el-select v-model="queryParams.productId" placeholder="请选择产品" clearable filterable remote
-                   :remote-method="searchProducts" :loading="productLoading" @change="handleQuery" @focus="searchProducts('')">
-          <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id" />
+        <!-- 管理员：选项限定为所选所属用户名下有授权记录的产品；没有所属用户控件（非管理员）或取数降级时为全部可见产品 -->
+        <el-select v-model="queryParams.productId" :placeholder="ownerNoProduct ? '该用户名下暂无授权产品' : '请选择产品'" :disabled="ownerNoProduct"
+                   clearable filterable remote
+                   :remote-method="searchFilterProducts" :loading="productLoading || ownerProductsLoading" @change="handleQuery" @focus="searchFilterProducts('')">
+          <el-option v-for="p in filterProductOptions" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="认证方式" prop="authMode">
@@ -165,6 +167,10 @@ export default {
       productOptions: [],
       productLoading: false,
       productNames: {},
+      // 搜索栏「产品」下拉选项；ownerProductIds 为所选所属用户名下有授权记录的产品 id 列表，null 表示不收窄
+      filterProductOptions: [],
+      ownerProductIds: null,
+      ownerProductsLoading: false,
       // 搜索栏「所属用户」下拉选项（管理员）
       filterUserOptions: [],
       filterUserLoading: false,
@@ -194,6 +200,10 @@ export default {
     isAdmin() {
       return isAdmin();
     },
+    // 所选所属用户名下没有任何授权记录
+    ownerNoProduct() {
+      return Array.isArray(this.ownerProductIds) && this.ownerProductIds.length === 0;
+    },
     // 没有 transport 列的后端：记录里没有该键，整列和表单项隐藏
     transportSupported() {
       if (this.form.id) return this.form.hasTransport;
@@ -216,6 +226,7 @@ export default {
       if (owner) this.applyOwnerFilter(owner);
       else if (this.isAdmin) this.queryParams.owner = this.defaultOwner;
       this.queryParams.pageNum = 1;
+      this.loadOwnerProducts();
       this.getList();
     }
   },
@@ -228,7 +239,7 @@ export default {
     this.appliedOwner = owner ? String(owner) : '';
     if (owner) this.applyOwnerFilter(owner);
     // 管理员：所属用户默认值就绪后才发第一次列表请求
-    if (this.isAdmin) this.initOwner(owner).then(() => this.getList());
+    if (this.isAdmin) this.initOwner(owner).then(() => { this.loadOwnerProducts(); return this.getList(); });
     else this.getList();
   },
   methods: {
@@ -296,6 +307,57 @@ export default {
         this.productOptions = list;
       }).finally(() => { this.productLoading = false; });
     },
+    // 取所选所属用户名下有授权记录的产品（去重）：通用列表接口按 owner 过滤，每页 500 条，最多 2000 条；
+    // 接口没有「只取某一列」的能力，取整行后前端提取 productId / productName。
+    // 超过上限或分页拿不全时降级为不收窄（ownerProductIds = null）并在控制台警告
+    loadOwnerProducts() {
+      const owner = this.queryParams.owner;
+      const token = (this.ownerProductsToken = (this.ownerProductsToken || 0) + 1);
+      if (!this.isAdmin || owner === undefined || owner === null || owner === '') {
+        this.ownerProductIds = null;
+        return this.searchFilterProducts('');
+      }
+      const PAGE = 500, MAX = 2000;
+      const ids = new Map();
+      this.ownerProductsLoading = true;
+      const fetchPage = (pageNum, got) => queryObject(this.table, { pageNum, pageSize: PAGE, owner }).then(res => {
+        const rows = (res && res.rows) || [];
+        const total = (res && res.total) || 0;
+        if (total > MAX) throw new Error('该用户授权记录 ' + total + ' 条，超过 ' + MAX + ' 条上限');
+        rows.forEach(r => {
+          if (r.productId === undefined || r.productId === null || r.productId === '') return;
+          if (r.productName) this.$set(this.productNames, r.productId, r.productName);
+          ids.set(String(r.productId), r.productId);
+        });
+        got += rows.length;
+        if (got >= total) return;
+        if (!rows.length || rows.length < PAGE) throw new Error('分页返回不足，total=' + total + '，已取 ' + got);
+        return fetchPage(pageNum + 1, got);
+      });
+      return fetchPage(1, 0).then(() => Array.from(ids.values()), e => {
+        console.warn('[设备授权] 无法取全该所属用户的授权产品，产品下拉不收窄：', e && e.message);
+        return null;
+      }).then(list => {
+        if (token !== this.ownerProductsToken) return;
+        this.ownerProductIds = list;
+        // 补查缺名称的产品
+        return list ? Promise.all(list.filter(id => !this.productNames[id]).map(id => this.ensureProductName(id))) : null;
+      }).finally(() => {
+        if (token === this.ownerProductsToken) this.ownerProductsLoading = false;
+      }).then(() => token === this.ownerProductsToken ? this.searchFilterProducts('') : null);
+    },
+    // 搜索栏产品下拉：已按所属用户收窄时在该用户的产品里本地按名称过滤，否则查全部可见产品
+    searchFilterProducts(keyword) {
+      if (!Array.isArray(this.ownerProductIds)) {
+        return this.searchProducts(keyword).then(() => { this.filterProductOptions = this.productOptions.slice(); });
+      }
+      const kw = (keyword || '').toLowerCase();
+      const list = this.ownerProductIds
+        .map(id => ({ id, name: this.productNames[id] || String(id) }))
+        .filter(p => !kw || String(p.name).toLowerCase().includes(kw));
+      this.filterProductOptions = list;
+      return Promise.resolve();
+    },
     getList() {
       if (this.isAdmin && this.ownerEmpty) {
         this.tableList = []; this.total = 0; this.selection = []; this.loading = false;
@@ -327,10 +389,17 @@ export default {
         }
       });
     },
+    // 切换所属用户：产品下拉重新收窄，已选产品不在新用户的授权产品里才清空，在范围内保留；然后回第一页查询
     handleOwnerChange() {
-      // 产品下拉没有按所属用户过滤的逻辑，切换所属用户时清空产品筛选，避免带着不属于新用户的产品
-      this.queryParams.productId = undefined;
-      this.handleQuery();
+      this.queryParams.pageNum = 1;
+      return this.loadOwnerProducts().then(() => {
+        const pid = this.queryParams.productId;
+        if (pid !== undefined && pid !== null && pid !== '' && Array.isArray(this.ownerProductIds) &&
+            !this.ownerProductIds.some(id => String(id) === String(pid))) {
+          this.queryParams.productId = undefined;
+        }
+        return this.searchFilterProducts('');
+      }).then(() => this.handleQuery());
     },
     handleQuery() {
       this.queryParams.pageNum = 1;
@@ -340,6 +409,7 @@ export default {
       this.resetForm('queryForm');
       this.queryParams.productId = undefined;
       this.queryParams.owner = this.isAdmin ? this.defaultOwner : undefined;
+      this.loadOwnerProducts();
       this.handleQuery();
     },
     defaultOption(list, preferred) {
