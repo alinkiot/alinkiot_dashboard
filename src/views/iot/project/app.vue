@@ -165,10 +165,9 @@
 
 <script>
 import InputTableSelect from "@/components/InputTableSelect";
-import { queryObject, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
+import { queryObject, listAppRoles, getObject, delObject, createObject, updateObject } from "@/api/iot/table";
 import {randomString, validateCheck} from "@/assets/js/iot";
 import { syncApp } from "@/api/iot/system";
-import request from "@/utils/request";
 import { isSubAccount } from "@/utils/account";
 
 export default {
@@ -264,7 +263,7 @@ export default {
   methods: {
     // 加载应用角色。成功返回数组 → full；失败/404/403 → 视为不支持（getList 里若行带 roleId 字段再降级为 degraded）。不弹错误提示
     loadRoles() {
-      return request({ url: '/system/app/roles', method: 'get', rawError: true }).then(res => {
+      return listAppRoles().then(res => {
         const list = res && Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : null);
         if (list) {
           this.roleOptions = list.map(r => ({ ...r, roleId: Number(r.roleId) }));

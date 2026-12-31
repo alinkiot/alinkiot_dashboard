@@ -37,6 +37,15 @@ function mergeBuiltinThemes(response) {
   };
 }
 
+// 应用可选角色（/system/app/roles）。rawError：失败不弹提示，调用方按“不支持”降级
+export function listAppRoles() {
+  return request({
+    url: '/system/app/roles',
+    method: 'get',
+    rawError: true
+  })
+}
+
 // 查询详细
 export function getObject(table, id) {
   // 默认主题选择器回显：内置主题 id 直接本地返回，不走后端
