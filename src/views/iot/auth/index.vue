@@ -26,42 +26,42 @@
       <el-col :span="1.5">
         <el-button type="primary" icon="el-icon-plus" size="mini" @click="openForm()" v-hasPermi="['system:auth_device:add']">新增</el-button>
       </el-col>
-      <el-col :span="1.5">
-        <el-button type="danger" plain icon="el-icon-delete" size="mini" :disabled="!selection.length" @click="handleBatchDelete" v-hasPermi="['system:auth_device:remove']">删除</el-button>
+      <el-col :span="1.5" v-hasPermi="['system:auth_device:remove']">
+        <template v-if="!deleteMode">
+          <el-button type="danger" plain icon="el-icon-delete" size="mini" @click="deleteMode = true">删除</el-button>
+        </template>
+        <template v-else>
+          <el-button type="danger" icon="el-icon-delete" size="mini" :disabled="!selection.length" @click="handleBatchDelete">确认删除({{ selection.length }})</el-button>
+          <el-button size="mini" @click="exitDeleteMode">取消</el-button>
+        </template>
       </el-col>
       <right-toolbar :table="table" :showSearch.sync="showSearch" @queryTable="getList" />
     </el-row>
 
-    <el-table ref="authTable" v-loading="loading" :empty-text="ownerEmpty ? '暂无可选的所属用户' : '暂无数据'" :data="tableList" row-key="id" @selection-change="selection = $event">
-      <el-table-column type="selection" width="50" align="center" />
-      <el-table-column label="产品" align="center" min-width="180" show-overflow-tooltip>
-        <template slot-scope="scope"><el-button type="text" size="mini" @click="handleDetail(scope.row)">{{ productLabel(scope.row) }}</el-button></template>
-      </el-table-column>
-      <el-table-column label="认证方式" align="center" min-width="120">
-        <template slot-scope="scope">{{ authLabel(scope.row.authMode) }}</template>
-      </el-table-column>
-      <el-table-column label="注册类型" align="center" min-width="100">
-        <template slot-scope="scope">
-          <dict-tag :options="dict.type.iot_auto_register" :value="scope.row.autoRegister" />
-        </template>
-      </el-table-column>
-      <el-table-column v-if="isAdmin" label="所属用户" align="center" min-width="110" show-overflow-tooltip>
-        <template slot-scope="scope">{{ scope.row.ownerName || scope.row.owner }}</template>
-      </el-table-column>
-      <el-table-column label="设备数" align="center" min-width="80">
-        <template slot-scope="scope">{{ deviceCountText(scope.row.deviceCount) }}</template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" min-width="170">
-        <template slot-scope="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width auth-ops" width="100">
-        <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-info" @click="handleDetail(scope.row)">详情</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div v-loading="loading">
+      <el-row :gutter="16" class="auth-grid" v-if="tableList.length > 0">
+        <el-col :xs="24" :sm="12" :md="8" :lg="6" :xl="6" v-for="item in tableList" :key="item.id" style="margin-bottom: 16px;">
+          <div class="auth-card" :class="{'auth-card--clickable': deleteMode, 'auth-card--selected': isSelected(item)}" @click="handleCardClick(item)">
+            <div v-if="deleteMode" class="auth-card__check" @click.stop>
+              <el-checkbox :value="isSelected(item)" @change="toggleSelect(item, $event)"/>
+            </div>
+            <div class="auth-card__main">
+              <div class="auth-card__name" :title="productLabel(item)">{{ productLabel(item) }}</div>
+              <div class="auth-card__row"><span class="auth-card__label">认证方式</span><span class="auth-card__value">{{ authLabel(item.authMode) }}</span></div>
+              <div class="auth-card__row"><span class="auth-card__label">注册类型</span><span class="auth-card__value">{{ registerLabel(item.autoRegister) }}</span></div>
+              <div class="auth-card__row"><span class="auth-card__label">设备数</span><span class="auth-card__value">{{ deviceCountText(item.deviceCount) }}</span></div>
+              <div class="auth-card__row"><span class="auth-card__label">创建时间</span><span class="auth-card__value">{{ item.createTime ? parseTime(item.createTime) : '-' }}</span></div>
+            </div>
+            <div class="auth-card__actions" @click.stop>
+              <button type="button" class="auth-card__op" @click.stop="handleDetail(item)">编辑</button>
+            </div>
+          </div>
+        </el-col>
+      </el-row>
+      <el-empty v-else-if="!loading" :description="ownerEmpty ? '暂无可选的所属用户' : '暂无设备授权'"/>
+    </div>
 
-    <pagination v-show="total>0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
+    <pagination v-show="total>0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" :page-sizes="[12, 24, 48, 96]" @pagination="onPagination" />
 
     <el-drawer title="新增设备授权" :visible.sync="formOpen" direction="rtl"
                :size="isMobile ? '92%' : '480px'" append-to-body :wrapper-closable="false">
@@ -142,7 +142,8 @@ export default {
       total: 0,
       tableList: [],
       selection: [],
-      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined },
+      deleteMode: false,
+      queryParams: { pageNum: 1, pageSize: 12, productId: undefined, owner: undefined },
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       // 产品下拉选项（自己的 + 公共的）与 id → 名称缓存（列表里缺 productName 时回退用）
@@ -375,6 +376,7 @@ export default {
       }).then(() => this.handleQuery());
     },
     handleQuery() {
+      this.exitDeleteMode();
       this.queryParams.pageNum = 1;
       this.getList();
     },
@@ -462,6 +464,31 @@ export default {
         return this.getList();
       }
     },
+    onPagination() {
+      this.exitDeleteMode();
+      this.getList();
+    },
+    exitDeleteMode() {
+      this.deleteMode = false;
+      this.selection = [];
+    },
+    isSelected(row) {
+      return this.selection.some(r => r.id === row.id);
+    },
+    toggleSelect(row, checked) {
+      const rest = this.selection.filter(r => r.id !== row.id);
+      this.selection = checked ? rest.concat(row) : rest;
+    },
+    // 多选删除模式下点卡片切换勾选；平时卡片本身不可点
+    handleCardClick(row) {
+      if (this.deleteMode) this.toggleSelect(row, !this.isSelected(row));
+    },
+    // 注册类型：取字典 label，缺字段（旧后端）或字典里没有时显示「-」
+    registerLabel(v) {
+      if (v === undefined || v === null || v === '') return '-';
+      const d = (this.dict.type.iot_auto_register || []).find(i => String(i.value) === String(v));
+      return d ? d.label : '-';
+    },
     // 进入授权详情页（与产品列表的「详情」一致）
     handleDetail(rec) {
       rememberAuthRow(rec);
@@ -479,6 +506,7 @@ export default {
         for (const r of rows) {
           try { await deleteAuth(r.id); } catch (e) { failed.push(label(r) + '（' + authErrorMessage(e).msg + '）'); }
         }
+        this.exitDeleteMode();
         await this.getList();
         if (!failed.length) this.$modal.msgSuccess('删除成功');
         else this.$modal.msgError('删除失败 ' + failed.length + ' 条：' + failed.slice(0, 3).join('；') + (failed.length > 3 ? ' 等' : ''));
@@ -489,8 +517,37 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-::v-deep .auth-ops .cell { white-space: nowrap; }
-::v-deep .el-table .cell { white-space: nowrap; }
+// 只作用于卡片网格，不能写成裸 .el-row（工具栏行也是 el-row）
+.auth-grid.el-row { display: flex; flex-wrap: wrap; }
+.auth-card {
+  position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden;
+  background: var(--ui-surface-raised, #fff); border-radius: 12px; border: 1px solid var(--ui-border, #ebeef5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: box-shadow .2s, border-color .2s;
+  &--clickable { cursor: pointer; }
+  &--clickable:hover { border-color: var(--current-color, #409eff); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+  &--selected, &--selected.auth-card--clickable:hover { border-color: var(--current-color, #409eff); box-shadow: 0 0 0 1px var(--current-color, #409eff); }
+}
+.auth-card__check {
+  position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 6px; background: var(--ui-surface-raised, #fff);
+  border: 1px solid var(--ui-border, #dcdfe6); cursor: pointer;
+  ::v-deep .el-checkbox { margin: 0; }
+}
+.auth-card__main { flex: 1; padding: 14px 16px 10px; }
+.auth-card__name {
+  padding-right: 30px; margin-bottom: 10px; font-size: 16px; font-weight: 600; color: var(--ui-text-primary, #1d2129);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.auth-card__row { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 13px; line-height: 20px; }
+.auth-card__label { flex: none; color: var(--ui-text-tertiary, #909399); }
+.auth-card__value { min-width: 0; color: var(--ui-text-secondary, #606266); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-card__actions { display: flex; align-items: stretch; height: 42px; padding: 7px 8px; border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06)); }
+.auth-card__op {
+  flex: 1 1 0; min-width: 0; height: 28px; padding: 0 2px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--current-color, #409eff); font-size: 13px; font-weight: 500; line-height: 28px; text-align: center; cursor: pointer;
+  transition: background-color .15s;
+  &:hover { background: var(--ui-surface-2, #f4f5f7); }
+}
 .auth-form { padding: 0 20px; }
 .auth-form-footer { padding: 10px 20px; text-align: right; }
 .auth-key-warn.el-alert--warning { background-color: var(--ui-warning-bg, #fdf6ec); ::v-deep .el-alert__title { color: var(--ui-warning-text, #e6a23c); } }
