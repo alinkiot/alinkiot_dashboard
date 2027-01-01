@@ -303,9 +303,15 @@
           </li>
         </ul>
       </div>
-      <div v-if="removeProducts.length" class="remove-retained">
-        <div class="remove-retained-title">以下产品会保留（不删除）</div>
-        <div class="remove-retained-list">{{ removeProductText }}</div>
+      <div v-if="removeProductList.length" class="remove-retained">
+        <div class="remove-retained-title">以下产品不删除，归属转给你</div>
+        <div class="remove-retained-list">
+          <span v-for="p in removeProductShown" :key="p.key" class="remove-product">{{ p.name }}<em v-if="p.isPublic" class="remove-product-tag">公共</em></span>
+          <span v-if="removeProductTotal > removeProductShown.length" class="remove-product-more">等 {{ removeProductTotal }} 个</span>
+        </div>
+      </div>
+      <div v-else-if="removeProductCount > 0" class="remove-retained">
+        <div class="remove-retained-title">{{ removeProductCount }} 个产品保留</div>
       </div>
       <div class="remove-confirm-tip">请输入该账号用户名 <b>{{ removeTarget.userName }}</b> 以确认</div>
       <el-input v-model="removeConfirmName" autocomplete="off" :disabled="removeSubmitting" placeholder="请输入用户名" @keyup.enter.native="submitRemoveTenant" />
@@ -412,6 +418,8 @@ export default {
       removeTarget: {},
       removeCounts: {},
       removeProducts: [],
+      removeProductCount: 0,
+      removeProductTotalRaw: null,
       removeMinorOpen: false,
       removeConfirmName: '',
       subOwner: {},
@@ -516,16 +524,22 @@ export default {
     removeMinorTotal() {
       return this.removeMinorList.reduce((n, c) => n + c.value, 0);
     },
-    // 保留的产品名称：对象取 name/productName/id，字符串直接显示；最多 10 个
-    removeProductText() {
-      const names = this.removeProducts.map(p => {
-        if (p === null || p === undefined) return '';
-        if (typeof p !== 'object') return String(p);
+    // 保留产品（新结构：[{id,name,scope}]）；旧结构的数字/非列表不在这里处理
+    removeProductList() {
+      return (Array.isArray(this.removeProducts) ? this.removeProducts : []).map((p, i) => {
+        if (p === null || p === undefined) return null;
+        if (typeof p !== 'object') return { key: i, name: String(p), isPublic: false };
         const v = p.name || p.productName || p.id;
-        return v === undefined || v === null ? '' : String(v);
+        if (v === undefined || v === null || v === '') return null;
+        return { key: p.id !== undefined ? p.id + '_' + i : i, name: String(v), isPublic: p.scope === 'public' };
       }).filter(Boolean);
-      const shown = names.slice(0, REMOVE_PRODUCT_SHOW).join('、');
-      return this.removeProducts.length > REMOVE_PRODUCT_SHOW ? shown + ' 等 ' + this.removeProducts.length + ' 个' : shown;
+    },
+    removeProductShown() {
+      return this.removeProductList.slice(0, REMOVE_PRODUCT_SHOW);
+    },
+    removeProductTotal() {
+      const t = this.removeProductTotalRaw;
+      return typeof t === 'number' && t >= this.removeProductList.length ? t : this.removeProductList.length;
     },
     // 用户名完全一致（区分大小写，不去首尾空格）
     removeMatched() {
@@ -658,7 +672,11 @@ export default {
           Object.keys(d).forEach(k => { if (typeof d[k] === 'number' && k !== 'userId' && k !== 'total') counts[k] = d[k]; });
         }
         this.removeCounts = counts;
-        this.removeProducts = d.retained && Array.isArray(d.retained.products) ? d.retained.products : [];
+        // retained.products：新结构是列表（配 retained.productTotal），旧结构是数字
+        const rp = d.retained && typeof d.retained === 'object' ? d.retained.products : undefined;
+        this.removeProducts = Array.isArray(rp) ? rp : [];
+        this.removeProductTotalRaw = d.retained && typeof d.retained.productTotal === 'number' ? d.retained.productTotal : null;
+        this.removeProductCount = typeof rp === 'number' && rp > 0 ? rp : 0;
         this.removeMinorOpen = false;
         this.removeTarget = { userId: row.userId, userName: row.userName, nickName: row.nickName };
         this.removeConfirmName = '';
@@ -679,7 +697,8 @@ export default {
         if (typeof total !== 'number') {
           total = Object.keys(d.deleted || {}).reduce((n, k) => n + (typeof d.deleted[k] === 'number' ? d.deleted[k] : 0), 0);
         }
-        this.$modal.msgSuccess('已删除：共 ' + total + ' 条数据');
+        const tp = Array.isArray(d.transferredProducts) ? d.transferredProducts.length : 0;
+        this.$modal.msgSuccess('已删除：共 ' + total + ' 条数据' + (tp > 0 ? '；' + tp + ' 个产品归属已转给你' : ''));
         this.removeOpen = false;
         // getList 会清空主列表勾选
         if (this.$refs.userTable) this.$refs.userTable.clearSelection();
@@ -693,6 +712,8 @@ export default {
       this.removeTarget = {};
       this.removeCounts = {};
       this.removeProducts = [];
+      this.removeProductCount = 0;
+      this.removeProductTotalRaw = null;
       this.removeMinorOpen = false;
     },
     /** 查看子账号 */
@@ -931,8 +952,21 @@ export default {
 </style>
 
 <style>
-.remove-tenant-item,
-.remove-tenant-item:not(.is-disabled):hover { color: #f56c6c; }
+/* 更多菜单里的「删除」：全局深色主题对下拉项颜色用了 !important，这里用更高特异性压过 */
+body .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item,
+body .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover,
+body .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):focus { color: #f56c6c !important; }
+body .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover,
+body .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):focus { background-color: rgba(245, 108, 108, 0.14) !important; }
+body.theme-dark .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item,
+body.theme-dark-blue .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item,
+body.theme-green .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item,
+body.theme-dark .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover,
+body.theme-dark-blue .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover,
+body.theme-green .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover { color: #ff7875 !important; }
+body.theme-dark .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover,
+body.theme-dark-blue .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover,
+body.theme-green .el-dropdown-menu .el-dropdown-menu__item.remove-tenant-item:not(.is-disabled):hover { background-color: rgba(255, 120, 117, 0.2) !important; }
 .remove-tenant-dialog { max-width: 95%; }
 .remove-tenant-dialog .remove-target { margin: 12px 0 8px; word-break: break-all; }
 .remove-tenant-dialog .remove-counts {
@@ -941,14 +975,30 @@ export default {
 }
 .remove-tenant-dialog .remove-counts li {
   display: flex; justify-content: space-between; padding: 4px 8px;
-  background: #fef0f0; border-radius: 4px; font-size: 13px;
+  background: rgba(245, 108, 108, 0.12); color: inherit; border-radius: 4px; font-size: 13px;
 }
-.remove-tenant-dialog .remove-counts li.is-zero { background: #f5f7fa; color: #a8abb2; }
+.remove-tenant-dialog .remove-counts li .remove-count-num { color: #c45656; }
+body.theme-dark .remove-tenant-dialog .remove-counts li .remove-count-num,
+body.theme-dark-blue .remove-tenant-dialog .remove-counts li .remove-count-num,
+body.theme-green .remove-tenant-dialog .remove-counts li .remove-count-num { color: #ff8c8a; }
+.remove-tenant-dialog .remove-counts li.is-zero { background: rgba(144, 147, 153, 0.12); color: #909399; }
+.remove-tenant-dialog .remove-counts li.is-zero .remove-count-num { color: #909399 !important; }
 .remove-tenant-dialog .remove-minor { margin-bottom: 8px; }
 .remove-tenant-dialog .remove-counts-minor { margin: 4px 0 0; }
-.remove-tenant-dialog .remove-counts-minor li { background: #f5f7fa; color: #909399; font-size: 12px; }
-.remove-tenant-dialog .remove-retained { margin: 8px 0; padding: 8px 10px; background: #f0f9eb; border-radius: 4px; font-size: 13px; word-break: break-all; }
-.remove-tenant-dialog .remove-retained-title { color: #67c23a; margin-bottom: 2px; }
+.remove-tenant-dialog .remove-counts-minor li { background: rgba(144, 147, 153, 0.12); color: #909399; font-size: 12px; }
+.remove-tenant-dialog .remove-counts-minor li .remove-count-num { color: inherit !important; }
+.remove-tenant-dialog .remove-retained { margin: 8px 0; padding: 8px 10px; background: rgba(103, 194, 58, 0.12); border-radius: 4px; font-size: 13px; word-break: break-all; }
+.remove-tenant-dialog .remove-retained-title { color: #529b2e; margin-bottom: 4px; }
+body.theme-dark .remove-tenant-dialog .remove-retained-title,
+body.theme-dark-blue .remove-tenant-dialog .remove-retained-title,
+body.theme-green .remove-tenant-dialog .remove-retained-title { color: #95d475; }
+.remove-tenant-dialog .remove-retained-list { color: inherit; line-height: 1.8; }
+.remove-tenant-dialog .remove-product { display: inline-block; margin-right: 12px; }
+.remove-tenant-dialog .remove-product-tag { font-style: normal; font-size: 11px; margin-left: 4px; padding: 0 5px; border-radius: 3px; background: rgba(64, 158, 255, 0.16); color: #337ecc; }
+body.theme-dark .remove-tenant-dialog .remove-product-tag,
+body.theme-dark-blue .remove-tenant-dialog .remove-product-tag,
+body.theme-green .remove-tenant-dialog .remove-product-tag { color: #79bbff; }
+.remove-tenant-dialog .remove-product-more { opacity: 0.85; }
 .remove-tenant-dialog .remove-count-num { font-weight: 600; margin-left: 8px; }
 .remove-tenant-dialog .remove-confirm-tip { margin: 14px 0 8px; word-break: break-all; }
 @media (max-width: 480px) {
