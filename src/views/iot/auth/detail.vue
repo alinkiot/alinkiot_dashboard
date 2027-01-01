@@ -1,7 +1,7 @@
 <template>
-  <div class="app-container">
+  <div class="app-container" :class="{'is-drawer': drawer}">
     <div v-if="!drawer" class="auth-title">{{ pageTitle }}</div>
-    <div class="auth-info-bar" :class="{'is-drawer': drawer}">
+    <div v-if="!drawer" class="auth-info-bar">
       <div class="auth-info-item"><span class="auth-info-label">产品名称：</span><span class="auth-info-value" :title="infoProduct">{{ infoProduct }}</span></div>
       <div class="auth-info-item"><span class="auth-info-label">所属用户：</span><span class="auth-info-value" :title="infoOwner">{{ infoOwner }}</span></div>
       <div class="auth-info-item"><span class="auth-info-label">设备数：</span><span class="auth-info-value">{{ infoDeviceCount }}</span></div>
@@ -258,7 +258,12 @@ export default {
 .auth-info-item { display: flex; min-width: 0; max-width: 100%; }
 .auth-info-label { flex: none; color: var(--ui-text-tertiary, #909399); }
 .auth-info-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.auth-info-bar.is-drawer { padding-top: 0; }
+// 抽屉模式：不显示 tab 头（只有一个 tab），内容直接贴标题栏
+.app-container.is-drawer {
+  padding: 16px 20px;
+  ::v-deep .el-tabs__header { display: none; }
+  ::v-deep .el-tabs__content { padding: 0; }
+}
 .auth-detail-form { max-width: 640px; }
 .auth-hint { margin: 0 0 10px 100px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
 .auth-key-warn { margin: 0 0 18px 100px; width: calc(100% - 100px); }

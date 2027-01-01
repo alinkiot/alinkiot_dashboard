@@ -122,7 +122,7 @@
     <!-- 编辑抽屉：复用授权详情页（detail.vue 的 drawer 模式）；保存后保持打开并刷新列表 -->
     <el-drawer :title="editTitle" :visible.sync="editOpen" direction="rtl" destroy-on-close
                :size="isMobile ? '100%' : '720px'" append-to-body :wrapper-closable="false">
-      <auth-detail v-if="editOpen" class="auth-edit-body" drawer :id="editId" @saved="getList" />
+      <auth-detail v-if="editOpen" drawer :id="editId" @saved="getList" />
     </el-drawer>
 
   </div>
@@ -524,7 +524,7 @@ export default {
     handleEdit(rec) {
       rememberAuthRow(rec);
       this.editId = rec.id;
-      this.editTitle = String(this.productLabel(rec));
+      this.editTitle = String(this.productLabel(rec) || '授权详情');
       this.editOpen = true;
     },
     handleBatchDelete() {
@@ -582,7 +582,6 @@ export default {
   &:hover { background: var(--ui-surface-2, #f4f5f7); }
 }
 .auth-form { padding: 0 20px; }
-.auth-edit-body { padding: 0 20px 20px; }
 .auth-form-footer { padding: 10px 20px; text-align: right; }
 .auth-key-warn.el-alert--warning { background-color: var(--ui-warning-bg, #fdf6ec); ::v-deep .el-alert__title { color: var(--ui-warning-text, #e6a23c); } }
 .auth-hint { margin: 0 0 10px 90px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
