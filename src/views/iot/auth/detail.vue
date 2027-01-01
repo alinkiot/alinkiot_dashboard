@@ -45,11 +45,6 @@
             <el-alert v-if="canEdit && !isMasked(form.pk)" title="警告:更新密钥会导致旧设备无法连接!" type="warning" :closable="false" class="auth-key-warn" />
           </template>
           <div v-else class="auth-hint">{{ keyHint(form.authMode) }}</div>
-          <el-form-item v-if="form.hasTransport" label="通讯协议" prop="transport">
-            <el-select v-model="form.transport" clearable placeholder="通讯协议" style="width:100%">
-              <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
-            </el-select>
-          </el-form-item>
           <el-form-item label="注册类型" prop="autoRegister">
             <el-select v-model="form.autoRegister" :disabled="!isAdmin" placeholder="请选择注册类型" style="width:100%">
               <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
@@ -80,7 +75,7 @@ import { isAdmin } from '@/utils/account';
 // 设备授权详情
 export default {
   name: 'AuthEdit',
-  dicts: ['iot_auto_register', 'iot_auth_transport'],
+  dicts: ['iot_auto_register'],
   props: {
     // drawer 模式（授权列表的编辑抽屉）：记录 id 由 id 传入，不读路由参数、不改标签页标题；保存成功 emit('saved')；抽屉里不显示设备列表入口
     drawer: { type: Boolean, default: false },
@@ -93,7 +88,7 @@ export default {
       loading: false,
       saving: false,
       record: {},
-      form: { name: '', authMode: 'product_secret', autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' },
+      form: { name: '', authMode: 'product_secret', autoRegister: undefined, pk: '', ps: '', origPk: '', origPs: '' },
       productName: '',
       userOptions: [],
       userLoading: false,
@@ -192,7 +187,6 @@ export default {
       const { pk, ps } = readPkPs(rec);
       this.form = {
         name: rec.name || '', authMode: rec.authMode || 'product_secret', autoRegister: rec.autoRegister,
-        hasTransport: 'transport' in rec, transport: rec.transport || undefined, origTransport: rec.transport || undefined,
         pk, ps, origPk: pk, origPs: ps,
         owner: rec.owner
       };
@@ -224,7 +218,7 @@ export default {
     submit() {
       this.$refs.form.validate(valid => {
         if (!valid) return;
-        const data = buildFormBody({ ...this.form, id: this.record.id }, this.form.hasTransport);
+        const data = buildFormBody({ ...this.form, id: this.record.id });
         this.saving = true;
         // 管理员改了所属用户才提交 owner
         const ownerData = this.isAdmin ? ownerFields(this.userOptions, this.form.owner, this.record.owner) : {};

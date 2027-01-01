@@ -473,7 +473,7 @@ export default {
       this.$refs.form.validate(valid => {
         if (!valid) return;
         const f = this.form;
-        const data = buildFormBody(f, false);
+        const data = buildFormBody(f);
         this.saving = true;
         createAuth({ ...data, productId: f.productId, ...(this.isAdmin ? ownerFields(this.userOptions, f.owner, ownerId()) : {}) }).then(() => {
           this.$modal.msgSuccess('保存成功');
