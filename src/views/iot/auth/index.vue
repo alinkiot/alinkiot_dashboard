@@ -54,6 +54,7 @@
             </div>
             <div class="auth-card__actions" @click.stop>
               <button type="button" class="auth-card__op" @click.stop="handleEdit(item)">编辑</button>
+              <button v-if="deviceListPath && !deleteMode" type="button" class="auth-card__op auth-card__op--device" @click.stop="goDevices(item)">设备</button>
             </div>
           </div>
         </el-col>
@@ -121,7 +122,7 @@
     <!-- 编辑抽屉：复用授权详情页（detail.vue 的 drawer 模式）；保存后保持打开并刷新列表 -->
     <el-drawer :title="editTitle" :visible.sync="editOpen" direction="rtl" destroy-on-close
                :size="isMobile ? '100%' : '720px'" append-to-body :wrapper-closable="false">
-      <auth-detail v-if="editOpen" class="auth-edit-body" drawer :id="editId" @saved="getList" @close="editOpen = false" />
+      <auth-detail v-if="editOpen" class="auth-edit-body" drawer :id="editId" @saved="getList" />
     </el-drawer>
 
   </div>
@@ -129,6 +130,7 @@
 
 <script>
 import { queryObject, getObject } from '@/api/iot/table';
+import path from 'path';
 import AuthDetail from './detail';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
 import { AUTH_TABLE, userOption, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
@@ -193,6 +195,20 @@ export default {
     },
     isAdmin() {
       return isAdmin();
+    },
+    // 设备列表页的菜单路径：侧边栏里找组件 iot/device/index（优先不带固定查询条件的）；没有菜单权限则为空，不显示「设备」按钮
+    deviceListPath() {
+      const hits = [];
+      const walk = (routes, base) => {
+        (routes || []).forEach(r => {
+          const full = path.resolve(base, r.path || '');
+          if (r.meta && r.meta.component === 'iot/device/index') hits.push({ path: full, hasQuery: !!r.query });
+          if (r.children) walk(r.children, full);
+        });
+      };
+      walk(this.$store.getters.sidebarRouters, '/');
+      const hit = hits.find(i => !i.hasQuery) || hits[0];
+      return hit ? hit.path : '';
     },
     // 所选所属用户名下没有任何授权记录
     ownerNoProduct() {
@@ -500,6 +516,10 @@ export default {
       const d = (this.dict.type.iot_auto_register || []).find(i => String(i.value) === String(v));
       return d ? d.label : '-';
     },
+    // 设备：跳设备列表并按产品过滤（与授权详情 / 产品详情的「设备列表」同一写法，参数 ?product=）
+    goDevices(rec) {
+      this.$router.push({ path: this.deviceListPath, query: { product: rec.productId } });
+    },
     // 编辑：右侧抽屉里打开授权详情（detail.vue），不跳转路由
     handleEdit(rec) {
       rememberAuthRow(rec);
@@ -554,6 +574,7 @@ export default {
 .auth-card__label { flex: none; color: var(--ui-text-tertiary, #909399); }
 .auth-card__value { min-width: 0; color: var(--ui-text-secondary, #606266); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auth-card__actions { display: flex; align-items: stretch; height: 42px; padding: 7px 8px; border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.06)); }
+.auth-card__op + .auth-card__op { margin-left: 4px; }
 .auth-card__op {
   flex: 1 1 0; min-width: 0; height: 28px; padding: 0 2px; border: 0; border-radius: 6px; background: transparent;
   color: var(--current-color, #409eff); font-size: 13px; font-weight: 500; line-height: 28px; text-align: center; cursor: pointer;

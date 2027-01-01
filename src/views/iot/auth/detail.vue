@@ -11,7 +11,7 @@
         <el-form v-loading="loading" ref="form" :model="form" :rules="rules" label-width="100px" class="auth-detail-form" :disabled="!canEdit">
           <el-form-item label="产品">
             <span>{{ productName || (pid != null ? '#' + pid : '--') }}</span>
-            <el-link v-if="pid != null" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
+            <el-link v-if="pid != null && !drawer" type="primary" :underline="false" class="device-link" @click="goDeviceList">设备列表</el-link>
           </el-form-item>
           <el-form-item label="所属用户">
             <!-- 管理员可改所属用户（带上该用户的部门），其他人只读；只在值变化时提交 -->
@@ -82,7 +82,7 @@ export default {
   name: 'AuthEdit',
   dicts: ['iot_auto_register', 'iot_auth_transport'],
   props: {
-    // drawer 模式（授权列表的编辑抽屉）：记录 id 由 id 传入，不读路由参数、不改标签页标题；保存成功 emit('saved')，跳走前 emit('close')
+    // drawer 模式（授权列表的编辑抽屉）：记录 id 由 id 传入，不读路由参数、不改标签页标题；保存成功 emit('saved')；抽屉里不显示设备列表入口
     drawer: { type: Boolean, default: false },
     id: { type: [String, Number], default: undefined }
   },
@@ -249,7 +249,6 @@ export default {
       const hit = hits.find(i => !i.hasQuery) || hits[0];
       const project = this.$route.params.project;
       const target = hit ? hit.path : (project ? '/' + project : '') + '/device/deviceIndex';
-      if (this.drawer) this.$emit('close');
       this.$router.push({ path: target, query: { product: this.pid } });
     }
   }
