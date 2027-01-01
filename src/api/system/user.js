@@ -54,6 +54,25 @@ export function delUser(userId) {
   })
 }
 
+// 删除项目管理员前预览将被删除的数据条数（仅平台账号）
+// rawError：失败不弹提示，由调用方区分「后端未部署(404)」与「被拒绝」
+export function removeTenantPreview(userId) {
+  return request({
+    url: '/system/user/' + userId + '/removePreview',
+    method: 'get',
+    rawError: true
+  })
+}
+
+// 删除项目管理员及其全部数据（不可恢复），confirmUserName 必须与被删账号用户名一致
+export function removeTenant(userId, confirmUserName) {
+  return request({
+    url: '/system/user/' + userId + '/removeTenant',
+    method: 'post',
+    data: { confirmUserName }
+  })
+}
+
 // 用户密码重置
 export function resetUserPwd(userId, password) {
   const data = {
