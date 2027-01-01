@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
-    <div class="auth-title">{{ pageTitle }}</div>
-    <div class="auth-info-bar">
+    <div v-if="!drawer" class="auth-title">{{ pageTitle }}</div>
+    <div class="auth-info-bar" :class="{'is-drawer': drawer}">
       <div class="auth-info-item"><span class="auth-info-label">产品名称：</span><span class="auth-info-value" :title="infoProduct">{{ infoProduct }}</span></div>
       <div class="auth-info-item"><span class="auth-info-label">所属用户：</span><span class="auth-info-value" :title="infoOwner">{{ infoOwner }}</span></div>
       <div class="auth-info-item"><span class="auth-info-label">设备数：</span><span class="auth-info-value">{{ infoDeviceCount }}</span></div>
@@ -81,6 +81,11 @@ import { isAdmin } from '@/utils/account';
 export default {
   name: 'AuthEdit',
   dicts: ['iot_auto_register', 'iot_auth_transport'],
+  props: {
+    // drawer 模式（授权列表的编辑抽屉）：记录 id 由 id 传入，不读路由参数、不改标签页标题；保存成功 emit('saved')，跳走前 emit('close')
+    drawer: { type: Boolean, default: false },
+    id: { type: [String, Number], default: undefined }
+  },
   data() {
     return {
       authId: undefined,
@@ -115,7 +120,7 @@ export default {
     pid() {
       const r = this.record || {};
       // 最后回退列表跳转时带来的 query.productId（详情接口没返回产品 id 时）
-      const v = [r.productId, r.product_id, r.product && typeof r.product === 'object' ? r.product.id : r.product, this.$route.query.productId]
+      const v = [r.productId, r.product_id, r.product && typeof r.product === 'object' ? r.product.id : r.product, this.drawer ? undefined : this.$route.query.productId]
         .find(x => x !== undefined && x !== null && x !== '');
       return v === undefined ? null : v;
     },
@@ -142,13 +147,22 @@ export default {
     }
   },
   created() {
-    this.authId = this.$route.query.id;
-    if (this.$route.query.tab) this.activeName = this.$route.query.tab;
+    if (this.drawer) this.authId = this.id;
+    else {
+      this.authId = this.$route.query.id;
+      if (this.$route.query.tab) this.activeName = this.$route.query.tab;
+    }
     this.loadRecord();
   },
   watch: {
     // 同一路径标签页被复用（keep-alive），切换授权时 query.id 变化需同步刷新
+    id(id) {
+      if (!this.drawer || id === undefined || id === null || id === '') return;
+      this.authId = id;
+      this.loadRecord();
+    },
     '$route.query.id'(id) {
+      if (this.drawer) return;
       if (!id || this.$route.name !== 'AuthEdit') return;
       this.authId = id;
       this.loadRecord();
@@ -165,7 +179,7 @@ export default {
     loadRecord() {
       if (!this.authId) return Promise.resolve();
       const cached = readAuthRow(this.authId);
-      const q = this.$route.query;
+      const q = this.drawer ? {} : this.$route.query;
       if (cached) this.applyRecord(cached);
       else if (q.productId) this.applyRecord({ id: this.authId, productId: isNaN(Number(q.productId)) ? q.productId : Number(q.productId) });
       this.loading = true;
@@ -192,7 +206,7 @@ export default {
     },
     // 标签栏标题显示「产品名（所属用户）」
     updateTagTitle() {
-      if (this.$route.name !== 'AuthEdit') return;
+      if (this.drawer || this.$route.name !== 'AuthEdit') return;
       updateDetailTag(this, this.pageTitle || '设备授权详情', 'iot/auth/index', 'documentation');
     },
     searchUsers(keyword) {
@@ -216,6 +230,7 @@ export default {
         const ownerData = this.isAdmin ? ownerFields(this.userOptions, this.form.owner, this.record.owner) : {};
         updateAuth({ ...data, ...ownerData, id: this.record.id }).then(() => {
           this.$modal.msgSuccess('保存成功');
+          this.$emit('saved');
           return this.loadRecord();
         }).catch(e => this.$modal.msgError(authErrorMessage(e).msg)).finally(() => { this.saving = false; });
       });
@@ -234,6 +249,7 @@ export default {
       const hit = hits.find(i => !i.hasQuery) || hits[0];
       const project = this.$route.params.project;
       const target = hit ? hit.path : (project ? '/' + project : '') + '/device/deviceIndex';
+      if (this.drawer) this.$emit('close');
       this.$router.push({ path: target, query: { product: this.pid } });
     }
   }
@@ -249,6 +265,7 @@ export default {
 .auth-info-item { display: flex; min-width: 0; max-width: 100%; }
 .auth-info-label { flex: none; color: var(--ui-text-tertiary, #909399); }
 .auth-info-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-info-bar.is-drawer { padding-top: 0; }
 .auth-detail-form { max-width: 640px; }
 .auth-hint { margin: 0 0 10px 100px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
 .auth-key-warn { margin: 0 0 18px 100px; width: calc(100% - 100px); }

@@ -53,7 +53,7 @@
               <div class="auth-card__row"><span class="auth-card__label">创建时间</span><span class="auth-card__value">{{ item.createTime ? parseTime(item.createTime) : '-' }}</span></div>
             </div>
             <div class="auth-card__actions" @click.stop>
-              <button type="button" class="auth-card__op" @click.stop="handleDetail(item)">编辑</button>
+              <button type="button" class="auth-card__op" @click.stop="handleEdit(item)">编辑</button>
             </div>
           </div>
         </el-col>
@@ -118,11 +118,18 @@
       </div>
     </el-drawer>
 
+    <!-- 编辑抽屉：复用授权详情页（detail.vue 的 drawer 模式）；保存后保持打开并刷新列表 -->
+    <el-drawer :title="editTitle" :visible.sync="editOpen" direction="rtl" destroy-on-close
+               :size="isMobile ? '100%' : '720px'" append-to-body :wrapper-closable="false">
+      <auth-detail v-if="editOpen" class="auth-edit-body" drawer :id="editId" @saved="getList" @close="editOpen = false" />
+    </el-drawer>
+
   </div>
 </template>
 
 <script>
 import { queryObject, getObject } from '@/api/iot/table';
+import AuthDetail from './detail';
 import { AUTH_OPTIONS, AUTH_ADDR_RISK_TIP } from '@/views/iot/product/components/authModes';
 import { AUTH_TABLE, userOption, searchUserOptions, ownerFields, buildFormBody, rememberAuthRow, createAuth, deleteAuth, authErrorMessage } from '@/views/iot/product/components/authSupport';
 import { checkRegx, randomString } from '@/assets/js/iot';
@@ -132,6 +139,7 @@ import { isAdmin, currentOwnerId as ownerId } from '@/utils/account';
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
 export default {
   name: 'Auth',
+  components: { AuthDetail },
   dicts: ['iot_auto_register'],
   data() {
     return {
@@ -165,6 +173,9 @@ export default {
       userLoading: false,
       isMobile: window.innerWidth < 768,
       formOpen: false,
+      editOpen: false,
+      editId: undefined,
+      editTitle: '',
       saving: false,
       form: this.emptyForm(),
       rules: {
@@ -489,11 +500,12 @@ export default {
       const d = (this.dict.type.iot_auto_register || []).find(i => String(i.value) === String(v));
       return d ? d.label : '-';
     },
-    // 进入授权详情页（与产品列表的「详情」一致）
-    handleDetail(rec) {
+    // 编辑：右侧抽屉里打开授权详情（detail.vue），不跳转路由
+    handleEdit(rec) {
       rememberAuthRow(rec);
-      const project = this.$route.params.project;
-      this.$router.push({ path: (project ? '/' + project : '') + '/device/authEdit', query: { id: rec.id, productId: rec.productId } });
+      this.editId = rec.id;
+      this.editTitle = String(this.productLabel(rec));
+      this.editOpen = true;
     },
     handleBatchDelete() {
       const rows = this.selection.slice();
@@ -549,6 +561,7 @@ export default {
   &:hover { background: var(--ui-surface-2, #f4f5f7); }
 }
 .auth-form { padding: 0 20px; }
+.auth-edit-body { padding: 0 20px 20px; }
 .auth-form-footer { padding: 10px 20px; text-align: right; }
 .auth-key-warn.el-alert--warning { background-color: var(--ui-warning-bg, #fdf6ec); ::v-deep .el-alert__title { color: var(--ui-warning-text, #e6a23c); } }
 .auth-hint { margin: 0 0 10px 90px; font-size: 13px; color: var(--ui-text-tertiary, #909399); }
