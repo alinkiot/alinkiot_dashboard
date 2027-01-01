@@ -16,16 +16,6 @@
           <el-option v-for="p in filterProductOptions" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
       </el-form-item>
-      <el-form-item label="认证方式" prop="authMode">
-        <el-select v-model="queryParams.authMode" placeholder="请选择认证方式" clearable>
-          <el-option v-for="o in authOptions" :key="o.value" :label="o.label" :value="o.value" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="通讯协议" prop="transport">
-        <el-select v-model="queryParams.transport" placeholder="请选择通讯协议" clearable>
-          <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
-        </el-select>
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
         <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
@@ -49,9 +39,6 @@
       </el-table-column>
       <el-table-column label="认证方式" align="center" min-width="120">
         <template slot-scope="scope">{{ authLabel(scope.row.authMode) }}</template>
-      </el-table-column>
-      <el-table-column label="通讯协议" align="center" min-width="110">
-        <template slot-scope="scope">{{ transportLabel(scope.row.transport) }}</template>
       </el-table-column>
       <el-table-column label="注册类型" align="center" min-width="100">
         <template slot-scope="scope">
@@ -102,11 +89,6 @@
           </el-radio-group>
           <div v-if="form.authMode === 'addr_only'" class="auth-risk-tip"><i class="el-icon-warning-outline"></i>{{ addrRiskTip }}</div>
         </el-form-item>
-        <el-form-item v-if="transportSupported" label="通讯协议" prop="transport">
-          <el-select v-model="form.transport" clearable placeholder="通讯协议" style="width:100%">
-            <el-option v-for="d in dict.type.iot_auth_transport" :key="d.value" :label="d.label" :value="d.value" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="注册类型" prop="autoRegister">
           <el-select v-model="form.autoRegister" :disabled="!isAdmin" placeholder="请选择注册类型" style="width:100%">
             <el-option v-for="d in dict.type.iot_auto_register" :key="d.value" :label="d.label" :value="d.value" />
@@ -150,7 +132,7 @@ import { isAdmin, currentOwnerId as ownerId } from '@/utils/account';
 // 普通用户只能看到自己的记录（服务端过滤），管理员看到全部。
 export default {
   name: 'Auth',
-  dicts: ['iot_auto_register', 'iot_auth_transport'],
+  dicts: ['iot_auto_register'],
   data() {
     return {
       table: AUTH_TABLE,
@@ -160,7 +142,7 @@ export default {
       total: 0,
       tableList: [],
       selection: [],
-      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined, authMode: undefined, transport: undefined },
+      queryParams: { pageNum: 1, pageSize: 10, productId: undefined, owner: undefined },
       authOptions: AUTH_OPTIONS,
       addrRiskTip: AUTH_ADDR_RISK_TIP,
       // 产品下拉选项（自己的 + 公共的）与 id → 名称缓存（列表里缺 productName 时回退用）
@@ -203,11 +185,6 @@ export default {
     // 所选所属用户名下没有任何授权记录
     ownerNoProduct() {
       return Array.isArray(this.ownerProductIds) && this.ownerProductIds.length === 0;
-    },
-    // 没有 transport 列的后端：记录里没有该键，整列和表单项隐藏
-    transportSupported() {
-      if (this.form.id) return this.form.hasTransport;
-      return !this.tableList.length || this.tableList.some(r => 'transport' in r);
     }
   },
   watch: {
@@ -245,7 +222,7 @@ export default {
   methods: {
     randomString,
     emptyForm() {
-      return { id: undefined, owner: undefined, productId: undefined, name: '', authMode: 'product_secret', autoRegister: undefined, transport: undefined, hasTransport: true, origTransport: undefined, pk: '', ps: '', origPk: '', origPs: '' };
+      return { id: undefined, owner: undefined, productId: undefined, name: '', authMode: 'product_secret', autoRegister: undefined, pk: '', ps: '', origPk: '', origPs: '' };
     },
     keyHint(mode) {
       return mode === 'device_secret' ? '一机一密：每台设备使用自己的 dk/ds，无需产品密钥。'
@@ -254,11 +231,6 @@ export default {
     authLabel(mode) {
       const o = this.authOptions.find(i => i.value === mode);
       return o ? o.label : (mode || '--');
-    },
-    transportLabel(v) {
-      if (v === '' || v === null || v === undefined) return '--';
-      const hit = (this.dict.type.iot_auth_transport || []).find(o => String(o.value) === String(v));
-      return hit ? hit.label : v;
     },
     // 设备数：null / 缺字段（旧后端）显示「-」，0 照常显示
     deviceCountText(v) {
@@ -366,7 +338,7 @@ export default {
       }
       this.loading = true;
       const q = { pageNum: this.queryParams.pageNum, pageSize: this.queryParams.pageSize, 'orderBy[desc]': 'createTime' };
-      ['productId', 'owner', 'authMode', 'transport'].forEach(k => {
+      ['productId', 'owner'].forEach(k => {
         if (this.queryParams[k] !== undefined && this.queryParams[k] !== null && this.queryParams[k] !== '') q[k] = this.queryParams[k];
       });
       return queryObject(this.table, q).then(res => {
@@ -472,7 +444,7 @@ export default {
       this.$refs.form.validate(valid => {
         if (!valid) return;
         const f = this.form;
-        const data = buildFormBody(f, this.transportSupported);
+        const data = buildFormBody(f, false);
         this.saving = true;
         createAuth({ ...data, productId: f.productId, ...(this.isAdmin ? ownerFields(this.userOptions, f.owner, ownerId()) : {}) }).then(() => {
           this.$modal.msgSuccess('保存成功');
