@@ -120,7 +120,7 @@
     </el-drawer>
 
     <!-- 编辑抽屉：复用授权详情页（detail.vue 的 drawer 模式）；保存后保持打开并刷新列表 -->
-    <el-drawer :title="editTitle" :visible.sync="editOpen" direction="rtl" destroy-on-close
+    <el-drawer :title="editTitle" :visible.sync="editOpen" direction="rtl" destroy-on-close custom-class="auth-edit-drawer"
                :size="isMobile ? '100%' : '720px'" append-to-body :wrapper-closable="false">
       <auth-detail v-if="editOpen" drawer :id="editId" @saved="getList" />
     </el-drawer>
@@ -597,4 +597,14 @@ export default {
 </style>
 <style lang="scss">
 .auth-dialog { max-width: 92vw; }
+// 编辑抽屉（append-to-body，scoped 够不到）：手机屏占满，标题紧凑、关闭按钮 40px 触控，内容区自己滚动
+@media (max-width: 768px) {
+  body .el-drawer.rtl.auth-edit-drawer {
+    width: 100vw !important; height: 100vh; height: 100dvh; max-width: 100vw !important;
+    .el-drawer__header { margin-bottom: 0; padding: 8px 8px 8px 16px; min-height: 48px; flex: none; }
+    .el-drawer__header > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+    .el-drawer__close-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .el-drawer__body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  }
+}
 </style>

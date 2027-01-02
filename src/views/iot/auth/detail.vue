@@ -53,7 +53,7 @@
           <el-form-item label="备注" prop="name">
             <el-input v-model="form.name" maxlength="64" placeholder="如：生产环境、测试设备" />
           </el-form-item>
-          <el-form-item>
+          <el-form-item class="auth-save-bar">
             <el-button type="primary" size="small" :loading="saving" @click="submit" v-hasPermi="['system:auth_device:edit']">保存</el-button>
           </el-form-item>
         </el-form>
@@ -280,5 +280,31 @@ export default {
 .device-link { margin-left: 12px; vertical-align: baseline; }
 @media (max-width: 767px) {
   .auth-hint, .auth-key-warn { margin-left: 0; width: 100%; }
+}
+
+// 手机屏抽屉：标签在输入项上方，控件 100% 宽、16px 字号（避免 iOS 聚焦缩放），保存按钮固定在抽屉底部
+@media (max-width: 768px) {
+  .app-container.is-drawer {
+    padding: 12px 16px 0;
+    // el-tabs 内容默认 overflow:hidden，会让 sticky 的保存栏以它为滚动容器而失效
+    ::v-deep .el-tabs__content { overflow: visible; }
+    ::v-deep .auth-detail-form {
+      max-width: 100%;
+      .el-form-item { margin-bottom: 16px; }
+      .el-form-item__label { float: none; display: block; width: auto !important; text-align: left; line-height: 1.5; padding: 0 0 6px; }
+      .el-form-item__content { margin-left: 0 !important; line-height: 1.5; }
+      .el-input__inner, .el-select .el-input__inner { height: 40px; line-height: 40px; font-size: 16px; }
+      .el-input-group__append .el-button { min-width: 40px; }
+      .el-select, .el-input { width: 100%; }
+      .auth-mode-item { padding: 12px 14px; }
+      .auth-mode-item .el-radio { white-space: normal; display: flex; align-items: center; min-height: 24px; }
+      .auth-hint, .auth-key-warn { margin-left: 0; width: 100%; }
+      .auth-save-bar {
+        position: sticky; bottom: 0; z-index: 2; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: var(--ui-surface, #fff); border-top: 1px solid var(--ui-border, rgba(0, 0, 0, 0.08));
+        .el-button { width: 100%; height: 44px; font-size: 16px; }
+      }
+    }
+  }
 }
 </style>
