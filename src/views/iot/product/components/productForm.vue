@@ -60,7 +60,7 @@
           </el-radio>
         </el-radio-group>
       </el-form-item>
-      <el-form-item>
+      <el-form-item class="drawer-footer">
         <el-button size="mini" type="primary" :loading="loading" @click="submitForm">保存</el-button>
         <el-button size="mini" @click="handleCancel">取消</el-button>
       </el-form-item>
