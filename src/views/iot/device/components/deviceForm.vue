@@ -47,7 +47,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="drawer-footer">
           <el-button size="mini" type="primary" @click="submitForm">保存</el-button>
         </el-form-item>
       </el-form>

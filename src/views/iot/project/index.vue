@@ -151,7 +151,7 @@
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="drawer-footer">
           <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveProject">确 定</el-button>
           <el-button size="mini" :disabled="false" @click="cancel">取 消</el-button>
         </el-form-item>

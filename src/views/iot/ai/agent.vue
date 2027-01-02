@@ -107,7 +107,7 @@
             inactive-value="1"
           ></el-switch>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="drawer-footer">
           <el-button
             icon="el-icon-check"
             size="mini"

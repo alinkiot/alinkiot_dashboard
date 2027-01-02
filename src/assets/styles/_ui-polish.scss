@@ -984,7 +984,8 @@ body.theme-blue {
   }
 
   #app .app-container .el-form:not(.el-form--inline) .el-form-item__label,
-  body .el-dialog .el-form:not(.el-form--inline) .el-form-item__label {
+  body .el-dialog .el-form:not(.el-form--inline) .el-form-item__label,
+  body .el-drawer .el-form:not(.el-form--inline) .el-form-item__label {
     float: none;
     display: block;
     width: 100% !important;
@@ -994,7 +995,8 @@ body.theme-blue {
   }
 
   #app .app-container .el-form:not(.el-form--inline) .el-form-item__content,
-  body .el-dialog .el-form:not(.el-form--inline) .el-form-item__content {
+  body .el-dialog .el-form:not(.el-form--inline) .el-form-item__content,
+  body .el-drawer .el-form:not(.el-form--inline) .el-form-item__content {
     margin-left: 0 !important;
     width: 100%;
   }
@@ -1132,6 +1134,78 @@ body.theme-blue {
   body .el-drawer.ltr {
     width: 100vw !important;
     max-width: 560px;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  // 抽屉：header 紧凑 + 关闭按钮 40px 触控目标
+  body .el-drawer__header {
+    padding: 12px 16px;
+    margin-bottom: 0;
+  }
+
+  body .el-drawer__header .el-drawer__close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-right: -8px;
+    padding: 0;
+    font-size: 18px;
+  }
+
+  // 抽屉正文：只纵向滚动；底部留出固定按钮栏 + 安全区
+  body .el-drawer__body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  // 抽屉内输入：40px 高、16px 字号（防 iOS 聚焦自动缩放）
+  body .el-drawer .el-input__inner {
+    height: 40px;
+    line-height: 40px;
+    font-size: 16px;
+  }
+
+  body .el-drawer .el-textarea__inner,
+  body .el-drawer .el-range-editor .el-range-input,
+  body .el-drawer .el-select .el-select__input {
+    font-size: 16px;
+  }
+
+  // 抽屉里内嵌的紧凑表格：输入框回到 Element 原尺寸（mini 28 / small 32 / 默认 40）
+  body .el-drawer .el-table .el-input--mini .el-input__inner {
+    height: 28px;
+    line-height: 28px;
+  }
+
+  body .el-drawer .el-table .el-input--small .el-input__inner {
+    height: 32px;
+    line-height: 32px;
+  }
+
+  // 底部固定按钮栏：表单末尾按钮项加 class="drawer-footer"。
+  // 底色用 --ui-surface-raised（各主题不透明）；--ui-surface 在暗色主题是半透明，会透出下方内容。
+  body .el-drawer .drawer-footer {
+    position: sticky;
+    bottom: calc(-16px - env(safe-area-inset-bottom));
+    z-index: 2;
+    margin: 0 -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--ui-surface-raised, #fff);
+    border-top: 1px solid var(--ui-border, #ebeef5);
+  }
+
+  body .el-drawer .drawer-footer .el-form-item__content {
+    display: flex;
+    gap: 8px;
+  }
+
+  body .el-drawer .drawer-footer .el-button {
+    flex: 1;
+    margin: 0;
   }
 
   // 弹窗内的 inline 表单（如子设备弹窗）：与页面搜索条一样竖排，label 置顶由上面的规则处理。

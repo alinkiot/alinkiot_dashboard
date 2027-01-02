@@ -183,7 +183,7 @@
         <el-form-item label="消息模板：" prop="content">
           <el-input rows="4" v-model="form.content" type="textarea" placeholder="请输入消息模板" />
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="drawer-footer">
             <el-button size="mini" type="primary" @click="submitForm" v-if="canSaveRule">保 存</el-button>
             <el-button size="mini" :disabled="false" @click="cancel">取 消</el-button>
         </el-form-item>
